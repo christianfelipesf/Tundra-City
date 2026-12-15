@@ -49,6 +49,10 @@ export const HOUSE = { cap: [0, 4, 10, 24, 60, 130], use: [0, 1, 2, 4, 8, 15], w
 export const SHOP = { cap: [0, 10, 26, 55, 110, 200], jobs: [0, 5, 13, 30, 60, 110], use: [0, 2, 4, 8, 14, 24], water: [0, 1, 2, 3, 5, 8], income: [0, 32, 95, 230, 450, 800] };
 export const FACTORY = { jobs: [0, 8, 20, 40], use: [0, 3, 6, 10], water: [0, 2, 4, 6], income: [0, 52, 150, 340] };
 export const INCOME_PER_PERSON = 3.0;
+// Economia: a arrecadação rende menos por pessoa conforme a cidade cresce (burocracia) e há um custo de serviços públicos por habitante.
+// Resultado aproximado do saldo mensal: 100 hab. ≈ +$400 · 1.000 ≈ +$4,5 mil · 10 mil ≈ +$17 mil · 60 mil ≈ +$25 mil (estimativa por conta, não por partida).
+export const incomeMult = pop => 1 / Math.sqrt(1 + pop / 1500);
+export const ADMIN_PER_PERSON = 0.6;
 export const MAX_LEVEL = { house: 5, shop: 5, factory: 3 };
 
 // ---------- Ruas: 3 níveis ----------

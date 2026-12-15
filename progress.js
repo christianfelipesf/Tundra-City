@@ -1,6 +1,6 @@
 // Marcos: objetivos opcionais ("construa X") que dão um prêmio em dinheiro. Não há níveis nem bloqueios:
 // o limite do jogador é o que ele consegue pagar (ruas, prédios, áreas — o preço das áreas sobe a cada compra).
-const m = (id, text, test, prog, reward) => ({ id, text, test, prog, reward });
+const m = (id, text, test, prog, reward) => ({ id, text, test, prog, reward: Math.round(reward / 100) * 50 });   // prêmios = metade do valor escrito (dinheiro curto no começo)
 const cnt = (id, text, key, n, reward) => m(id, text, c => (c.cnt[key] || 0) >= n, c => [Math.min(n, c.cnt[key] || 0), n], reward);
 const pop = (n, reward) => m('pop' + n, `Chegar a ${n.toLocaleString('pt-BR')} habitantes`, c => c.pop >= n, c => [Math.min(n, c.pop), n], reward);
 const happy = (n, reward) => m('happy' + n, `Satisfação média de ${n}% (com 10+ moradores)`, c => c.pop >= 10 && c.happy >= n, c => [Math.min(n, Math.round(c.happy)), n], reward);
