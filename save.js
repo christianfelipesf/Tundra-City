@@ -1,10 +1,10 @@
 // Salvar / carregar. O arquivo é um JSON com número de versão: ao carregar, `migrate` adapta saves antigos
 // (campos novos ganham valores padrão, coisas que não existem mais são descartadas), então atualizações do jogo
 // não quebram o progresso de ninguém.
-import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, START_CHUNKS, CHUNK, MAX_PLOTS } from './config.js';
+import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, START_CHUNKS, CHUNK } from './config.js';
 import { MAX_LVL, levelForPop } from './progress.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const AUTO_KEY = 'tundra.auto';
 const GAME = 'tundra-city';
 const num = (v, d, a = -Infinity, b = Infinity) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
@@ -37,7 +37,8 @@ export function migrate(raw) {
   d.hour = num(d.hour, 9, 0, 24) % 24; d.tax = Math.round(num(d.tax, 9, 3, 20)); d.grants = num(d.grants, 0); d.burned = num(d.burned, 0);
   for (const k of ['roads', 'zones', 'poles', 'pipes', 'buildings']) d[k] = Array.isArray(d[k]) ? d[k] : [];
   // v1 (antes dos terrenos): não existia "owned" → compra todos os terrenos que têm algo construído
-  if (v < 2 || !Array.isArray(d.owned) || d.owned.length !== NCH * NCH) {
+  // v1 (sem áreas) e v2 (terrenos pequenos 6×6): refaz as áreas grandes a partir do que já está construído
+  if (v < 3 || !Array.isArray(d.owned) || d.owned.length !== NCH * NCH) {
     const own = new Uint8Array(NCH * NCH); for (const [a, b] of START_CHUNKS) own[a * NCH + b] = 1;
     const mark = (x, z) => { if (x >= 0 && z >= 0 && x < SIZE && z < SIZE) own[Math.floor(x / CHUNK) * NCH + Math.floor(z / CHUNK)] = 1; };
     for (const a of [d.roads, d.zones, d.poles, d.pipes, d.buildings]) for (const e of a) Array.isArray(e) ? mark(e[0], e[1]) : mark(e?.x, e?.z);
@@ -47,7 +48,6 @@ export function migrate(raw) {
   let pop = 0; for (const b of d.buildings) if (b?.k === 'house') pop += num(b.p, 0);
   // nível da cidade: se o save não tiver (ou o jogo ganhou níveis novos), deduz pela população
   d.lvl = Math.min(MAX_LVL, Math.max(1, Math.floor(num(d.lvl, levelForPop(pop)))));
-  while (d.owned.reduce((a, b) => a + b, 0) > MAX_PLOTS[d.lvl - 1] && d.lvl < MAX_LVL) d.lvl++;
   d.v = SAVE_VERSION;
   return d;
 }
