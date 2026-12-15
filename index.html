@@ -56,6 +56,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
 #tglleft,#tgltools{display:none}
+#fab{display:none}
 /* ===== celular / tablet ===== */
 @media(max-width:820px),(pointer:coarse){
   :root{--sa:env(safe-area-inset-bottom,0px)}
@@ -74,6 +75,9 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   #left{display:none;width:min(72vw,300px);left:4px;z-index:5;max-height:calc(100vh - 200px);background:#1d1812f2;border-radius:10px;padding:6px}
   body.left #left{display:flex}
   #info{display:none!important}
+  #fab{display:flex;position:fixed;right:4px;bottom:calc(150px + var(--sa));z-index:3;flex-direction:column;gap:5px}
+  #fab button{width:44px;height:44px;padding:0;font-size:20px;background:#1d1812e6;border-radius:12px}
+  #fab button.on{background:#b9812b}
   #pin{position:fixed!important;left:4px;right:auto;bottom:calc(150px + var(--sa));max-width:min(70vw,280px)!important;z-index:4}
   #dock{bottom:calc(4px + var(--sa));width:calc(100vw - 8px);max-width:none}
   #items{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:auto;max-width:100%;scrollbar-width:none;padding:5px}
@@ -89,6 +93,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 @media(max-height:480px) and (pointer:coarse){
   #top{flex-wrap:nowrap;overflow-x:auto}#side .grp button{width:32px;height:32px;min-height:0;font-size:14px}#side,#side .grp{max-width:150px}.tool{height:54px}.tool .nm{display:none}
   #toasts{bottom:calc(118px + var(--sa))}#pin{bottom:calc(120px + var(--sa))}
+  #fab{flex-flow:column wrap-reverse;max-height:calc(100vh - 190px);bottom:calc(120px + var(--sa))}#fab button{width:38px;height:38px;font-size:17px}
 }
 </style></head><body>
 <canvas id="c"></canvas>
@@ -130,6 +135,8 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <div style="display:flex;justify-content:space-between;color:var(--acc);font-size:11px;text-transform:uppercase;letter-spacing:.06em"><span>📌 Inspecionando</span><span id="pinx" style="cursor:pointer">✕</span></div>
     <div id="pinbody"></div></div>
 </div>
+<div id="fab"><button id="fi" title="Aproximar">＋</button><button id="fo" title="Afastar">－</button><button id="fl" title="Girar para a esquerda">⟲</button><button id="fr" title="Girar para a direita">⟳</button>
+  <button id="fnav" title="Modo navegar: 1 dedo move o mapa mesmo com ferramenta">✋</button><button id="fdel" title="Demolir">🧨</button><button id="fx" title="Soltar ferramenta">✖</button></div>
 <div id="toasts"></div>
 <div id="over"><div class="box"><h1>📉 Falência</h1><div id="overmsg">A cidade quebrou: as dívidas passaram do limite.</div><button id="again">Novo jogo</button></div></div>
 <div id="savemenu"><div class="box"><h1>💾 Saves</h1>
@@ -156,7 +163,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   • <b>Metas</b>: cumpra as metas do painel para subir de nível, ganhar prêmio e liberar construções, ruas e áreas.<br>
   • <b>Zonas e prédios só nascem ao lado de ruas.</b> As ruas têm 3 níveis (terra, asfalto, avenida) e congestionam quando a cidade cresce — veja o mapa 🚦. Casas e lojas evoluem até arranha-céus nas áreas valorizadas.<br>
   • <b>Salvar</b>: 💾 baixa seu progresso, 📂 carrega. O jogo também salva sozinho no navegador a cada mês; saves antigos são adaptados às atualizações.<br><br>
-  <div class="touch-help" style="margin:4px 0"><b>📱 No toque:</b> 1 dedo constrói (ou arrasta o mapa, se nenhuma ferramenta estiver ativa; toque num lote para inspecionar) · 2 dedos: pinça dá zoom, girar os dedos gira a câmera, arrastar move o mapa · 📋 abre metas, demanda e pedidos · toque na ferramenta de novo para soltá-la.</div>
+  <div class="touch-help" style="margin:4px 0"><b>📱 No toque:</b> com uma ferramenta, arraste 1 dedo para pintar ruas/zonas/fios/canos (ou demolir); para prédios e compras, o fantasma aparece acima do dedo: ajuste arrastando e solte para confirmar · 2 dedos sempre navegam: pinça = zoom, girar os dedos = girar, arrastar = mover · botões à direita: ＋ － zoom, ⟲ ⟳ girar, ✋ modo navegar (1 dedo move o mapa), 🧨 demolir, ✖ soltar a ferramenta · 📋 abre metas, demanda e pedidos.</div>
   <span class="kbd-only"><b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.</span><br>
   <center><button id="go">Começar</button> <button id="opensaves" style="background:#3b3226">💾 Saves</button></center>
 </div></div>

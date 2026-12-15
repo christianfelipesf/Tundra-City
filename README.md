@@ -66,3 +66,9 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 ## Celular e tablet
 
 Interface responsiva e controles de toque: 1 dedo constrói/arrasta (ou move o mapa sem ferramenta; toque num lote para inspecionar), 2 dedos fazem zoom (pinça), giram a câmera e movem o mapa. 🧰 abre câmera/mapas/salvar e 📋 abre metas, demanda e pedidos.
+
+## Ajustes de jogabilidade
+
+- **Lixo**: aterro e incinerador recolhem o lixo de tudo que estiver no raio e ligado a ele por estrada (sem depender de rota exata). Os caminhões viram só enfeite.
+- **Demanda**: considera os moradores que ainda vão chegar nas casas, e cada tipo de zona (residencial, comercial, industrial) tenta crescer a cada passo, então o comercial e o industrial não ficam para trás.
+- **Toque**: ver a seção *Celular e tablet*; agora há botões flutuantes (zoom, girar, ✋ navegar, demolir, soltar) e prédios usam um fantasma acima do dedo, confirmado ao soltar.

@@ -600,6 +600,7 @@ export class City {
       else if (b.kind === 'factory') g = 0.12 * b.level;
       if (g) b.trash = Math.min(60, b.trash + g);
     }
+    if (this.stepN % 4 === 1) this.labelRoads();
     for (const f of this.buildings) {                       // incineração e coleta
       if (f.kind === 'burner') { f.stock = Math.max(0, f.stock - this.def(f).burn); }
       if (f.kind !== 'dump' && f.kind !== 'burner') continue;
@@ -607,22 +608,47 @@ export class City {
       f.full = f.stock >= d.cap;
       if (f.kind === 'dump') f.view.setFill(f.stock / d.cap);
       if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say('🗑️ O aterro está cheio! Construa outro aterro ou uma usina de incineração.', 'bad');
-      if (!f.working || f.full || f.busy >= d.fleet || this.stepN % 3) continue;
-      let best = null, bt = 9;
+      if (!f.working || f.full) continue;
+      // Coleta sem rota real: basta o aterro/usina estar ligado por estrada ao prédio e dentro do raio.
+      const fc = this.roadsAround(f); if (!fc.size) continue;
+      const cands = [];
       for (const b of this.buildings) {
-        if (b.hauler || b.trash < bt || !['house', 'shop', 'factory'].includes(b.kind)) continue;
+        if (b.trash < 6 || !['house', 'shop', 'factory'].includes(b.kind)) continue;
         if ((b.x - f.x) ** 2 + (b.z - f.z) ** 2 > d.radius * d.radius) continue;
-        best = b; bt = b.trash;
+        if (![...this.roadsAround(b)].some(c => fc.has(c))) continue;
+        cands.push(b);
       }
-      if (!best) continue;
-      const path = this.route(f, best); if (!path) { best.trash += 0; continue; }
-      f.busy++; best.hauler = true;
-      let load = 0;
-      this.vehicles.spawn({ kind: 'trash', path, work: 1.2,
-        onArrive: () => { if (!best.dead) { load = Math.min(best.trash, 45); best.trash -= load; } },
-        onWorkDone: () => { if (!best.dead) best.hauler = false; },
-        onReturn: () => { f.busy = Math.max(0, f.busy - 1); if (!f.dead) f.stock = Math.min(d.cap, f.stock + load); } });
+      cands.sort((p, q) => q.trash - p.trash);
+      let n = 0;
+      for (const b of cands) {
+        if (n >= d.fleet * 3 || f.stock >= d.cap) break;
+        const load = Math.min(b.trash, 45, d.cap - f.stock);
+        b.trash -= load; f.stock += load; n++;
+        if (n === 1 && f.busy < d.fleet && this.stepN % 6 === 0) {      // caminhão só de enfeite
+          const path = this.route(f, b);
+          if (path) { f.busy++; this.vehicles.spawn({ kind: 'trash', path, work: 0.8, onReturn: () => { f.busy = Math.max(0, f.busy - 1); } }); }
+        }
+      }
     }
+  }
+
+  // componentes conectados de estrada (para saber se dois lugares estão ligados por rua)
+  labelRoads() {
+    const T = this.w.tiles, comp = this.roadComp || (this.roadComp = new Int32Array(SIZE * SIZE)); comp.fill(0);
+    let id = 0;
+    for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) {
+      if (!T[x][z].road || comp[x * SIZE + z]) continue;
+      id++; const st = [[x, z]]; comp[x * SIZE + z] = id;
+      while (st.length) {
+        const [cx, cz] = st.pop();
+        for (const [dx, dz] of DIRS) { const nx = cx + dx, nz = cz + dz; if (T[nx]?.[nz]?.road && !comp[nx * SIZE + nz]) { comp[nx * SIZE + nz] = id; st.push([nx, nz]); } }
+      }
+    }
+  }
+  roadsAround(b) {
+    const out = new Set(), comp = this.roadComp; if (!comp) return out;
+    for (const [dx, dz] of DIRS) { const x = b.x + dx, z = b.z + dz; if (x >= 0 && z >= 0 && x < SIZE && z < SIZE && comp[x * SIZE + z]) out.add(comp[x * SIZE + z]); }
+    return out;
   }
 
   computeStats() {
@@ -648,12 +674,21 @@ export class City {
     this.happy = pop ? hs / pop : 75;
     const workers = pop * 0.55;
     this.jobShort = jobs < workers * 0.85;
-    const jd = clamp((workers + 2 - jobs) / 15, -1, 1);
+    // a demanda olha também para a capacidade das casas (moradores que ainda vão chegar), não só quem já mora
+    let houseCap = 0, factories = 0, shops = 0;
+    for (const b of this.buildings) { if (b.kind === 'house') houseCap += HOUSE.cap[b.level]; else if (b.kind === 'factory') factories++; else if (b.kind === 'shop') shops++; }
+    const popEff = pop + 0.5 * Math.max(0, houseCap - pop), workersEff = popEff * 0.6;
+    const jd = clamp((workersEff + 2 - jobs) / 12, -1, 1);
     let rd = pop < 12 ? 1 : clamp((jobs + 8 - workers) / 20, -1, 1);
     if (this.happy < 45) rd = Math.min(rd, 0.05);
     this.resDemand = rd;
-    this.comDemand = !this.locked(TOOL.com) ? clamp(Math.max((pop + 6 - shopCap * 0.9) / 25, jd * 0.6), -1, 1) : 0;
-    this.indDemand = !this.locked(TOOL.ind) ? jd : 0;
+    let cd = clamp(Math.max((popEff + 6 - shopCap * 0.7) / 20, jd * 0.6), -1, 1);
+    let id = jd;
+    if (pop >= 20 && !shops) cd = Math.max(cd, 0.5);
+    if (pop >= 30 && !factories) id = Math.max(id, 0.4);
+    if (pop >= 40) { cd = Math.max(cd, shops < houseCap / 6 ? 0.2 : -1); id = Math.max(id, factories < houseCap / 16 ? 0.2 : -1); }   // sempre cabe mais um pouco
+    this.comDemand = !this.locked(TOOL.com) ? clamp(cd, -1, 1) : 0;
+    this.indDemand = !this.locked(TOOL.ind) ? clamp(id, -1, 1) : 0;
     const cnt = {};
     for (const b of this.buildings) if (b.kind === 'house') for (const k of b.needs) cnt[k] = (cnt[k] || 0) + 1;
     this.requests = NEED_ORDER.filter(k => cnt[k]).map(k => ({ key: k, n: cnt[k] })).sort((a, b) => b.n - a.n);
@@ -661,25 +696,24 @@ export class City {
   }
 
   grow() {
-    const cands = [];
+    const by = { res: [], com: [], ind: [] };
     for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) {
       const t = this.w.tiles[x][z];
-      if (t.zone && !t.b && !t.pole) cands.push(t);
+      if (t.zone && !t.b && !t.pole) by[t.zone].push(t);
     }
-    if (!cands.length) return;
-    for (let a = 0; a < 1; a++) {
+    for (const zone of ['res', 'com', 'ind']) {       // uma tentativa por tipo de zona: o comercial e o industrial não ficam atrás do residencial
+      const cands = by[zone]; if (!cands.length) continue;
       const t = cands[Math.floor(Math.random() * cands.length)];
-      if (t.b) continue;
-      const demand = { res: this.resDemand, com: this.comDemand, ind: this.indDemand }[t.zone];
+      const demand = { res: this.resDemand, com: this.comDemand, ind: this.indDemand }[zone];
       if (demand < 0.08 || Math.random() > 0.05 + 0.2 * demand || !this.adjRoad(t.x, t.z)) continue;
-      const tbl = { res: [HOUSE.use, HOUSE.water], com: [SHOP.use, SHOP.water], ind: [FACTORY.use, FACTORY.water] }[t.zone];
+      const tbl = { res: [HOUSE.use, HOUSE.water], com: [SHOP.use, SHOP.water], ind: [FACTORY.use, FACTORY.water] }[zone];
       let be = -1, bw = -1;
       for (const k of this.attach(t.x, t.z, 'pole')) if (be < 0 || this.remE[k] > this.remE[be]) be = k;
       for (const k of this.attach(t.x, t.z, 'pipe')) if (bw < 0 || this.remW[k] > this.remW[bw]) bw = k;
       const eNeed = tbl[0][1] * this.mods.power;
       if (be < 0 || bw < 0 || this.remE[be] < eNeed || this.remW[bw] < tbl[1][1]) continue;
       this.remE[be] -= eNeed; this.remW[bw] -= tbl[1][1];
-      this.addBuilding(KIND_OF[t.zone], t.x, t.z, 1, true);
+      this.addBuilding(KIND_OF[zone], t.x, t.z, 1, true);
     }
   }
 

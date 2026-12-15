@@ -2,7 +2,7 @@ import { TOOLS, TOOL, CATS, NEEDS, BIOMES, levelNeeded } from './config.js';
 import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
 
 const $ = s => document.querySelector(s);
-export const sel = { tool: null };
+export const sel = { tool: null, nav: false };
 export const opts = { overlay: null };
 export const pin = { tile: null };
 // camada mostrada no mapa: botão manual ou, automaticamente, conforme a ferramenta
@@ -80,6 +80,14 @@ export function initUI(city, cam) {
   ov('#ovp', 'pole'); ov('#ovw', 'pipe'); ov('#ovt', 'traffic');
   const ovBtns = () => { $('#ovt').classList.toggle('on', opts.overlay === 'traffic'); };
   $('#ovt').addEventListener('click', ovBtns); $('#ovp').addEventListener('click', ovBtns); $('#ovw').addEventListener('click', ovBtns);
+  // botões flutuantes do celular (segurar repete)
+  const hold = (id, fn) => { const el = $(id); let iv; const stop = () => clearInterval(iv);
+    el.addEventListener('pointerdown', e => { e.preventDefault(); fn(); stop(); iv = setInterval(fn, 90); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, stop)); };
+  hold('#fl', () => cam.rotate(-0.07)); hold('#fr', () => cam.rotate(0.07)); hold('#fi', () => cam.zoom(0.94)); hold('#fo', () => cam.zoom(1.06));
+  $('#fnav').onclick = () => { sel.nav = !sel.nav; $('#fnav').classList.toggle('on', sel.nav); };
+  $('#fdel').onclick = () => setTool('erase');
+  $('#fx').onclick = () => { sel.tool = null; pin.tile = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); };
   $('#tgltools').onclick = () => document.body.classList.toggle('tb');
   $('#tglleft').onclick = () => document.body.classList.toggle('left');
   $('#pinx').onclick = () => { pin.tile = null; };
@@ -159,6 +167,7 @@ export function updateUI(city) {
     const items = TOOLS.filter(x => x.cat === t.dataset.cat);
     t.classList.toggle('lock', items.every(x => city.locked(x)));
   });
+  $('#fdel').classList.toggle('on', sel.tool === 'erase');
   // painel de metas
   const m = MILESTONES[city.lvl - 1], goals = goalsOf(city);
   setText($('#lvname'), `Nível ${city.lvl} · ${m.name}`);

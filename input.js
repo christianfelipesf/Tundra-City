@@ -35,18 +35,25 @@ export function setupInput(scene, canvas, city, cam) {
     last = t; feedback(city.place(sel.tool, t[0], t[1]));
   };
 
-  // ----- toque (celular/tablet): 1 dedo constrói ou inspeciona/arrasta o mapa · 2 dedos: pinça = zoom, giro = girar, arrastar = mover -----
+  // ----- toque (celular/tablet) -----
+  // • 2 dedos sempre navegam: pinça = zoom, girar os dedos = girar a câmera, arrastar = mover o mapa.
+  // • Com ferramenta: ruas/zonas/fios/canos/demolir pintam ao arrastar (toque simples põe 1); prédios e compras mostram o
+  //   fantasma ACIMA do dedo, você ajusta arrastando e solta para confirmar. No modo ✋ (navegar) 1 dedo só move o mapa.
+  // • Sem ferramenta: 1 dedo move o mapa; toque simples inspeciona.
   const touches = new Map();
-  let pend = null, g = null, tapMoved = 0;
+  let arm = null, g = null, tapMoved = 0;
+  const point = () => ['bld', 'buy'].includes(TOOL[sel.tool]?.type);
+  const LIFT = 56;     // o fantasma de prédio fica acima do dedo
+  const at = t => tileAt(t.ox, t.oy - (point() ? LIFT : 0));
   const gdata = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
   const touchDown = e => {
     canvas.setPointerCapture?.(e.pointerId);
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.offsetX, oy: e.offsetY });
     if (touches.size === 1) {
-      tapMoved = 0; hover = null;
-      if (sel.tool) pend = setTimeout(() => { pend = null; if (touches.size === 1) { const t = touches.values().next().value; hover = tileAt(t.ox, t.oy); down = true; last = null; act(hover); } }, 90);
-    } else {      // segundo dedo: cancela qualquer construção e começa o gesto
-      clearTimeout(pend); pend = null; down = false; last = null; hover = null; g = gdata();
+      tapMoved = 0; hover = null; arm = null;
+      if (sel.tool && !sel.nav) { arm = { painting: false, start: null }; arm.start = hover = at(touches.values().next().value); }
+    } else {      // segundo dedo: cancela construção e inicia o gesto de câmera
+      arm = null; down = false; last = null; hover = null; g = { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false };
     }
   };
   const touchMove = e => {
@@ -55,22 +62,34 @@ export function setupInput(scene, canvas, city, cam) {
     t.x = e.clientX; t.y = e.clientY; t.ox = e.offsetX; t.oy = e.offsetY;
     if (touches.size >= 2) {
       const n = gdata();
-      if (g) { cam.zoom(g.d / n.d); let da = n.ang - g.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; cam.rotate(da); cam.panDrag(n.mx - g.mx, n.my - g.my); }
-      g = n; return;
+      if (g) {
+        let da = n.ang - g.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+        g.tw += da; g.zm += Math.log(g.d / n.d);
+        if (!g.rot && Math.abs(g.tw) > 0.12) g.rot = true;          // só gira depois de torcer de verdade
+        if (!g.zoom && Math.abs(g.zm) > 0.07) g.zoom = true;        // só dá zoom depois de abrir/fechar de verdade
+        if (g.rot) cam.rotate(da);
+        if (g.zoom) cam.zoom(g.d / n.d);
+        cam.panDrag(n.mx - g.mx, n.my - g.my);
+        Object.assign(g, { d: n.d, ang: n.ang, mx: n.mx, my: n.my });
+      } else g = { ...n, tw: 0, zm: 0, rot: false, zoom: false };
+      return;
     }
     tapMoved += Math.abs(dx) + Math.abs(dy);
-    if (sel.tool) { if (down) { hover = tileAt(t.ox, t.oy); act(hover); } else if (pend && tapMoved > 14) { clearTimeout(pend); pend = null; cam.panDrag(dx, dy); } else if (!pend) cam.panDrag(dx, dy); }
-    else if (tapMoved > 10) cam.panDrag(dx, dy);
+    if (arm) {
+      hover = at(t);
+      if (!point() && !arm.painting && tapMoved > 10) { arm.painting = true; down = true; last = null; act(arm.start); }
+      if (arm.painting) act(hover);
+    } else if (tapMoved > 8) cam.panDrag(dx, dy);
   };
   const touchUp = e => {
     if (!touches.has(e.pointerId)) return;
     const t = touches.get(e.pointerId), single = touches.size === 1;
     touches.delete(e.pointerId);
     if (single && e.type === 'pointerup') {
-      if (pend) { clearTimeout(pend); pend = null; if (tapMoved < 14) act(tileAt(t.ox, t.oy)); }
-      else if (!sel.tool && tapMoved <= 10) { const tl = tileAt(t.ox, t.oy); pin.tile = tl && pin.tile && pin.tile[0] === tl[0] && pin.tile[1] === tl[1] ? null : tl; }
+      if (arm && !arm.painting && (point() || tapMoved <= 10)) { last = null; act(point() ? (hover || arm.start) : arm.start); }
+      else if (!arm && !sel.tool && tapMoved <= 8) { const tl = tileAt(t.ox, t.oy); pin.tile = tl && pin.tile && pin.tile[0] === tl[0] && pin.tile[1] === tl[1] ? null : tl; }
     }
-    if (!touches.size) { clearTimeout(pend); pend = null; down = false; last = null; g = null; hover = null; } else g = touches.size >= 2 ? gdata() : null;
+    if (!touches.size) { arm = null; down = false; last = null; g = null; hover = null; } else { arm = null; down = false; hover = null; g = touches.size >= 2 ? { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false } : null; }
   };
   canvas.addEventListener('pointerdown', e => {
     canvas.focus();
