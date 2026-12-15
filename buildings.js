@@ -21,7 +21,7 @@ function bands(parent, hex, emi, w, d, rows, lenK = 0.78) {
 function frame(kind, seed) {
   const node = new B.TransformNode(kind), lit = new B.TransformNode('lit'), dark = new B.TransformNode('dark');
   lit.parent = node; dark.parent = node;
-  return { node, lit, dark, r: rng(seed), anims: [], extra: [] };
+  return { node, lit, dark, r: rng(seed), anims: [], smokes: [] };
 }
 
 function windows(f, w, d, rows) {
@@ -106,17 +106,7 @@ const BUILD = {
       cyl(node, '#222', 0.21, 0.06, 0.21, x, 0.83, -0.22);
     }
     box(node, '#444', 0.3, 0.04, 0.06, 0, 0.03, 0.46);
-    // fumaça
-    const ps = new B.ParticleSystem('smoke', 80, node.getScene());
-    ps.particleTexture = softTexture(); ps.emitter = new B.Vector3(0, 1, 0);
-    ps.minEmitBox = new B.Vector3(-0.2, 0, 0); ps.maxEmitBox = new B.Vector3(0.2, 0, 0);
-    ps.direction1 = new B.Vector3(0.15, 1, 0.05); ps.direction2 = new B.Vector3(0.35, 1, -0.05);
-    ps.minEmitPower = 0.25; ps.maxEmitPower = 0.5; ps.emitRate = 10;
-    ps.minLifeTime = 2.5; ps.maxLifeTime = 4; ps.minSize = 0.2; ps.maxSize = 0.55;
-    ps.color1 = new B.Color4(0.25, 0.25, 0.25, 0.7); ps.color2 = new B.Color4(0.4, 0.38, 0.35, 0.55);
-    ps.colorDead = new B.Color4(0.5, 0.5, 0.5, 0);
-    ps.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
-    f.smoke = ps;
+    for (const x of [-0.22, 0.22]) f.smokes.push({ x, y: 0.88, z: -0.22, w: 0.04, rate: 6, size: 1 });
     return 0.95;
   },
 
@@ -143,6 +133,57 @@ const BUILD = {
     }
     box(node, '#ddd', 0.14, 0.14, 0.1, 0, 0.03, 0.4);
     return 0.45;
+  },
+
+  well(f) {
+    const { node } = f;
+    box(node, '#c8b88f', 0.94, 0.03, 0.94, 0, 0, 0);
+    cyl(node, '#9c9a94', 0.52, 0.22, 0.52, 0, 0.03, 0);
+    cyl(node, '#3da5e0', 0.4, 0.02, 0.4, 0, 0.23, 0, { emi: 0.4 });
+    for (const x of [-0.22, 0.22]) box(node, '#7a4a2b', 0.05, 0.42, 0.05, x, 0.03, 0);
+    pyr(node, '#a8452f', 0.62, 0.16, 0.42, 0, 0.45, 0);
+    box(node, '#59616d', 0.2, 0.24, 0.2, 0.3, 0.03, 0.28);
+    cyl(node, '#59616d', 0.06, 0.3, 0.06, 0.2, 0.2, 0.28, { rz: Math.PI / 2 });
+    box(node, '#59616d', 0.2, 0.03, 0.2, 0.3, 0.27, 0.28);
+    return 0.7;
+  },
+
+  factory(f, level) {
+    const { node } = f;
+    box(node, '#b0a38a', 0.94, 0.03, 0.94, 0, 0, 0);
+    const chim = (x, z, h = 0.6) => {
+      cyl(node, '#8a4a3a', 0.13, h, 0.13, x, 0.03, z);
+      cyl(node, '#2a2a2a', 0.14, 0.05, 0.14, x, 0.03 + h, z);
+      f.smokes.push({ x, y: 0.05 + h, z, w: 0.05, rate: 4 + level * 2, size: 0.6 });
+    };
+    if (level === 1) {
+      box(node, '#9a9ea6', 0.8, 0.34, 0.62, 0, 0.03, 0.04);
+      for (let i = 0; i < 3; i++) box(node, '#7c8088', 0.8, 0.05, 0.22, 0, 0.4, -0.16 + i * 0.2, { rx: 0.5 });
+      box(node, '#4a4e56', 0.26, 0.2, 0.02, 0, 0.03, 0.355);
+      chim(0.3, -0.26);
+      return 0.75;
+    }
+    if (level === 2) {
+      box(node, '#8f949c', 0.86, 0.5, 0.64, 0, 0.03, 0.08);
+      box(node, '#6c7078', 0.9, 0.05, 0.68, 0, 0.53, 0.08);
+      cyl(node, '#d2d5da', 0.28, 0.52, 0.28, -0.3, 0.03, -0.3);
+      cyl(node, '#b8bcc2', 0.3, 0.04, 0.3, -0.3, 0.55, -0.3);
+      chim(0.2, -0.3, 0.8); chim(0.36, -0.3, 0.7);
+      box(node, '#4a4e56', 0.3, 0.22, 0.02, 0, 0.03, 0.405);
+      windows(f, 0.86, 0.64, [0.34]);
+      return 0.95;
+    }
+    box(node, '#858a93', 0.88, 0.7, 0.66, 0.0, 0.03, 0.1);
+    box(node, '#63676f', 0.92, 0.05, 0.7, 0, 0.73, 0.1);
+    for (const x of [-0.3, -0.05]) {
+      cyl(node, '#dfe2e6', 0.3, 0.62, 0.3, x, 0.03, -0.32);
+      cyl(node, '#c2c6cc', 0.32, 0.04, 0.32, x, 0.65, -0.32);
+    }
+    box(node, '#c2893a', 0.5, 0.05, 0.06, 0.1, 0.4, -0.32);
+    chim(0.2, -0.32, 1.0); chim(0.34, -0.32, 0.88); chim(0.34, -0.1, 0.76);
+    box(node, '#4a4e56', 0.34, 0.26, 0.02, 0, 0.03, 0.44);
+    windows(f, 0.88, 0.66, [0.3, 0.52]);
+    return 1.3;
   },
 
   park(f) {
@@ -209,16 +250,30 @@ export function createView(kind, level, seed, tx, tz, animate = true) {
   const node = new B.TransformNode('b' + kind);
   inner.parent = node; inner.rotation.y = rot * Math.PI / 2;
   node.position.set(tx + 0.5, 0, tz + 0.5);
-  let age = animate ? 0 : 1;
+  let age = animate ? 0 : 1, lights;
   if (animate) node.scaling.y = 0.01;
-  if (f.smoke) { f.smoke.emitter = new B.Vector3(tx + 0.5 - 0.0, 0.95, tz + 0.5 - 0.22); f.smoke.start(); }
+  const smokes = f.smokes.map(sp => {
+    const ps = new B.ParticleSystem('smoke', 50, node.getScene());
+    ps.particleTexture = softTexture(); ps.emitter = new B.Vector3(tx + 0.5 + sp.x, sp.y, tz + 0.5 + sp.z);
+    ps.minEmitBox = new B.Vector3(-sp.w, 0, 0); ps.maxEmitBox = new B.Vector3(sp.w, 0, 0);
+    ps.direction1 = new B.Vector3(0.15, 1, 0.05); ps.direction2 = new B.Vector3(0.35, 1, -0.05);
+    ps.minEmitPower = 0.25; ps.maxEmitPower = 0.5; ps.emitRate = sp.rate;
+    ps.minLifeTime = 2.5; ps.maxLifeTime = 4; ps.minSize = 0.2 * sp.size; ps.maxSize = 0.55 * sp.size;
+    ps.color1 = new B.Color4(0.25, 0.25, 0.25, 0.7); ps.color2 = new B.Color4(0.4, 0.38, 0.35, 0.55);
+    ps.colorDead = new B.Color4(0.5, 0.5, 0.5, 0);
+    ps.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
+    ps.start(); return ps;
+  });
   return {
     node, height,
     tick(dt) {
       if (age < 1) { age = Math.min(1, age + dt * 2.5); const k = age; node.scaling.y = Math.max(0.01, 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) * (1 - k * 0.2)); }
       for (const a of f.anims) a(dt);
     },
-    setPowered(p) { f.lit.setEnabled(p); f.dark.setEnabled(!p); },
-    dispose() { f.smoke?.dispose(); node.dispose(); },
+    // luzes das janelas: acesas só à noite e com o prédio funcionando
+    setLights(on) { if (lights === on) return; lights = on; f.lit.setEnabled(on); f.dark.setEnabled(!on); },
+    // fumaça só quando a fábrica/usina está funcionando
+    setActive(on) { for (const p of smokes) { if (on && !p.isStarted()) p.start(); else if (!on && p.isStarted()) p.stop(); } },
+    dispose() { smokes.forEach(p => p.dispose()); node.dispose(); },
   };
 }
