@@ -53,6 +53,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 .sm-grp{display:flex;flex-direction:column;gap:6px;margin-top:12px}.sm-grp button{text-align:left;padding:8px 12px}.sm-grp button:disabled{opacity:.4;cursor:default}
 .sm-grp .danger{background:#5a2a22}.sm-chk{font-size:13px;display:flex;gap:6px;align-items:center}
 #over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}
+#bank{display:none;position:fixed;inset:0;background:#000b;z-index:12;align-items:center;justify-content:center}#bank .box{width:min(470px,94vw);background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.5}#bank h1{margin:0 0 6px;color:var(--acc);font-size:22px}.bk-row{margin:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #win{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center}#win .box{max-width:440px;background:#1f2a1a;border:1px solid #f2c14e;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}#win h1{margin:0 0 8px;color:#f2c14e}#win button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
@@ -129,7 +130,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
     <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
-    <button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
+    <button id="bankbtn" title="Banco: empréstimos">🏦</button><button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
     <button id="tgltools" title="Câmera, mapas e salvar">🧰</button><button id="tglleft" title="Metas, demanda e pedidos">📋</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
@@ -139,6 +140,10 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <div id="fab"><button id="fi" title="Aproximar">＋</button><button id="fo" title="Afastar">－</button><button id="fl" title="Girar para a esquerda">⟲</button><button id="fr" title="Girar para a direita">⟳</button>
   <button id="fnav" title="Modo navegar: 1 dedo move o mapa mesmo com ferramenta">✋</button><button id="fdel" title="Demolir">🧨</button><button id="fx" title="Soltar ferramenta">✖</button></div>
 <div id="toasts"></div>
+<div id="bank"><div class="box"><h1>🏦 Banco</h1><div id="bk-info"></div>
+  <div class="bk-row"><b>Pegar empréstimo:</b> <button data-borrow="2000">$2 mil</button><button data-borrow="5000">$5 mil</button><button data-borrow="20000">$20 mil</button><button data-borrow="50000">$50 mil</button></div>
+  <div class="bk-row"><b>Pagar dívida:</b> <button data-repay="2000">$2 mil</button><button data-repay="10000">$10 mil</button><button data-repay="all">Quitar tudo</button></div>
+  <button id="bk-close" style="margin-top:10px">Fechar</button></div></div>
 <div id="win"><div class="box"><h1>✈️ Capital do país!</h1><div>Seu aeroporto está funcionando e a cidade chegou ao topo: <b>você zerou o Tundra City!</b> 🏆<br>Pode continuar jogando e expandindo à vontade.</div><button id="winok">Continuar jogando</button></div></div>
 <div id="over"><div class="box"><h1>📉 Falência</h1><div id="overmsg">A cidade quebrou: as dívidas passaram do limite.</div><button id="again">Novo jogo</button></div></div>
 <div id="savemenu"><div class="box"><h1>💾 Saves</h1>
