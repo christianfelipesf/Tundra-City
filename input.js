@@ -67,7 +67,7 @@ export function setupInput(scene, canvas, city, cam) {
     ghostMat.diffuseColor = r.ok || r.silent ? new B.Color3(0.3, 0.9, 0.3) : new B.Color3(0.95, 0.25, 0.2);
     if (d.radius) {
       ring.isVisible = true; ring.position.set(x + 0.5, 0.07, z + 0.5); ring.scaling.set(d.radius, d.radius, 1);
-      ringMat.diffuseColor = ringMat.emissiveColor = d.kind === 'coal' ? new B.Color3(0.8, 0.3, 0.2) : new B.Color3(0.4, 0.9, 0.5);
+      ringMat.diffuseColor = ringMat.emissiveColor = (d.kind === 'coal' || d.zone === 'ind') ? new B.Color3(0.8, 0.3, 0.2) : new B.Color3(0.4, 0.9, 0.5);
     } else ring.isVisible = false;
   });
 }

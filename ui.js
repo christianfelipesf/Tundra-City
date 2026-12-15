@@ -2,6 +2,7 @@ import { TOOLS, NEEDS, RANKS } from './config.js';
 
 const $ = s => document.querySelector(s);
 export const sel = { tool: null };
+export const opts = { pipes: false };
 const cache = new Map();
 const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
 const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
@@ -24,7 +25,7 @@ export function setTool(id) {
 export function initUI(city, cam) {
   const bar = $('#bar');
   const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
-  const layout = [['dirt', 'paved'], ['res', 'com'], ['coal', 'wind', 'solar'], ['park', 'clinic', 'school', 'police'], ['erase']];
+  const layout = [['dirt', 'paved'], ['pole', 'pipe'], ['res', 'com', 'ind'], ['coal', 'wind', 'solar', 'well'], ['park', 'clinic', 'school', 'police'], ['erase']];
   layout.forEach(g => {
     const wrap = document.createElement('div'); wrap.className = 'grp2'; bar.appendChild(wrap);
     g.forEach(id => {
@@ -44,6 +45,7 @@ export function initUI(city, cam) {
   $('#rl').onclick = () => cam.rotate(-Math.PI / 4); $('#rr').onclick = () => cam.rotate(Math.PI / 4);
   $('#tu').onclick = () => cam.tilt(0.15); $('#td').onclick = () => cam.tilt(-0.15);
   $('#zi').onclick = () => cam.zoom(0.8); $('#zo').onclick = () => cam.zoom(1.25);
+  $('#pipes').onclick = e => { opts.pipes = !opts.pipes; e.currentTarget.classList.toggle('on', opts.pipes); };
   $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
   $('#go').onclick = () => { $('#intro').style.display = 'none'; };
 
@@ -65,6 +67,8 @@ export function showInfo(html) {
 }
 
 export function updateUI(city) {
+  const top = ($('#top').offsetHeight + 16) + 'px';
+  if ($('#left').style.top !== top) { $('#left').style.top = top; $('#side').style.top = top; }
   setText($('#money'), '$' + Math.floor(city.money).toLocaleString('pt-BR'));
   const net = Math.round(city.income - city.expense);
   const n = $('#net'); setText(n, `(${net >= 0 ? '+' : ''}${net}/mês)`); n.style.color = net >= 0 ? '#8fdc8f' : '#ff8a7a';
@@ -74,10 +78,15 @@ export function updateUI(city) {
   setText($('#power'), `${city.powerUsed}/${city.powerMade} MW`);
   const pr = city.powerMade ? Math.min(100, city.powerUsed / city.powerMade * 100) : (city.powerUsed ? 100 : 0);
   $('#pbar').style.width = pr + '%'; $('#pbar').style.background = pr > 100 || (city.powerUsed > city.powerMade) ? '#e55' : pr > 85 ? '#ec5' : '#6c6';
+  setText($('#water'), `${city.waterUsed}/${city.waterMade}`);
+  const wr = city.waterMade ? Math.min(100, city.waterUsed / city.waterMade * 100) : (city.waterUsed ? 100 : 0);
+  $('#wbar').style.width = wr + '%'; $('#wbar').style.background = city.waterUsed > city.waterMade ? '#e55' : wr > 85 ? '#ec5' : '#5bd';
+  setText($('#clock'), city.clock()); setText($('#sky'), city.night ? '🌙' : '☀️');
   setText($('#month'), city.month); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
 
-  const dr = $('#dres'), dc = $('#dcom');
+  const dr = $('#dres'), dc = $('#dcom'), di = $('#dind');
+  di.style.width = Math.max(4, (city.indDemand + 1) * 50) + '%'; di.style.background = city.indDemand > 0.05 ? '#d9a35c' : '#e55';
   dr.style.width = Math.max(4, (city.resDemand + 1) * 50) + '%'; dr.style.background = city.resDemand > 0.05 ? '#6c6' : '#e55';
   dc.style.width = Math.max(4, (city.comDemand + 1) * 50) + '%'; dc.style.background = city.comDemand > 0.05 ? '#6cc3e8' : '#e55';
 

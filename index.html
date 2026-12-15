@@ -7,11 +7,11 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif;color:var(--txt);user-select:none}
 #c{width:100%;height:100%;display:block;touch-action:none;outline:none}
 .panel{background:var(--bg);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
-#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
 #top>*{pointer-events:auto}
 .stat{display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
 .stat small{font-weight:400;opacity:.75}
-.bar{width:70px;height:8px;border-radius:4px;background:#0006;overflow:hidden;display:inline-block}
+.bar{width:48px;height:8px;border-radius:4px;background:#0006;overflow:hidden;display:inline-block}
 .bar i{display:block;height:100%;background:#6c6;transition:width .3s}
 button{font:inherit;color:inherit;background:#3b3226;border:1px solid #ffffff2a;border-radius:7px;padding:4px 9px;cursor:pointer}
 button:hover{background:#51442f}
@@ -30,7 +30,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #bar{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:6px 8px;max-width:calc(100vw - 16px);overflow-x:auto}
 .grp2{display:flex;gap:4px;padding-right:10px;border-right:1px solid var(--line)}
 .grp2:last-child{border:0;padding:0}
-.tool{position:relative;width:74px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:11px;line-height:1.1;text-align:center}
+.tool{position:relative;width:64px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:11px;line-height:1.1;text-align:center}
 .tool .ic{font-size:22px}.tool .ct{color:var(--acc);font-weight:700}.tool .k{position:absolute;top:2px;left:4px;font-size:9px;opacity:.55}
 .tool.lock{opacity:.4}.tool.poor .ct{color:#ff8a7a}
 #toasts{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(640px,94vw)}
@@ -41,7 +41,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #intro .box{max-width:520px;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:22px 26px;line-height:1.5;font-size:14px}
 #intro h1{margin:0 0 6px;color:var(--acc)}#intro kbd{background:#0006;border:1px solid #fff3;border-radius:4px;padding:0 5px}
 #intro button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
-@media(max-width:800px){#left{width:200px}.tool{width:62px}}
+@media(max-width:800px){#left{width:200px}.tool{width:56px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top">
@@ -49,17 +49,19 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <div class="panel stat" title="População">👥 <span id="pop">0</span> <small id="rank"></small></div>
   <div class="panel stat" title="Felicidade média dos moradores">😊 <span id="happy">0%</span> <span class="bar"><i id="hbar"></i></span></div>
   <div class="panel stat" title="Energia usada / produzida">⚡ <span id="power">0/0 MW</span> <span class="bar"><i id="pbar"></i></span></div>
-  <div class="panel stat">📅 Mês <span id="month">1</span></div>
+  <div class="panel stat" title="Água usada / produzida">💧 <span id="water">0/0</span> <span class="bar"><i id="wbar"></i></span></div>
+  <div class="panel stat"><span id="sky">☀️</span> <span id="clock">09:00</span> <small>· mês <span id="month">1</span></small></div>
   <div class="panel stat" title="Velocidade">
     <button data-sp="0">⏸</button><button data-sp="1" class="on">▶</button><button data-sp="2">⏩</button><button data-sp="4">⏭</button></div>
-  <div class="panel stat" title="Imposto: mais imposto = mais dinheiro, menos felicidade">🏛️ Imposto
+  <div class="panel stat" title="Imposto: mais imposto = mais dinheiro, menos felicidade">🏛️
     <button id="taxm">−</button><b id="tax">9%</b><button id="taxp">+</button></div>
 </div>
 <div id="left">
   <div class="panel"><h4>Objetivo</h4><div id="hint"></div></div>
   <div class="panel"><h4>Demanda</h4>
     <div class="row">🏠 <span class="bar"><i id="dres"></i></span></div>
-    <div class="row">🏪 <span class="bar"><i id="dcom"></i></span></div></div>
+    <div class="row">🏪 <span class="bar"><i id="dcom"></i></span></div>
+    <div class="row">🏗️ <span class="bar"><i id="dind"></i></span></div></div>
   <div class="panel" id="req"><h4>Pedidos dos moradores</h4><div id="reqlist"></div></div>
 </div>
 <div id="side">
@@ -67,7 +69,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="rl" title="Girar câmera (Q)">⟲</button><button id="rr" title="Girar câmera (E)">⟳</button>
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
-    <button id="help" title="Ajuda">?</button></div>
+    <button id="pipes" title="Mostrar encanamento">🚰</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
 </div>
 <div id="toasts"></div>
@@ -76,9 +78,11 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <h1>🏜️ Tundra City</h1>
   Construa uma cidade no deserto — e prepare-se: <b>os moradores são exigentes</b>.<br><br>
   • <b>Estradas</b> são caras no começo (ficam mais baratas conforme a cidade cresce). Terra é barata, asfalto libera prédios maiores.<br>
-  • <b>Zonas</b> (residencial / comercial) viram prédios sozinhas, se houver estrada ao lado e <b>energia</b>.<br>
-  • <b>Usinas</b> precisam ficar ao lado de uma estrada. A energia viaja pela rede de ruas.<br>
-  • Os moradores pedem parques, lojas, empregos, clínica, escola, polícia, asfalto, ar limpo… Fique de olho nos balões 💬 e no painel de pedidos.<br>
+  • <b>Energia</b>: a usina gera, a <b>fiação</b> 🔌 (postes) leva até os prédios. Prédio sem poste colado fica no escuro.<br>
+  • <b>Água</b>: o <b>poço artesiano</b> ⛲ (a bomba usa energia!) manda água por <b>canos</b> 🚰 subterrâneos até os prédios.<br>
+  • <b>Zonas</b> (residencial / comercial / industrial) viram prédios sozinhas, com estrada ao lado, fiação e canos.<br>
+  • <b>Indústria</b> e usina a carvão fazem barulho e fumaça: mantenha longe de casas e lojas!<br>
+  • Os moradores pedem parques, lojas, empregos, clínica, escola, polícia, asfalto, ar limpo… Fique de olho nos balões e no painel de pedidos. Há ciclo de dia e noite.<br>
   • Novas construções são liberadas conforme a população cresce.<br><br>
   <b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>1</kbd>–<kbd>9</kbd> escolhem ferramentas · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.<br>
   <center><button id="go">Começar</button></center>

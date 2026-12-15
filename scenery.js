@@ -1,5 +1,5 @@
 // Deserto ao redor da cidade: areia, dunas, cactos, pedras, névoa quente e poeira ao vento.
-import { SIZE } from './config.js';
+import { SIZE, nightLevel } from './config.js';
 
 const V = BABYLON.Vector3;
 const C = (r, g, b) => new BABYLON.Color3(r, g, b);
@@ -68,5 +68,33 @@ export function createDesert(scene) {
   ps.blendMode = BABYLON.ParticleSystem.BLENDMODE_STANDARD;
   ps.start();
 
-  return { update(p) { ps.emitter.set(p.x - 28, 0.2, p.z); } };
+  // ----- ciclo de dia e noite: interpolação entre "paletas" ao longo das horas -----
+  const P = {
+    night: { clear: [0.05, 0.08, 0.2], hemi: [0.55, 0.65, 1], ground: [0.16, 0.18, 0.3], hi: 0.8, sun: [0.55, 0.65, 1], si: 0.32 },
+    dawn:  { clear: [0.95, 0.6, 0.45], hemi: [1, 0.78, 0.65], ground: [0.6, 0.45, 0.35], hi: 0.55, sun: [1, 0.65, 0.4], si: 0.55 },
+    day:   { clear: [0.98, 0.8, 0.5], hemi: [1, 0.93, 0.75], ground: [0.75, 0.55, 0.3], hi: 0.55, sun: [1, 0.88, 0.6], si: 0.85 },
+    dusk:  { clear: [0.9, 0.45, 0.3], hemi: [1, 0.7, 0.55], ground: [0.55, 0.38, 0.3], hi: 0.5, sun: [1, 0.55, 0.3], si: 0.5 },
+  };
+  const KF = [[0, 'night'], [5, 'night'], [6.5, 'dawn'], [8.5, 'day'], [17, 'day'], [18.5, 'dusk'], [20.5, 'night'], [24, 'night']];
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const sunDir = new V(-0.5, -1, 0.35);
+  const dustBase = [[0.95, 0.82, 0.6, 0.3], [0.9, 0.75, 0.5, 0.2]];
+
+  return {
+    update(p, hour = 9) {
+      ps.emitter.set(p.x - 28, 0.2, p.z);
+      let i = 0; while (i < KF.length - 2 && hour >= KF[i + 1][0]) i++;
+      const [h0, n0] = KF[i], [h1, n1] = KF[i + 1], k = (hour - h0) / (h1 - h0), A = P[n0], Bp = P[n1];
+      const clear = mix(A.clear, Bp.clear, k);
+      scene.clearColor.set(clear[0], clear[1], clear[2], 1); scene.fogColor.set(clear[0] * 0.97, clear[1] * 0.97, clear[2] * 0.97);
+      hemi.diffuse.set(...mix(A.hemi, Bp.hemi, k)); hemi.groundColor.set(...mix(A.ground, Bp.ground, k));
+      hemi.intensity = A.hi + (Bp.hi - A.hi) * k;
+      sun.diffuse.set(...mix(A.sun, Bp.sun, k)); sun.intensity = A.si + (Bp.si - A.si) * k;
+      const a = Math.min(1, Math.max(0, (hour - 6) / 12)) * Math.PI;   // sol nasce a leste e se põe a oeste
+      sunDir.set(-Math.cos(a), -Math.max(0.3, Math.sin(a)), 0.35); sun.direction.copyFrom(sunDir);
+      const lum = 0.2 + 0.8 * (1 - nightLevel(hour));
+      ps.color1.set(dustBase[0][0] * lum, dustBase[0][1] * lum, dustBase[0][2] * lum, dustBase[0][3] * lum * lum);
+      ps.color2.set(dustBase[1][0] * lum, dustBase[1][1] * lum, dustBase[1][2] * lum, dustBase[1][3] * lum * lum);
+    },
+  };
 }

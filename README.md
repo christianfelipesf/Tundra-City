@@ -14,20 +14,24 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 
 - **Estradas**: de terra (barata, limita prédios ao nível 1, levanta poeira) ou asfalto (caro, libera níveis 2 e 3).
   No começo toda estrada custa **3×**; o preço cai até 1× conforme a população cresce.
-- **Zonas** residencial/comercial: os prédios nascem sozinhos ao lado de uma estrada **com energia disponível**.
-- **Energia**: usinas (carvão, eólica, solar) precisam ficar ao lado de uma estrada; a energia viaja pela rede de ruas.
-  Se a demanda passa da produção, falta energia (serviços e lojas têm prioridade sobre casas). Carvão polui num raio de 6 casas.
-- **Moradores exigentes**: pedem energia, ar limpo, comércio, empregos, parque, asfalto, clínica, escola e polícia.
+- **Energia (como no Cities: Skylines)**: a usina só gera. Quem leva a energia é a **fiação** 🔌 (postes e fios): prédio com poste colado nele recebe energia; os postes se ligam a até 2 casas de distância.
+  Se o consumo passa da produção, dá apagão (serviços têm prioridade, depois lojas/fábricas, depois casas). Carvão solta fumaça num raio de 7 casas; eólica e solar são limpas.
+- **Água**: o **poço artesiano** ⛲ produz água, mas a bomba precisa de energia. Os **canos** 🚰 (subterrâneos, aparecem com a ferramenta/botão 🚰) levam a água: prédio com cano colado recebe.
+  Sem água ou sem fiação o prédio não funciona (casas não enchem, lojas e fábricas não dão emprego nem imposto).
+- **Zonas** residencial, comercial e **industrial**: os prédios nascem sozinhos com estrada ao lado, fiação e canos por perto.
+- **Indústria**: muitos empregos e dinheiro, mas **barulho e cheiro** num raio de 6 casas. Casas ao lado reclamam e lojas perdem clientes. Mantenha longe!
+- **Dia e noite**: ciclo contínuo (160 s por dia a 1x). À noite o céu escurece e as janelas dos prédios que funcionam acendem.
+- **Moradores exigentes**: pedem energia, água, ar limpo, silêncio, comércio, empregos, parque, asfalto, clínica, escola e polícia.
   As exigências aumentam com o tamanho da cidade; pedidos aparecem em balões sobre as casas e no painel à esquerda.
   Moradores infelizes vão embora; impostos altos também derrubam a felicidade.
-- **Progressão**: novas construções liberam com a população (parque 60, eólica 120, clínica 200, escola 300, solar 450, delegacia 500…).
+- **Progressão**: novas construções liberam com a população (loja 15, industrial 20, asfalto 40, parque 60, eólica 120, clínica 200, escola 300, solar 450, delegacia 500).
 
 ## Controles
 
 | Ação | Controle |
 |---|---|
 | Construir / pintar | clique ou arraste esquerdo |
-| Demolir | ferramenta 🧨 ou clique direito rápido |
+| Demolir | ferramenta 🧨 ou clique direito rápido (uma camada por clique: prédio → poste → cano → zona → estrada) |
 | Girar câmera | `Q` / `E`, arrastar com botão direito, ou botões ⟲ ⟳ |
 | Inclinar / zoom | `R` / `F` · roda do mouse |
 | Mover câmera | `W A S D` / setas (`Shift` acelera) · arrastar botão do meio |
@@ -36,6 +40,6 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 
 ## Estrutura
 
-`config.js` dados e balanceamento · `city.js` simulação (energia, necessidades, crescimento, economia) ·
-`world.js` grade/estradas/zonas · `buildings.js` modelos 3D · `scenery.js` deserto · `camera.js` câmera orbital ·
+`config.js` dados e balanceamento · `city.js` simulação (redes de energia e água, necessidades, crescimento, economia, relógio) ·
+`world.js` grade/estradas/zonas/postes/canos · `buildings.js` modelos 3D · `scenery.js` deserto · `camera.js` câmera orbital ·
 `input.js` mouse · `ui.js` interface · `icons.js` balões · `cars.js` trânsito.

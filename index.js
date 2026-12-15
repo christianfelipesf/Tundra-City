@@ -6,7 +6,7 @@ import { createCars } from './cars.js';
 import { City } from './city.js';
 import { setupCamera } from './camera.js';
 import { setupInput } from './input.js';
-import { initUI, updateUI, say } from './ui.js';
+import { initUI, updateUI, say, sel, opts } from './ui.js';
 
 const canvas = document.getElementById('c');
 const engine = new BABYLON.Engine(canvas, true);
@@ -27,7 +27,8 @@ let ui = 0;
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
   cam.update(dt);
-  desert.update(cam.target);
+  desert.update(cam.target, city.hour);
+  world.setPipesVisible(opts.pipes || sel.tool === 'pipe' || sel.tool === 'well' || sel.tool === 'erase');
   city.update(dt);
   cars.update(city.speed ? dt * city.speed : 0, Math.min(40, Math.floor(city.pop / 10)));
   if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
