@@ -1,25 +1,27 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
-import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME,
-  roadMult, RANKS, DAY_SECONDS, nightLevel } from './config.js';
+import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES,
+  INCOME_PER_PERSON, BANKRUPT, roadMult, RANKS, DAY_SECONDS, nightLevel } from './config.js';
 import { createView } from './buildings.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const COVER = ['park', 'shop', 'clinic', 'school', 'police', 'smog', 'noise'];
+const COVER = ['park', 'shop', 'clinic', 'school', 'police', 'fire', 'radio', 'smog', 'noise'];
+const FIRE_RISK = { factory: 4, coal: 3, burner: 2.5, shop: 1.5, house: 1, dump: 1.5 };
 const NB8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 const OFF_POLE = [];
 for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) OFF_POLE.push([dx, dz]);
 const KIND_OF = { res: 'house', com: 'shop', ind: 'factory' };
 
 export class City {
-  constructor(world, icons, say) {
-    this.w = world; this.icons = icons; this.say = say;
+  constructor(world, icons, say, vehicles, biomeId = 'coast') {
+    this.w = world; this.icons = icons; this.say = say; this.vehicles = vehicles;
+    this.biome = BIOMES[biomeId]; this.mods = this.biome.mods; this.over = false; this.grants = 0; this.burned = 0;
     this.money = START_MONEY; this.month = 1; this.stepN = 0; this.acc = 0; this.time = 0;
     this.hour = 9; this.night = false;
     this.speed = 1; this.tax = 9;
     this.buildings = []; this.nextId = 1;
     this.ec = new Int16Array(SIZE * SIZE); this.wc = new Int16Array(SIZE * SIZE); this.ne = 0; this.nw = 0;
     this.remE = new Float32Array(1); this.remW = new Float32Array(1); this.prodE = new Float32Array(1); this.prodW = new Float32Array(1);
-    this.satHist = []; this.voiceIdx = 0;
+    this.satHist = []; this.voiceIdx = 0; this.crimeMsg = 0;
     this.cover = Object.fromEntries(COVER.map(k => [k, new Uint8Array(SIZE * SIZE)]));
     this.pop = 0; this.happy = 75; this.jobs = 0; this.shopCap = 0;
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
@@ -33,7 +35,7 @@ export class City {
   cost(id, t) {
     const d = TOOL[id];
     if (d.type === 'road') {
-      const m = roadMult(this.pop);
+      const m = roadMult(this.pop) * this.mods.road;
       if (d.road === 'paved' && t?.road === 'dirt') return Math.round((TOOL.paved.cost - TOOL.dirt.cost) * m);
       return Math.round(d.cost * m);
     }
@@ -47,6 +49,8 @@ export class City {
     if (!t || !d) return { ok: false, reason: '' };
     if (d.type === 'erase') { const any = d.only ? t[d.only] : (t.b || t.pole || t.pipe || t.zone || t.road); return { ok: !!any, silent: !any, reason: '' }; }
     if (this.pop < d.unlock) return { ok: false, reason: `Bloqueado: precisa de ${d.unlock} habitantes.` };
+    if (t.block) return { ok: false, reason: `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
+    if (this.over) return { ok: false, reason: 'A cidade faliu.' };
     const cost = this.cost(id, t);
     if (d.type === 'road') {
       if (t.zone || t.b || t.lot) return { ok: false, reason: 'Tile ocupado. Demolir primeiro.' };
@@ -107,14 +111,15 @@ export class City {
   addBuilding(kind, x, z, level = 1, animate = true) {
     const seed = x * 131 + z * 17 + this.nextId;
     const b = { id: this.nextId++, kind, x, z, level, pop: 0, happy: 70, powered: false, watered: false, working: false,
-      needs: [], seed, cust: 0, icon: null, iconKey: null, ea: [], wa: [] };
+      needs: [], seed, cust: 0, icon: null, iconKey: null, ea: [], wa: [], trash: 0, stock: 0, busy: 0, fire: null, crime: 0, dead: false, hauler: false, full: false };
     b.view = createView(kind, level, seed, x, z, animate);
     b.view.setLights(false);
+    if (kind === 'dump') b.view.setFill(0);
     this.w.tiles[x][z].b = b; this.buildings.push(b);
     return b;
   }
   removeBuilding(b) {
-    this.icons.drop(b); b.view.dispose();
+    b.dead = true; this.icons.drop(b); b.view.dispose();
     this.w.tiles[b.x][b.z].b = null;
     this.buildings.splice(this.buildings.indexOf(b), 1);
   }
@@ -123,13 +128,20 @@ export class City {
     b.view = createView(b.kind, level, b.seed, b.x, b.z, true);
     b.view.setLights(this.night && b.working);
     b.view.setActive(b.kind === 'factory' ? b.working : true);
+    if (b.fire) b.view.setFire(true);
   }
   def(b) { return TOOLS.find(t => t.kind === b.kind); }
-  useOf(b) {
-    if (b.kind === 'house') return HOUSE.use[b.level];
-    if (b.kind === 'shop') return SHOP.use[b.level];
-    if (b.kind === 'factory') return FACTORY.use[b.level];
+  useOf(b) {   // consumo de energia (aquecimento pesa mais em biomas frios)
+    if (b.kind === 'house') return HOUSE.use[b.level] * this.mods.power;
+    if (b.kind === 'shop') return SHOP.use[b.level] * this.mods.power;
+    if (b.kind === 'factory') return FACTORY.use[b.level] * this.mods.power;
     return this.def(b)?.use || 0;
+  }
+  plantOut(b) {
+    const d = this.def(b);
+    if (b.kind === 'wind') return d.power * this.mods.wind;
+    if (b.kind === 'burner') return b.stock > 0 ? d.power : 0;     // só gera enquanto houver lixo para queimar
+    return d.power;
   }
   waterOf(b) {
     if (b.kind === 'house') return HOUSE.water[b.level];
@@ -171,6 +183,9 @@ export class City {
     this.evalShops();
     this.evalFactories();
     this.evalServices();
+    this.stepFires();
+    this.stepCrime();
+    this.stepGarbage();
     this.computeStats();
     this.grow();
     this.computeFinance();
@@ -218,7 +233,7 @@ export class City {
     for (const b of this.buildings) {
       b.ea = this.attach(b.x, b.z, 'pole');
       const d = this.def(b), u = this.useOf(b);
-      if (d?.power) { if (b.ea.length) { sup[b.ea[0]] += d.power; made += d.power; } b.powered = b.ea.length > 0; }
+      if (d?.power) { const out = this.plantOut(b); if (b.ea.length) { sup[b.ea[0]] += out; made += out; } b.powered = b.ea.length > 0; }
       else if (u > 0) { cons.push(b); used += u; }
       else b.powered = true;
     }
@@ -230,7 +245,7 @@ export class City {
       b.powered = best >= 0 && sup[best] >= u;
       if (b.powered) sup[best] -= u;
     }
-    this.remE = sup; this.powerMade = made; this.powerUsed = used;
+    this.remE = sup; this.powerMade = Math.round(made * 10) / 10; this.powerUsed = Math.round(used * 10) / 10;
   }
 
   computeWater() {
@@ -255,7 +270,7 @@ export class City {
     this.remW = sup; this.waterMade = made; this.waterUsed = used;
     for (const b of this.buildings) {
       b.working = b.powered && b.watered;
-      if (b.kind === 'factory' || b.kind === 'coal') b.view.setActive(b.kind === 'coal' ? b.powered : b.working);
+      if (b.kind === 'factory' || b.kind === 'coal' || b.kind === 'burner') b.view.setActive(b.kind === 'coal' ? b.powered : b.kind === 'burner' ? b.stock > 0 : b.working);
     }
   }
 
@@ -270,13 +285,18 @@ export class City {
     for (const b of this.buildings) {
       if (b.kind === 'shop') { if (b.working) stamp(this.cover.shop, b.x, b.z, 7); continue; }
       if (b.kind === 'coal') { stamp(this.cover.smog, b.x, b.z, 7); continue; }
+      if (b.kind === 'dump') { stamp(this.cover.smog, b.x, b.z, 5); continue; }
+      if (b.kind === 'burner') { stamp(this.cover.smog, b.x, b.z, 4); continue; }
       if (b.kind === 'factory') { stamp(this.cover.noise, b.x, b.z, 6); stamp(this.cover.smog, b.x, b.z, 5); continue; }
       if (this.cover[b.kind] && b.working) stamp(this.cover[b.kind], b.x, b.z, this.def(b).radius);
     }
   }
 
+  // ícone sobre o prédio: eventos (fogo/crime) têm prioridade sobre as necessidades
+  setIcon(b, key) { this.icons.set(b, b.fire ? 'fire_now' : b.crime ? 'crime' : key); }
+
   evalHouses() {
-    const pop = this.pop, base = 90 - Math.min(25, pop / 60), taxPen = (this.tax - 9) * 1.3;
+    const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4;
     let left = 0;
     for (const b of this.buildings) {
       if (b.kind !== 'house') continue;
@@ -287,6 +307,8 @@ export class City {
       if (!b.watered) n.push('water');
       if (c.smog[i]) n.push('smog');
       if (c.noise[i]) n.push('noise');
+      if (want('trash') && b.trash > 14) n.push('trash');
+      if (want('fire') && !c.fire[i]) n.push('fire');
       if (want('police') && !c.police[i]) n.push('police');
       if (want('park') && !c.park[i]) n.push('park');
       if (want('shop') && !c.shop[i]) n.push('shop');
@@ -295,20 +317,21 @@ export class City {
       if (want('paved') && !paved && road) n.push('paved');
       if (want('clinic') && !c.clinic[i]) n.push('clinic');
       if (want('school') && !c.school[i]) n.push('school');
+      if (want('radio') && !c.radio[i]) n.push('radio');
       n.sort((a, z) => NEED_ORDER.indexOf(a) - NEED_ORDER.indexOf(z));
       b.needs = n;
-      let h = base - taxPen + (paved ? 3 : -4) + (c.park[i] ? 6 : 0);
+      let h = base - taxPen + (paved ? 3 : -4) + (c.park[i] ? 5 : 0) + (c.radio[i] ? 3 : 0) - (b.trash > 35 ? 8 : 0) - (b.fire ? 25 : 0);
       for (const k of n) h -= NEEDS[k].pen;
-      b.happy += (clamp(h, 0, 100) - b.happy) * 0.35;
-      this.icons.set(b, n[0] || null);
+      b.happy += (clamp(h, 0, 100) - b.happy) * 0.3;
+      this.setIcon(b, n[0] || null);
 
       const cap = HOUSE.cap[b.level];
       if (b.pop > cap) b.pop = cap;
-      if (b.happy < 35 && b.pop > 0 && Math.random() < 0.6) { b.pop--; left++; }
-      else if (b.happy >= 50 && b.pop < cap && b.working && Math.random() < 0.7) b.pop++;
-      if (b.level < 3 && b.pop >= cap && Math.random() < 0.1 && paved) {
-        if (b.level === 1 && b.happy >= 65 && pop >= 60) this.setLevel(b, 2);
-        else if (b.level === 2 && b.happy >= 75 && pop >= 250 && c.park[i] && c.shop[i]) this.setLevel(b, 3);
+      if (b.happy < 40 && b.pop > 0 && Math.random() < 0.7) { b.pop--; left++; }
+      else if (b.happy >= 55 && b.pop < cap && b.working && Math.random() < 0.22) b.pop++;   // enchem devagar
+      if (b.level < 3 && b.pop >= cap && Math.random() < 0.04 && paved) {
+        if (b.level === 1 && b.happy >= 70 && pop >= 80) this.setLevel(b, 2);
+        else if (b.level === 2 && b.happy >= 80 && pop >= 300 && c.park[i] && c.shop[i] && c.fire[i]) this.setLevel(b, 3);
       }
     }
     this.left += left;
@@ -326,12 +349,12 @@ export class City {
       let near = 0;
       for (const h of houses) if ((h.x - b.x) ** 2 + (h.z - b.z) ** 2 <= 64) near += h.pop;
       const noisy = this.cover.noise[b.x * SIZE + b.z] || this.cover.smog[b.x * SIZE + b.z];
-      b.cust = clamp(near / (SHOP.cap[b.level] * 0.7), 0, 1) * (noisy ? 0.5 : 1);   // fábrica perto espanta clientes
+      b.cust = clamp(near / (SHOP.cap[b.level] * 0.7), 0, 1) * (noisy ? 0.5 : 1) * (b.trash > 35 ? 0.7 : 1);
       const paved = this.adjPaved(b.x, b.z);
-      this.icons.set(b, this.statusIcon(b) || (noisy ? 'noise' : b.cust < 0.15 && this.stepN > 20 ? 'cust' : null));
-      if (b.working && b.level < 3 && paved && b.cust > 0.85 && Math.random() < 0.06) {
-        if (b.level === 1 && this.pop >= 80) this.setLevel(b, 2);
-        else if (b.level === 2 && this.pop >= 300) this.setLevel(b, 3);
+      this.setIcon(b, this.statusIcon(b) || (noisy ? 'noise' : b.cust < 0.15 && this.stepN > 20 ? 'cust' : null));
+      if (b.working && b.level < 3 && paved && b.cust > 0.85 && Math.random() < 0.03) {
+        if (b.level === 1 && this.pop >= 100) this.setLevel(b, 2);
+        else if (b.level === 2 && this.pop >= 350) this.setLevel(b, 3);
       }
     }
   }
@@ -339,10 +362,10 @@ export class City {
   evalFactories() {
     for (const b of this.buildings) {
       if (b.kind !== 'factory') continue;
-      this.icons.set(b, this.statusIcon(b));
-      if (b.working && b.level < 3 && this.adjPaved(b.x, b.z) && Math.random() < 0.05) {
-        if (b.level === 1 && this.pop >= 100) this.setLevel(b, 2);
-        else if (b.level === 2 && this.pop >= 300) this.setLevel(b, 3);
+      this.setIcon(b, this.statusIcon(b));
+      if (b.working && b.level < 3 && this.adjPaved(b.x, b.z) && Math.random() < 0.025) {
+        if (b.level === 1 && this.pop >= 120) this.setLevel(b, 2);
+        else if (b.level === 2 && this.pop >= 350) this.setLevel(b, 3);
       }
     }
   }
@@ -356,7 +379,146 @@ export class City {
       else if (d.power) key = b.powered ? null : 'power';              // usina sem fiação
       else if (d.wsupply) key = b.powered ? null : 'power';            // poço sem energia
       else key = this.statusIcon(b);
-      this.icons.set(b, key);
+      if (!key && b.full) key = 'full';
+      this.setIcon(b, key);
+    }
+  }
+
+  // ---------- rotas e veículos ----------
+  // caminho pelas ruas entre dois prédios (BFS). Retorna [[x,z],...] começando no prédio de origem, ou null.
+  route(from, to) {
+    const T = this.w.tiles, key = (x, z) => x * SIZE + z;
+    const goals = new Set();
+    for (const [dx, dz] of DIRS) if (T[to.x + dx]?.[to.z + dz]?.road) goals.add(key(to.x + dx, to.z + dz));
+    const par = new Map(), q = [];
+    for (const [dx, dz] of DIRS) {
+      const x = from.x + dx, z = from.z + dz;
+      if (T[x]?.[z]?.road && !par.has(key(x, z))) { par.set(key(x, z), -1); q.push([x, z]); }
+    }
+    for (let h = 0; h < q.length; h++) {
+      const [x, z] = q[h];
+      if (goals.has(key(x, z))) {
+        const path = []; let k = key(x, z);
+        while (k !== -1) { path.push([Math.floor(k / SIZE), k % SIZE]); k = par.get(k); }
+        return [[from.x, from.z], ...path.reverse()];
+      }
+      for (const [dx, dz] of DIRS) {
+        const nx = x + dx, nz = z + dz;
+        if (T[nx]?.[nz]?.road && !par.has(key(nx, nz))) { par.set(key(nx, nz), key(x, z)); q.push([nx, nz]); }
+      }
+    }
+    return null;
+  }
+  // estação com veículo livre mais próxima do alvo e com caminho
+  pickStation(kind, target) {
+    const list = this.buildings.filter(s => s.kind === kind && s.working && s.busy < (this.def(s).fleet || 1))
+      .sort((a, b) => ((a.x - target.x) ** 2 + (a.z - target.z) ** 2) - ((b.x - target.x) ** 2 + (b.z - target.z) ** 2));
+    for (const st of list) { const path = this.route(st, target); if (path) return { st, path }; }
+    return null;
+  }
+
+  // ---------- incêndios ----------
+  stepFires() {
+    if (this.stepN < 240) return;                       // 2 min de paz no começo
+    for (const b of this.buildings) {
+      if (b.fire || b.kind === 'park' || b.kind === 'wind' || b.kind === 'solar') continue;
+      const i = b.x * SIZE + b.z;
+      const p = 2.5e-5 * (FIRE_RISK[b.kind] || 0.6) * (this.cover.radio[i] ? 0.7 : 1);
+      if (Math.random() < p) this.ignite(b);
+    }
+    for (const b of [...this.buildings]) {
+      if (!b.fire) continue;
+      if (!b.fire.fought) b.fire.hp -= 3.2;
+      if (!b.fire.truck && this.stepN % 4 === 0) this.dispatchFire(b);       // tenta de novo se não havia caminhão livre
+      if (!b.fire.fought) for (const [dx, dz] of NB8) {                      // espalha
+        const n = this.w.tiles[b.x + dx]?.[b.z + dz]?.b;
+        if (n && !n.fire && n.kind !== 'park' && Math.random() < 0.025) this.ignite(n);
+      }
+      if (b.fire.hp <= 0) this.burnDown(b);
+    }
+  }
+  ignite(b) {
+    b.fire = { hp: 100, truck: false, fought: false };
+    b.view.setFire(true);
+    this.say(`🔥 Incêndio em ${KIND_NAME[b.kind].toLowerCase()}! ${this.buildings.some(s => s.kind === 'fire' && s.working) ? 'Os bombeiros foram acionados.' : 'Não há bombeiros funcionando!'}`, 'bad');
+    this.dispatchFire(b);
+  }
+  dispatchFire(b) {
+    const r = this.pickStation('fire', b); if (!r) return;
+    const { st, path } = r; st.busy++; b.fire.truck = true;
+    this.vehicles.spawn({ kind: 'fire', path, work: 3,
+      onArrive: () => { if (!b.dead && b.fire) b.fire.fought = true; },
+      onWorkDone: () => { if (!b.dead && b.fire) { b.fire = null; b.view.setFire(false); this.say('🚒 Incêndio controlado.', 'good'); } },
+      onReturn: () => { st.busy = Math.max(0, st.busy - 1); } });
+  }
+  burnDown(b) {
+    const t = this.w.tiles[b.x][b.z], lost = b.pop || 0;
+    this.removeBuilding(b);
+    if (t.lot) this.w.setLot(b.x, b.z, null);
+    this.burned++;
+    this.say(`💥 O prédio desabou no incêndio${lost ? ` (${lost} moradores desabrigados)` : ''}. Construa bombeiros mais perto!`, 'bad');
+  }
+
+  // ---------- crime ----------
+  stepCrime() {
+    if (this.pop < 40 || this.stepN < 300) return;
+    for (const b of this.buildings) {
+      if (b.kind !== 'house' && b.kind !== 'shop') continue;
+      const i = b.x * SIZE + b.z;
+      if (b.crime) {
+        b.crime++;
+        if (b.crime === 24) {                                                   // 12 s sem polícia: prejuízo
+          if (b.kind === 'shop') { this.money -= 150; this.say('🚨 Uma loja foi assaltada: −$150.', 'bad'); }
+          else { b.pop = Math.max(0, b.pop - 2); b.happy = Math.max(0, b.happy - 10); this.say('🚨 Assalto numa residência: moradores assustados foram embora.', 'bad'); }
+        }
+        if (b.crime > 90) b.crime = 0;                                          // bandidos fogem
+        continue;
+      }
+      const p = 2.4e-5 * (this.cover.police[i] ? 0.35 : 1) * (this.cover.radio[i] ? 0.8 : 1);
+      if (Math.random() < p) {
+        b.crime = 1;
+        const r = this.pickStation('police', b);
+        if (r) {
+          r.st.busy++;
+          this.vehicles.spawn({ kind: 'police', path: r.path, work: 2,
+            onWorkDone: () => { if (!b.dead && b.crime) { b.crime = 0; if (++this.crimeMsg % 3 === 1) this.say('👮 A polícia prendeu os criminosos.', 'good'); } },
+            onReturn: () => { r.st.busy = Math.max(0, r.st.busy - 1); } });
+        } else if (this.crimeMsg++ % 3 === 0) this.say('🚨 Assalto em andamento e não há polícia para atender!', 'bad');
+      }
+    }
+  }
+
+  // ---------- lixo ----------
+  stepGarbage() {
+    for (const b of this.buildings) {                       // geração
+      let g = 0;
+      if (b.kind === 'house') g = b.pop * 0.011;
+      else if (b.kind === 'shop') g = 0.05 * b.level * (0.4 + b.cust);
+      else if (b.kind === 'factory') g = 0.12 * b.level;
+      if (g) b.trash = Math.min(60, b.trash + g);
+    }
+    for (const f of this.buildings) {                       // incineração e coleta
+      if (f.kind === 'burner') { f.stock = Math.max(0, f.stock - this.def(f).burn); }
+      if (f.kind !== 'dump' && f.kind !== 'burner') continue;
+      const d = this.def(f);
+      f.full = f.stock >= d.cap;
+      if (f.kind === 'dump') f.view.setFill(f.stock / d.cap);
+      if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say('🗑️ O aterro está cheio! Construa outro aterro ou uma usina de incineração.', 'bad');
+      if (!f.working || f.full || f.busy >= d.fleet || this.stepN % 3) continue;
+      let best = null, bt = 9;
+      for (const b of this.buildings) {
+        if (b.hauler || b.trash < bt || !['house', 'shop', 'factory'].includes(b.kind)) continue;
+        if ((b.x - f.x) ** 2 + (b.z - f.z) ** 2 > d.radius * d.radius) continue;
+        best = b; bt = b.trash;
+      }
+      if (!best) continue;
+      const path = this.route(f, best); if (!path) { best.trash += 0; continue; }
+      f.busy++; best.hauler = true;
+      let load = 0;
+      this.vehicles.spawn({ kind: 'trash', path, work: 1.2,
+        onArrive: () => { if (!best.dead) { load = Math.min(best.trash, 45); best.trash -= load; } },
+        onWorkDone: () => { if (!best.dead) best.hauler = false; },
+        onReturn: () => { f.busy = Math.max(0, f.busy - 1); if (!f.dead) f.stock = Math.min(d.cap, f.stock + load); } });
     }
   }
 
@@ -391,17 +553,18 @@ export class City {
       if (t.zone && !t.b && !t.pole) cands.push(t);
     }
     if (!cands.length) return;
-    for (let a = 0; a < 3; a++) {
+    for (let a = 0; a < 1; a++) {
       const t = cands[Math.floor(Math.random() * cands.length)];
       if (t.b) continue;
       const demand = { res: this.resDemand, com: this.comDemand, ind: this.indDemand }[t.zone];
-      if (demand < 0.05 || Math.random() > 0.2 + 0.6 * demand || !this.adjRoad(t.x, t.z)) continue;
+      if (demand < 0.08 || Math.random() > 0.05 + 0.2 * demand || !this.adjRoad(t.x, t.z)) continue;
       const tbl = { res: [HOUSE.use, HOUSE.water], com: [SHOP.use, SHOP.water], ind: [FACTORY.use, FACTORY.water] }[t.zone];
       let be = -1, bw = -1;
       for (const k of this.attach(t.x, t.z, 'pole')) if (be < 0 || this.remE[k] > this.remE[be]) be = k;
       for (const k of this.attach(t.x, t.z, 'pipe')) if (bw < 0 || this.remW[k] > this.remW[bw]) bw = k;
-      if (be < 0 || bw < 0 || this.remE[be] < tbl[0][1] || this.remW[bw] < tbl[1][1]) continue;
-      this.remE[be] -= tbl[0][1]; this.remW[bw] -= tbl[1][1];
+      const eNeed = tbl[0][1] * this.mods.power;
+      if (be < 0 || bw < 0 || this.remE[be] < eNeed || this.remW[bw] < tbl[1][1]) continue;
+      this.remE[be] -= eNeed; this.remW[bw] -= tbl[1][1];
       this.addBuilding(KIND_OF[t.zone], t.x, t.z, 1, true);
     }
   }
@@ -410,15 +573,15 @@ export class City {
     let inc = 0, exp = 0;
     const k = this.tax / 9;
     for (const b of this.buildings) {
-      if (b.kind === 'house') inc += b.pop * 3.8 * k * clamp(b.happy / 70, 0.3, 1.1);
+      if (b.kind === 'house') inc += b.pop * INCOME_PER_PERSON * k * clamp(b.happy / 70, 0.3, 1.1);
       else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust; }
       else if (b.kind === 'factory') { if (b.working) inc += FACTORY.income[b.level] * k; }
-      else exp += this.def(b).upkeep || 0;
+      else exp += (this.def(b).upkeep || 0) * this.mods.upkeep;
     }
     for (const col of this.w.tiles) for (const t of col) {
-      if (t.road) exp += t.road === 'paved' ? TOOL.paved.upkeep : TOOL.dirt.upkeep;
-      if (t.pole) exp += TOOL.pole.upkeep;
-      if (t.pipe) exp += TOOL.pipe.upkeep;
+      if (t.road) exp += (t.road === 'paved' ? TOOL.paved.upkeep : TOOL.dirt.upkeep) * this.mods.upkeep;
+      if (t.pole) exp += TOOL.pole.upkeep * this.mods.upkeep;
+      if (t.pipe) exp += TOOL.pipe.upkeep * this.mods.upkeep;
     }
     this.income = inc; this.expense = exp;
   }
@@ -428,11 +591,12 @@ export class City {
     this.month++;
     if (this.left >= 3) this.say(`👋 ${this.left} moradores se mudaram, insatisfeitos com a cidade.`, 'bad');
     this.left = 0;
-    if (this.pop < 30 && this.money < 100 && this.month - this.lastGrant > 3) {
-      this.money += 600; this.lastGrant = this.month;
-      this.say('🏛️ O governo enviou uma ajuda de $600 para a cidade nova.', 'good');
+    if (this.pop < 30 && this.money < 100 && this.grants < 1) {     // uma única ajuda do governo
+      this.grants++; this.money += 600;
+      this.say('🏛️ O governo enviou uma ajuda única de $600 para a cidade nova.', 'good');
     }
-    if (this.money < 0) this.say('📉 Cidade no vermelho! Reduza gastos ou aumente os impostos.', 'bad');
+    if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
+    if (this.money < 0) this.say(`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
   }
 
   voice() {
@@ -493,7 +657,7 @@ export class City {
   diagnose(t) {
     const L = [], ok = (v, y, n) => L.push(v ? '✅ ' + y : '❌ ' + n);
     const z = t.zone, tbl = { res: [HOUSE.use, HOUSE.water], com: [SHOP.use, SHOP.water], ind: [FACTORY.use, FACTORY.water] }[z];
-    const needE = tbl[0][1], needW = tbl[1][1];
+    const needE = Math.round(tbl[0][1] * this.mods.power * 10) / 10, needW = tbl[1][1];
     ok(!t.pole, 'Terreno livre', 'Há um poste neste tile e ele bloqueia a construção. Remova o poste.');
     ok(this.adjRoad(t.x, t.z), 'Estrada ao lado', 'Sem estrada ao lado. A zona precisa encostar numa estrada.');
     const ea = this.attach(t.x, t.z, 'pole');
@@ -531,6 +695,7 @@ export class City {
     if (this.pop >= 10 && this.waterMade && this.waterUsed >= this.waterMade) return `⚠️ Água no limite (${this.waterUsed}/${this.waterMade}): nenhuma zona nova cresce. Construa outro poço!`;
     if (this.pop < 15) return 'Aguarde os primeiros moradores. Prédio sem fiação ou sem cano não funciona!';
     if (!zc && this.unlocked.has('com')) return '7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.';
+    if (this.stepN > 200 && this.pop >= 30 && !bs.some(b => b.kind === 'dump' || b.kind === 'burner')) return '🗑️ O lixo está acumulando! Construa um 🗑️ Aterro sanitário (aba Lixo) ao lado de uma estrada.';
     const next = TOOLS.filter(t => t.unlock > this.pop).sort((a, b) => a.unlock - b.unlock)[0];
     return next ? `Próximo desbloqueio: ${next.icon} ${next.name} com ${next.unlock} habitantes.` : 'Tudo desbloqueado! Mantenha o povo exigente feliz. 😉';
   }
@@ -540,6 +705,8 @@ export class City {
     const b = t.b, ps = (t.pole ? '<br>🔌 Poste' : '') + (t.pipe ? '<br>🚰 Cano' : '');
     if (b) {
       const L = [`<b>${KIND_NAME[b.kind]}${b.level > 1 ? ' · nível ' + b.level : ''}</b>`];
+      if (b.fire) L.push('🔥 EM CHAMAS!'); if (b.crime) L.push('🚨 Assalto em andamento');
+      if (['house', 'shop', 'factory'].includes(b.kind)) L.push(`🗑️ Lixo: ${Math.round(b.trash)}`);
       const d = this.def(b);
       if (b.kind === 'house') {
         L.push(`Moradores: ${b.pop}/${HOUSE.cap[b.level]}`, `Felicidade: ${Math.round(b.happy)}%`);
@@ -547,9 +714,12 @@ export class City {
       } else {
         if (b.kind === 'shop') L.push(`Clientes: ${Math.round(b.cust * 100)}%`, `Empregos: ${SHOP.jobs[b.level]}`);
         if (b.kind === 'factory') L.push(`Empregos: ${FACTORY.jobs[b.level]}`, '🔊 Barulho e cheiro num raio de 6');
-        if (d?.power) L.push(`Produz ${d.power} MW`, b.powered ? '✅ Ligada à fiação' : '🔌 Sem fiação');
+        if (d?.fleet) L.push(`Veículos: ${d.fleet - b.busy}/${d.fleet} disponíveis`);
+        if (b.kind === 'dump' || b.kind === 'burner') L.push(`🗑️ Armazenado: ${Math.round(b.stock)}/${d.cap}${b.full ? ' (CHEIO)' : ''}`);
+        if (b.kind === 'burner') L.push(b.stock > 0 ? '♨️ Queimando lixo: gera energia' : '⚠️ Sem lixo para queimar: não gera energia');
+        if (d?.power) L.push(`Produz ${Math.round(this.plantOut(b) * 10) / 10} MW`, b.powered ? '✅ Ligada à fiação' : '🔌 Sem fiação');
         if (d?.wsupply) L.push(`Produz ${d.wsupply} de água`, b.powered ? '✅ Bomba ligada' : '🔌 Bomba sem energia');
-        if (!d?.power && !d?.wsupply && this.useOf(b)) L.push(b.powered ? `⚡ Usa ${this.useOf(b)} MW` : '🔌 Sem energia');
+        if (!d?.power && !d?.wsupply && this.useOf(b)) L.push(b.powered ? `⚡ Usa ${Math.round(this.useOf(b) * 10) / 10} MW` : '🔌 Sem energia');
         if (this.waterOf(b) && !d?.wsupply) L.push(b.watered ? `💧 Usa ${this.waterOf(b)} de água` : '🚱 Sem água');
         if (b.kind !== 'park' && !d?.noRoad && !this.adjRoad(b.x, b.z)) L.push('🚧 Sem estrada');
       }

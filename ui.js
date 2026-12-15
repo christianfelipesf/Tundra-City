@@ -1,4 +1,4 @@
-import { TOOLS, NEEDS, RANKS } from './config.js';
+import { TOOLS, TOOL, CATS, NEEDS, BIOMES } from './config.js';
 
 const $ = s => document.querySelector(s);
 export const sel = { tool: null };
@@ -8,14 +8,15 @@ export const pin = { tile: null };
 export function currentOverlay() {
   if (opts.overlay) return opts.overlay;
   const t = sel.tool;
-  if (['pole', 'coal', 'wind', 'solar', 'erase_pole'].includes(t)) return 'pole';
+  if (['pole', 'coal', 'wind', 'solar', 'burner', 'erase_pole'].includes(t)) return 'pole';
   if (['pipe', 'well', 'erase_pipe'].includes(t)) return 'pipe';
   return null;
 }
 const cache = new Map();
 const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
 const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
-const KEYS = '1234567890-=';
+const KEYS = '123456789';
+export const ui = { cat: 'roads' };
 
 export function say(msg, kind = '') {
   const box = $('#toasts');
@@ -28,23 +29,40 @@ export function say(msg, kind = '') {
 
 export function setTool(id) {
   sel.tool = sel.tool === id ? null : id;
+  if (sel.tool) { ui.cat = TOOL[sel.tool].cat; renderItems(); }
   document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.id === sel.tool));
 }
 
-export function initUI(city, cam) {
-  const bar = $('#bar');
-  const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
-  const layout = [['dirt', 'paved'], ['pole', 'pipe'], ['res', 'com', 'ind'], ['coal', 'wind', 'solar', 'well'], ['park', 'clinic', 'school', 'police'], ['erase', 'erase_pole', 'erase_pipe']];
-  layout.forEach(g => {
-    const wrap = document.createElement('div'); wrap.className = 'grp2'; bar.appendChild(wrap);
-    g.forEach(id => {
-      const t = byId[id], b = document.createElement('button');
-      b.className = 'tool'; b.dataset.id = id; b.title = `${t.name}\n${t.desc}`;
-      b.innerHTML = `<span class="k">${KEYS[TOOLS.indexOf(t)] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
-      b.onclick = () => { if (city.pop >= t.unlock) setTool(id); else say(`🔒 ${t.name} libera com ${t.unlock} habitantes.`, 'warn'); };
-      wrap.appendChild(b);
-    });
+let cityRef = null;
+function renderTabs() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.cat === ui.cat));
+}
+// mostra só os itens da categoria aberta (menu em seções, ocupa pouca tela)
+function renderItems() {
+  const box = $('#items'); box.innerHTML = '';
+  box.style.display = ui.cat ? 'flex' : 'none';
+  renderTabs();
+  if (!ui.cat) return;
+  const city = cityRef;
+  TOOLS.filter(t => t.cat === ui.cat).forEach((t, i) => {
+    const b = document.createElement('button');
+    b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}`;
+    b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
+    b.onclick = () => { if (city.pop >= t.unlock) setTool(t.id); else say(`🔒 ${t.name} libera com ${t.unlock} habitantes.`, 'warn'); };
+    box.appendChild(b);
   });
+}
+function openCat(id) { ui.cat = ui.cat === id ? null : id; renderItems(); }
+
+export function initUI(city, cam) {
+  cityRef = city;
+  const tabs = $('#tabs'); tabs.innerHTML = '';
+  CATS.forEach(c => {
+    const b = document.createElement('button'); b.className = 'tab'; b.dataset.cat = c.id;
+    b.innerHTML = `<span class="ic">${c.icon}</span><span>${c.name}</span>`;
+    b.onclick = () => openCat(c.id); tabs.appendChild(b);
+  });
+  renderItems();
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
     city.speed = +b.dataset.sp;
     document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b));
@@ -64,8 +82,9 @@ export function initUI(city, cam) {
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
-    const i = KEYS.indexOf(k);
-    if (i >= 0 && TOOLS[i] && city.pop >= TOOLS[i].unlock) setTool(TOOLS[i].id);
+    const i = KEYS.indexOf(k), items = TOOLS.filter(t => t.cat === ui.cat);
+    if (i >= 0 && items[i] && city.pop >= items[i].unlock) setTool(items[i].id);
+    else if (k === 'tab') { e.preventDefault(); const n = CATS.findIndex(c => c.id === ui.cat); openCat(CATS[(n + 1) % CATS.length].id); }
     else if (k === 'x' || k === 'delete') setTool('erase');
     else if (k === 'g') $('#ovp').click();
     else if (k === 'h') $('#ovw').click();
@@ -122,10 +141,15 @@ export function updateUI(city) {
     : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>');
 
   document.querySelectorAll('.tool').forEach(b => {
-    const t = TOOLS.find(x => x.id === b.dataset.id), locked = city.pop < t.unlock;
+    const t = TOOL[b.dataset.id], locked = city.pop < t.unlock;
     b.classList.toggle('lock', locked);
     const cost = t.type === 'erase' ? '' : city.cost(t.id);
     b.classList.toggle('poor', !locked && cost > city.money);
-    setText(b.querySelector('.ct'), locked ? `🔒 ${t.unlock} hab.` : (cost === '' ? '' : '$' + cost));
+    setText(b.querySelector('.ct'), locked ? `🔒 ${t.unlock}` : (cost === '' ? '' : '$' + cost));
   });
+  document.querySelectorAll('.tab').forEach(t => {
+    const items = TOOLS.filter(x => x.cat === t.dataset.cat);
+    t.classList.toggle('lock', items.every(x => city.pop < x.unlock));
+  });
+  if (city.over && $('#over').style.display !== 'flex') $('#over').style.display = 'flex';
 }

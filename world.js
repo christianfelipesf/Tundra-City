@@ -1,40 +1,81 @@
 // Grade do mapa: terreno, estradas (com faixas), zonas e lotes.
 import { SIZE, DIRS } from './config.js';
-import { box, cyl } from './shapes.js';
+import { box, cyl, cone, sph } from './shapes.js';
 
 const B = BABYLON;
 
-// kind → [cor, topo (altura da face de cima), largura, espessura]
-const KINDS = {
-  sand:  ['#d6ae6a', 0, 1, 0.1],
-  sand2: ['#d0a966', 0, 1, 0.1],
-  zoneR: ['#a6bd6e', 0.012, 0.95, 0.1],
-  zoneC: ['#74a6c0', 0.012, 0.95, 0.1],
-  zoneI: ['#b59b78', 0.012, 0.95, 0.1],
-  lot:   ['#c9b48c', 0.012, 0.95, 0.1],
-  grass: ['#86b050', 0.012, 0.95, 0.1],
-  dirt:  ['#a67c4a', 0.004, 1.0, 0.1],
-  paved: ['#4d4f59', 0.035, 1.0, 0.14],
-};
+// kind → [cor, topo (altura da face de cima), largura, espessura, brilho]
+const kindsFor = c => ({
+  sand:  [c.g1, 0, 1, 0.1], sand2: [c.g2, 0, 1, 0.1], beach: [c.beach, 0, 1, 0.1],
+  water: [c.water, -0.07, 1.02, 0.1, 0.35], ice: [c.ice, -0.02, 1, 0.1, 0.25], rockbase: [c.rock, 0, 1, 0.1], forest: [c.g2, 0, 1, 0.1],
+  zoneR: [c.zoneR, 0.012, 0.95, 0.1], zoneC: [c.zoneC, 0.012, 0.95, 0.1], zoneI: [c.zoneI, 0.012, 0.95, 0.1],
+  lot: [c.lot, 0.012, 0.95, 0.1], grass: [c.grass, 0.012, 0.95, 0.1],
+  dirt: ['#a67c4a', 0.004, 1.0, 0.1], paved: ['#4d4f59', 0.035, 1.0, 0.14],
+});
 
-export function createWorld(scene) {
+const hash = (x, z, s = 0) => { const h = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); };
+const shoreAt = z => 5 + 2.2 * Math.sin(z * 0.28 + 1) + 1.4 * Math.sin(z * 0.67 + 2);   // costa a oeste
+
+// Terreno bloqueado de cada bioma: 'water' | 'ice' | 'rock' | 'tree' | null
+function blockOf(id, x, z) {
+  const near = Math.abs(x - 18) < 5 && Math.abs(z - 18) < 5;   // centro do mapa sempre livre
+  if (id === 'coast') return x < shoreAt(z) ? 'water' : null;
+  if (id === 'tundra') {
+    if (Math.hypot(x - 25, z - 9) < 3.3 || Math.hypot(x - 9, z - 26) < 2.8) return 'ice';
+    return !near && hash(x, z, 3) > 0.975 ? 'rock' : null;
+  }
+  if (id === 'mountain') {
+    if (z > 29 + 2.5 * Math.sin(x * 0.4) || x > 31 + 2 * Math.sin(z * 0.5 + 1)) return 'rock';
+    if (Math.hypot(x - 9, z - 10) < 2.6) return 'water';
+    return !near && hash(x, z, 5) > 0.985 ? 'rock' : null;
+  }
+  if (id === 'snow') {
+    if (Math.hypot(x - 27, z - 25) < 3 || Math.hypot(x - 8, z - 8) < 2.4) return 'ice';
+    const v = Math.sin(x * 0.5) + Math.sin(z * 0.45 + 1) + Math.sin((x + z) * 0.3);
+    return !near && v > 1.55 ? 'tree' : null;
+  }
+  return null;
+}
+
+export function createWorld(scene, biome) {
   const tiles = [];
+  const KINDS = kindsFor(biome.c);
   const inB = (x, z) => x >= 0 && z >= 0 && x < SIZE && z < SIZE;
 
   const setKind = (t, kind) => {
     if (t.kind === kind) return;
     t.g?.dispose();
-    const [hex, top, w, h] = KINDS[kind];
-    t.g = box(null, hex, w, h, w, t.x + 0.5, top - h, t.z + 0.5);
+    const [hex, top, w, h, emi] = KINDS[kind];
+    t.g = box(null, hex, w, h, w, t.x + 0.5, top - h, t.z + 0.5, emi ? { emi } : {});
     t.kind = kind;
   };
-  const baseKind = t => ((t.x + t.z) % 2 ? 'sand' : 'sand2');
+  const baseKind = t => t.block === 'water' ? 'water' : t.block === 'ice' ? 'ice' : t.block === 'rock' ? 'rockbase' : t.block === 'tree' ? 'forest'
+    : t.beach ? 'beach' : (t.x + t.z) % 2 ? 'sand' : 'sand2';
+
+
+  // montanhas, rochas e pinheiros nos tiles bloqueados
+  function decorateBlock(t) {
+    const cx = t.x + 0.5, cz = t.z + 0.5, r = (k) => hash(t.x, t.z, k);
+    if (t.block === 'rock') {
+      const big = biome.id === 'mountain', h = (big ? 1.4 + r(1) * 2.4 : 0.4 + r(1) * 0.5), w = (big ? 2.1 : 0.9) + r(2) * 0.5;
+      cone(null, '#8b867c', w, h, w, cx + (r(3) - 0.5) * 0.3, 0, cz + (r(4) - 0.5) * 0.3);
+      if (big && h > 2) cone(null, '#f4f6f8', w * 0.45, h * 0.35, w * 0.45, cx, h * 0.65, cz);
+    } else if (t.block === 'tree') {
+      const s = 0.85 + r(1) * 0.5, x = cx + (r(2) - 0.5) * 0.3, z = cz + (r(3) - 0.5) * 0.3;
+      cyl(null, '#5a3d28', 0.12, 0.3 * s, 0.12, x, 0, z);
+      cone(null, '#2f6b45', 0.85 * s, 0.7 * s, 0.85 * s, x, 0.25 * s, z);
+      cone(null, '#3a7d50', 0.62 * s, 0.6 * s, 0.62 * s, x, 0.65 * s, z);
+      cone(null, '#eef4f4', 0.38 * s, 0.42 * s, 0.38 * s, x, 1.05 * s, z);
+    }
+  }
 
   for (let x = 0; x < SIZE; x++) {
     tiles[x] = [];
     for (let z = 0; z < SIZE; z++) {
-      const t = { x, z, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], pole: false, pipe: false, poleMesh: [], wires: [], pdeco: [] };
+      const t = { x, z, block: blockOf(biome.id, x, z), beach: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], pole: false, pipe: false, poleMesh: [], wires: [], pdeco: [] };
+      t.beach = biome.id === 'coast' && !t.block && x < shoreAt(z) + 1.6;
       tiles[x][z] = t; setKind(t, baseKind(t));
+      decorateBlock(t);
     }
   }
 
@@ -133,11 +174,11 @@ export function createWorld(scene) {
   };
   const setPipesVisible = v => pipeRoot.setEnabled(v);
 
-  // borda do mapa
-  const rock = '#b48a50';
+  // borda do mapa (na costa o lado do mar fica aberto)
+  const rock = biome.c.border;
   box(null, rock, SIZE + 0.8, 0.22, 0.4, SIZE / 2, -0.1, -0.2);
   box(null, rock, SIZE + 0.8, 0.22, 0.4, SIZE / 2, -0.1, SIZE + 0.2);
-  box(null, rock, 0.4, 0.22, SIZE, -0.2, -0.1, SIZE / 2);
+  if (biome.id !== 'coast') box(null, rock, 0.4, 0.22, SIZE, -0.2, -0.1, SIZE / 2);
   box(null, rock, 0.4, 0.22, SIZE, SIZE + 0.2, -0.1, SIZE / 2);
 
   // plano invisível para o mouse

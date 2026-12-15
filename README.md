@@ -45,3 +45,11 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 `config.js` dados e balanceamento · `city.js` simulação (redes de energia e água, necessidades, crescimento, economia, relógio) ·
 `world.js` grade/estradas/zonas/postes/canos · `buildings.js` modelos 3D · `scenery.js` deserto · `camera.js` câmera orbital ·
 `input.js` mouse · `ui.js` interface · `icons.js` balões · `cars.js` trânsito.
+
+## Novidades (dificuldade, serviços, lixo e cenários)
+
+- **Cenário à escolha**: cidade costeira (padrão), tundra, montanha ou neve — cada um com clima, terreno bloqueado e custos próprios.
+- **Mais difícil**: zonas crescem mais devagar, moradores mais exigentes, custos maiores e falência se o caixa passar de −$2500.
+- **Serviços funcionais**: bombeiros apagam incêndios, polícia resolve crimes, rádio reduz riscos e agrada moradores, parques.
+- **Lixo**: caminhões coletam e levam ao aterro; o incinerador queima (precisa de energia).
+- **Menu em seções** (Tab alterna; números escolhem o item da seção aberta).
