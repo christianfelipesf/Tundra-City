@@ -1,5 +1,7 @@
 // ===== Tundra City — configuração e dados do jogo =====
-export const SIZE = 36;            // mapa SIZE x SIZE
+export const AREA = 36;            // cada área à venda é um quadrado AREA x AREA
+export const NCH = 3;              // áreas por lado (3x3 = 9 áreas)
+export const SIZE = AREA * NCH;    // mundo SIZE x SIZE (108 x 108)
 export const STEP = 0.5;           // segundos por passo da simulação (a 1x)
 export const MONTH_STEPS = 30;     // passos por mês (15 s a 1x)
 export const START_MONEY = 5000;
@@ -17,28 +19,28 @@ export const nightLevel = h => (h < 5 || h >= 20.5 ? 1 : h < 6.5 ? 1 - (h - 5) /
 // mods: road = custo de estrada · power = consumo de energia · wind = produção eólica · upkeep = manutenção
 export const BIOMES = {
   coast: {
-    id: 'coast', icon: '🏖️', name: 'Costeira', blurb: 'Cidade litorânea com o mar a oeste. É o cenário equilibrado.',
+    id: 'coast', start: [0, 1], icon: '🏖️', name: 'Costeira', blurb: 'Cidade litorânea com o mar a oeste. É o cenário equilibrado.',
     mods: { road: 1, power: 1, wind: 1.3, upkeep: 1 }, fog: 0.0065,
     c: { g1: '#8fb465', g2: '#88ad5f', beach: '#e6d8a6', water: '#2f7bc0', ice: '#b5d8ea', rock: '#8c877b', outer: '#86a95c', border: '#d8c89a',
       zoneR: '#c9df86', zoneC: '#8ccae8', zoneI: '#c9ab82', lot: '#c3b8a0', grass: '#6fae4a' },
     sky: { clear: [0.56, 0.79, 0.96], hemi: [1, 0.98, 0.92], ground: [0.52, 0.6, 0.48], hi: 0.62, sun: [1, 0.96, 0.86], si: 0.92 },
   },
   tundra: {
-    id: 'tundra', icon: '🌾', name: 'Tundra', blurb: 'Planície fria e ventosa, com lagos congelados. Aquecer custa mais energia.',
+    id: 'tundra', start: [1, 1], icon: '🌾', name: 'Tundra', blurb: 'Planície fria e ventosa, com lagos congelados. Aquecer custa mais energia.',
     mods: { road: 1, power: 1.2, wind: 1.3, upkeep: 1.1 }, fog: 0.008,
     c: { g1: '#a5a78b', g2: '#9d9f84', beach: '#b8b79c', water: '#4f86b8', ice: '#b5d8ea', rock: '#8a877f', outer: '#9a9c80', border: '#c7c2a8',
       zoneR: '#bfd882', zoneC: '#8dbddb', zoneI: '#c6a67f', lot: '#bdb7a0', grass: '#76a44f' },
     sky: { clear: [0.74, 0.8, 0.85], hemi: [0.92, 0.95, 1], ground: [0.5, 0.5, 0.45], hi: 0.6, sun: [1, 0.97, 0.9], si: 0.8 },
   },
   mountain: {
-    id: 'mountain', icon: '⛰️', name: 'Montanha', blurb: 'Vale entre montanhas: pouco espaço e estradas 30% mais caras, mas muito vento.',
+    id: 'mountain', start: [1, 1], icon: '⛰️', name: 'Montanha', blurb: 'Vale entre montanhas: pouco espaço e estradas 30% mais caras, mas muito vento.',
     mods: { road: 1.3, power: 1, wind: 1.6, upkeep: 1.05 }, fog: 0.007,
     c: { g1: '#97a176', g2: '#909a70', beach: '#b4b293', water: '#3f86c8', ice: '#b5d8ea', rock: '#86817a', outer: '#8a946b', border: '#b8b296',
       zoneR: '#c0d97f', zoneC: '#8ec3e0', zoneI: '#c8a880', lot: '#bab39b', grass: '#6aa148' },
     sky: { clear: [0.6, 0.78, 0.93], hemi: [1, 0.97, 0.9], ground: [0.5, 0.55, 0.45], hi: 0.62, sun: [1, 0.95, 0.85], si: 0.88 },
   },
   snow: {
-    id: 'snow', icon: '❄️', name: 'Neve', blurb: 'Inverno rigoroso: aquecimento gasta 50% mais energia e a manutenção é mais cara. Nevasca constante.',
+    id: 'snow', start: [1, 1], icon: '❄️', name: 'Neve', blurb: 'Inverno rigoroso: aquecimento gasta 50% mais energia e a manutenção é mais cara. Nevasca constante.',
     mods: { road: 1.15, power: 1.5, wind: 1.2, upkeep: 1.25 }, fog: 0.009,
     c: { g1: '#dde6ee', g2: '#cfdbe6', beach: '#c7d5e1', water: '#4a85c0', ice: '#a9d2ea', rock: '#8e8a86', outer: '#dfe8f0', border: '#aebccb',
       zoneR: '#a6d58a', zoneC: '#8bb9e3', zoneI: '#d3b48c', lot: '#cfcfd0', grass: '#7fb85c' },
@@ -58,12 +60,10 @@ export const ROAD_TIER = { dirt: 1, paved: 2, avenue: 3 };
 export const ROAD_NAME = { dirt: 'Estrada de terra', paved: 'Asfalto', avenue: 'Avenida' };
 export const ROAD_CAP = { dirt: 7, paved: 18, avenue: 46 };   // viagens que a rua aguenta antes de congestionar
 
-// ---------- Áreas à venda (grandes regiões do mapa) ----------
-export const CHUNK = 12;                      // cada área é um quadrado CHUNK x CHUNK
-export const NCH = SIZE / CHUNK;              // áreas por lado (3x3 = 9 áreas)
-export const START_CHUNKS = [[1, 1]];         // começa só com a área central
-export const MAX_PLOTS = [2, 3, 4, 5, 6, 7, 8, 9];   // áreas permitidas em cada nível da cidade
-export const plotPrice = n => Math.round((1200 + 900 * (n - 1) + 250 * (n - 1) ** 2) / 50) * 50;   // preço da próxima área, tendo n
+// ---------- Áreas à venda: grandes regiões, cada uma do tamanho do mapa inicial ----------
+export const CHUNK = AREA;
+export const MAX_PLOTS = [1, 2, 3, 4, 5, 6, 8, 9];   // áreas permitidas em cada nível da cidade
+export const plotPrice = n => Math.round((4000 + 3000 * (n - 1) + 800 * (n - 1) ** 2) / 100) * 100;   // preço da próxima área, tendo n
 
 // População mínima de cada nível da cidade (metas em progress.js). Níveis 1..8
 export const LEVEL_POP = [0, 30, 100, 250, 500, 900, 1500, 2500];
@@ -86,7 +86,7 @@ export const CATS = [
 // radius = alcance · fleet = veículos do prédio (bombeiro/polícia/lixo)
 export const TOOLS = [
   { id: 'buy', cat: 'land', type: 'buy', icon: '🗺️', name: 'Comprar área', cost: 0, unlock: 0,
-    desc: 'Compra uma grande área (12×12 casas) ao lado da região que você já tem. O preço sobe a cada compra e o limite aumenta com o nível da cidade.' },
+    desc: 'Compra uma área enorme (36×36 casas, do tamanho do mapa inicial) ao lado da região que você já tem. O preço sobe a cada compra e o limite aumenta com o nível da cidade.' },
   { id: 'dirt', cat: 'roads', type: 'road', road: 'dirt', icon: '🟫', name: 'Estrada de terra', cost: 10, unlock: 0, upkeep: 0.5,
     desc: 'Barata, mas levanta poeira e limita os prédios ao nível 1.' },
   { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 30, unlock: 30, upkeep: 1.5,

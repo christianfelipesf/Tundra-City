@@ -56,7 +56,7 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 
 ## Progressão, áreas, ruas e saves
 
-- **Áreas**: o mapa é dividido em 9 grandes áreas (12×12). Você começa só com a central e compra as vizinhas na aba 🗺️ *Áreas*; o preço sobe a cada compra e o limite aumenta com o nível.
+- **Áreas**: o mundo tem 9 áreas enormes (3×3, cada uma do tamanho do mapa inicial, 36×36). Você começa só com uma e compra as vizinhas na aba 🗺️ *Áreas*; o preço sobe a cada compra e o limite aumenta com o nível. Áreas não compradas ficam só como paisagem.
 - **Metas e níveis** (8 níveis, de Acampamento a Megalópole): cumpra as metas do painel para ganhar prêmio e liberar construções, terrenos e ruas.
 - **Zonas, lojas e casas só nascem ao lado de ruas.**
 - **Ruas em 3 níveis** (terra, asfalto, avenida). O trânsito congestiona conforme a cidade cresce (mapa 🚦, tecla `T`); melhorar a rua muda o visual.

@@ -1,10 +1,10 @@
 // Salvar / carregar. O arquivo é um JSON com número de versão: ao carregar, `migrate` adapta saves antigos
 // (campos novos ganham valores padrão, coisas que não existem mais são descartadas), então atualizações do jogo
 // não quebram o progresso de ninguém.
-import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, START_CHUNKS, CHUNK } from './config.js';
+import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, CHUNK } from './config.js';
 import { MAX_LVL, levelForPop } from './progress.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const AUTO_KEY = 'tundra.auto';
 const GAME = 'tundra-city';
 const num = (v, d, a = -Infinity, b = Infinity) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
@@ -37,9 +37,16 @@ export function migrate(raw) {
   d.hour = num(d.hour, 9, 0, 24) % 24; d.tax = Math.round(num(d.tax, 9, 3, 20)); d.grants = num(d.grants, 0); d.burned = num(d.burned, 0);
   for (const k of ['roads', 'zones', 'poles', 'pipes', 'buildings']) d[k] = Array.isArray(d[k]) ? d[k] : [];
   // v1 (antes dos terrenos): não existia "owned" → compra todos os terrenos que têm algo construído
-  // v1 (sem áreas) e v2 (terrenos pequenos 6×6): refaz as áreas grandes a partir do que já está construído
-  if (v < 3 || !Array.isArray(d.owned) || d.owned.length !== NCH * NCH) {
-    const own = new Uint8Array(NCH * NCH); for (const [a, b] of START_CHUNKS) own[a * NCH + b] = 1;
+  // v1–v3 (mapa único 36×36): o mapa antigo vira a área inicial do mundo novo, então desloca tudo para lá
+  const [sa, sb] = BIOMES[d.biome].start;
+  if (v < 4) {
+    const ox = sa * CHUNK, oz = sb * CHUNK;
+    for (const k of ['roads', 'zones', 'poles', 'pipes']) d[k] = d[k].map(e => (Array.isArray(e) ? [e[0] + ox, e[1] + oz, ...e.slice(2)] : e));
+    d.buildings = d.buildings.map(b => (b ? { ...b, x: b.x + ox, z: b.z + oz } : b));
+    d.owned = null;
+  }
+  if (!Array.isArray(d.owned) || d.owned.length !== NCH * NCH) {
+    const own = new Uint8Array(NCH * NCH); own[sa * NCH + sb] = 1;
     const mark = (x, z) => { if (x >= 0 && z >= 0 && x < SIZE && z < SIZE) own[Math.floor(x / CHUNK) * NCH + Math.floor(z / CHUNK)] = 1; };
     for (const a of [d.roads, d.zones, d.poles, d.pipes, d.buildings]) for (const e of a) Array.isArray(e) ? mark(e[0], e[1]) : mark(e?.x, e?.z);
     d.owned = [...own];
@@ -71,5 +78,6 @@ export function apply(city, d) {
     b.pop = auto && e.k === 'house' ? Math.min(HOUSE.cap[b.level], num(e.p, 0, 0)) : 0;
     b.happy = num(e.h, 70, 0, 100); b.trash = num(e.t, 0, 0, 60); b.stock = num(e.s, 0, 0);
   }
+  for (let i = 0; i < d.owned.length; i++) if (d.owned[i]) city.w.reveal(Math.floor(i / NCH), i % NCH);
   city.plotsVer++;
 }

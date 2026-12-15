@@ -14,7 +14,7 @@ export function createScenery(scene, biome) {
   };
   scene.clearColor = new B.Color4(...biome.sky.clear, 1);
   scene.fogMode = B.Scene.FOGMODE_EXP2;
-  scene.fogColor = C(...biome.sky.clear); scene.fogDensity = biome.fog;
+  scene.fogColor = C(...biome.sky.clear); scene.fogDensity = biome.fog * 0.55;
   const hemi = new B.HemisphericLight('h', new V(0, 1, 0), scene);
   const sun = new B.DirectionalLight('sun', new V(-0.5, -1, 0.35), scene);
 
@@ -23,12 +23,13 @@ export function createScenery(scene, biome) {
   g.position.set(biome.id === 'coast' ? 250 : SIZE / 2, -0.012, SIZE / 2);   // na costa o chão começa em x=0 (a oeste é mar)
     // na mesma altura do topo dos tiles, sem degrau na divisa do mapa
   const avg = (a, b) => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
-  g.material = std(avg(biome.c.g1, biome.c.g2));   // mesma cor do chão da cidade g.isPickable = false;
+  g.material = std(avg(biome.c.g1, biome.c.g2));   // mesma cor do chão da cidade
+  g.isPickable = false;
 
   // mar (costa): plano grande a oeste, com brilho do sol
   let sea = null;
   if (biome.id === 'coast') {
-    sea = B.MeshBuilder.CreateGround('sea', { width: 400, height: 500 }, scene);
+    sea = B.MeshBuilder.CreateGround('sea', { width: 400, height: 900 }, scene);
     sea.position.set(-200 + 2, -0.1, SIZE / 2); sea.isPickable = false;
     const m = new B.StandardMaterial('sea', scene);
     m.diffuseColor = B.Color3.FromHexString(biome.c.water); m.emissiveColor = m.diffuseColor.scale(0.1);
@@ -65,13 +66,13 @@ export function createScenery(scene, biome) {
 
   const boats = [];
   if (biome.id === 'coast') {
-    for (let i = 0; i < 70; i++) { const [x, z] = outside(2, 40); if (x > SIZE * 0.45) palm(x, z, 0.8 + rnd() * 0.6); else if (rnd() < 0.1) bush(x, z, 1, '#4f9a45'); }
-    for (let i = 0; i < 40; i++) { const [x, z] = outside(2, 45); if (x > 3) bush(x, z, 0.8 + rnd() * 1.2, '#5fa94c'); }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 70 * 3; i++) { const [x, z] = outside(2, 40); if (x > SIZE * 0.45) palm(x, z, 0.8 + rnd() * 0.6); else if (rnd() < 0.1) bush(x, z, 1, '#4f9a45'); }
+    for (let i = 0; i < 40 * 3; i++) { const [x, z] = outside(2, 45); if (x > 3) bush(x, z, 0.8 + rnd() * 1.2, '#5fa94c'); }
+    for (let i = 0; i < 10; i++) {
       const node = new B.TransformNode('boat');
       box(node, '#f3f3f0', 0.5, 0.25, 1.4, 0, 0, 0); box(node, '#c9402f', 0.52, 0.06, 1.42, 0, 0.2, 0);
       cyl(node, '#8a6a46', 0.05, 1.5, 0.05, 0, 0.25, 0.1); pyr(node, '#ffffff', 0.9, 1.3, 0.1, 0, 0.4, 0.1);
-      boats.push({ node, x: -4 - rnd() * 14, z: 4 + rnd() * 28, sp: 0.35 + rnd() * 0.3, ph: rnd() * 6 });
+      boats.push({ node, x: -4 - rnd() * 14, z: 4 + rnd() * (SIZE - 8), sp: 0.35 + rnd() * 0.3, ph: rnd() * 6 });
     }
   } else if (biome.id === 'tundra') {
     for (let i = 0; i < 90; i++) { const [x, z] = outside(2.5); bush(x, z, 0.8 + rnd() * 1.2, rnd() < 0.5 ? '#8a8f5f' : '#6f7a52'); }
