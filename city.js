@@ -1,7 +1,7 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
-  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON } from './config.js';
+  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, ASSET_TAX } from './config.js';
 import { sfx } from './audio.js';
 import { MARCOS, marcosDone, rankOf } from './progress.js';
 import { createView } from './buildings.js';
@@ -261,6 +261,7 @@ export class City {
     if (this.stepN % 20 === 0) this.upgradeServices();
     this.grow();
     this.computeFinance();
+    this.money -= this.expense / MONTH_STEPS;   // gastos e impostos descontados continuamente
     this.refreshLights();
     if (this.stepN % 10 === 0) this.satHist.push(this.happy);
     if (this.stepN % 16 === 0) this.voice();
@@ -768,25 +769,26 @@ export class City {
   }
 
   computeFinance() {
-    let inc = 0, exp = 0;
+    let inc = 0, exp = 0, bld = 0, assets = 0, roads = 0, lines = 0;
     const k = this.tax / 9;
     for (const b of this.buildings) {
       if (b.kind === 'house') inc += b.pop * INCOME_PER_PERSON * k * clamp(b.happy / 70, 0.3, 1.1);
       else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust; }
       else if (b.kind === 'factory') { if (b.working) inc += FACTORY.income[b.level] * k; }
-      else { exp += this.upkeepOf(b) * this.mods.upkeep; if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
+      else { const up = this.upkeepOf(b) * this.mods.upkeep; exp += up; bld += up; const cst = this.def(b).cost; if (cst >= ASSET_MIN) { const at = cst * ASSET_TAX; exp += at; assets += at; } if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
     }
     for (const col of this.w.tiles) for (const t of col) {
-      if (t.road) exp += TOOL[t.road].upkeep * this.mods.upkeep;
-      if (t.pole) exp += TOOL.pole.upkeep * this.mods.upkeep;
-      if (t.pipe) exp += TOOL.pipe.upkeep * this.mods.upkeep;
-      if (t.sewer) exp += TOOL.sewer.upkeep * this.mods.upkeep;
+      if (t.road) { const v = TOOL[t.road].upkeep * this.mods.upkeep; exp += v; roads += v; }
+      if (t.pole) { const v = TOOL.pole.upkeep * this.mods.upkeep; exp += v; lines += v; }
+      if (t.pipe) { const v = TOOL.pipe.upkeep * this.mods.upkeep; exp += v; lines += v; }
+      if (t.sewer) { const v = TOOL.sewer.upkeep * this.mods.upkeep; exp += v; lines += v; }
     }
     this.income = inc * incomeMult(this.pop); this.expense = exp + this.pop * ADMIN_PER_PERSON;
+    this.fin = { inc: this.income, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON };
   }
 
   endMonth() {
-    this.money += Math.round(this.income - this.expense);
+    this.money += Math.round(this.income);   // as despesas já foram descontadas passo a passo
     this.month++;
     const se = this.season; if (seasonOf(this.month - 1) !== se) { this.say(`${se.icon} Chegou ${se.id === 'winter' ? 'o' : 'a'} ${se.name}! ${({ spring: 'Os dias ficam amenos.', summer: 'Calor: as casas gastam mais água.', autumn: 'Esfria um pouco: o consumo de energia sobe.', winter: 'Frio: o aquecimento pesa na energia e a beira do mar congela.' })[se.id]}`, ''); sfx('season', 3); }
     if (this.left >= 3) this.say(`👋 ${this.left} moradores se mudaram, insatisfeitos com a cidade.`, 'bad');
