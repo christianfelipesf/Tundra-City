@@ -1,4 +1,5 @@
 import { SIZE, TOOL, CHUNK } from './config.js';
+import { sfx } from './audio.js';
 import { sel, pin, say, showInfo, showPin } from './ui.js';
 
 const B = BABYLON;
@@ -24,7 +25,9 @@ export function setupInput(scene, canvas, city, cam) {
   const quickLayer = () => ({ pole: 'pole', erase_pole: 'pole', pipe: 'pipe', erase_pipe: 'pipe' })[sel.tool];
   let lastMsg = '', lastAt = 0;
   const feedback = r => {
+    if (r.ok && !r.silent) { sfx(sel.tool === 'buy' ? 'coin' : String(sel.tool).startsWith('erase') || !sel.tool ? 'erase' : 'place'); return; }
     if (r.ok || r.silent || !r.reason) return;
+    sfx('error', 0.5);
     const now = performance.now();
     if (r.reason === lastMsg && now - lastAt < 2500) return;
     lastMsg = r.reason; lastAt = now; say('⚠️ ' + r.reason, 'warn');

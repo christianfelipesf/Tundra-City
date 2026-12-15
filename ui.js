@@ -1,4 +1,4 @@
-import { TOOLS, TOOL, CATS, NEEDS, BIOMES, levelNeeded } from './config.js';
+import { TOOLS, TOOL, CATS, NEEDS, levelNeeded } from './config.js';
 import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
 
 const $ = s => document.querySelector(s);
@@ -20,12 +20,14 @@ const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.inn
 const KEYS = '123456789';
 export const ui = { cat: 'roads' };
 import { MAX_PLOTS as MAX_PLOTS_TXT, NCH } from './config.js';
+import { sfx } from './audio.js';
 
 export function say(msg, kind = '') {
   const box = $('#toasts');
   if ([...box.children].some(c => c.textContent === msg)) return;
   const d = document.createElement('div'); d.className = 'toast ' + kind; d.textContent = msg;
   box.appendChild(d);
+  if (kind === 'good') sfx('good', 0.4); else if (kind === 'bad') sfx('bad', 0.4);
   while (box.children.length > 4) box.firstChild.remove();
   setTimeout(() => d.remove(), 7000);
 }
@@ -137,7 +139,7 @@ export function updateUI(city) {
   const wr = city.waterMade ? Math.min(100, city.waterUsed / city.waterMade * 100) : (city.waterUsed ? 100 : 0);
   $('#wbar').style.width = wr + '%'; $('#wbar').style.background = city.waterUsed > city.waterMade ? '#e55' : wr > 85 ? '#ec5' : '#5bd';
   setText($('#clock'), city.clock()); setText($('#sky'), city.night ? '🌙' : '☀️');
-  setText($('#month'), city.month); setText($('#tax'), city.tax + '%');
+  setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name; setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
   const hp = city.happy, tr = city.trend();
   setText($('#satface'), hp > 80 ? '😄' : hp > 65 ? '🙂' : hp > 50 ? '😐' : hp > 35 ? '😠' : '😡');

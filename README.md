@@ -48,7 +48,10 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 
 ## Novidades (dificuldade, serviços, lixo e cenários)
 
-- **Cenário à escolha**: cidade costeira (padrão), tundra, montanha ou neve — cada um com clima, terreno bloqueado e custos próprios.
+- **Cenário costeiro**: praia com guarda-sóis, palmeiras, píer, navios cargueiros, balsa, veleiros, farol com facho à noite, boias e gaivotas. (Tundra, montanha e neve estão arquivadas em `archive/cenarios_arquivados.js`.)
+- **Estações do ano** (3 meses cada): primavera, verão, outono e inverno mudam as cores, o clima e o consumo — inverno pesa na energia e a beira do mar congela; verão gasta mais água.
+- **Luz nos postes**: postes e avenidas acendem à noite quando a rede tem usina.
+- **Efeitos sonoros** sintetizados (construir, demolir, erro, nível, incêndio/sirene, ondas, pássaros, grilos, vento). Botão 🔊 liga/desliga.
 - **Mais difícil**: zonas crescem mais devagar, moradores mais exigentes, custos maiores e falência se o caixa passar de −$2500.
 - **Serviços funcionais**: bombeiros apagam incêndios, polícia resolve crimes, rádio reduz riscos e agrada moradores, parques.
 - **Lixo**: caminhões coletam e levam ao aterro; o incinerador queima (precisa de energia).
