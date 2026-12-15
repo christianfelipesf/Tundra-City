@@ -101,8 +101,8 @@ export const TOOLS = [
   { id: 'pole', cat: 'power', type: 'line', layer: 'pole', icon: '🔌', name: 'Fiação elétrica', cost: 30, unlock: 0, upkeep: 0.7,
     desc: 'Poste + fio. Liga usinas aos prédios: um prédio recebe energia se houver poste colado nele. Os postes se ligam a até 2 casas de distância.' },
 
-  { id: 'diesel', cat: 'power', type: 'bld', kind: 'diesel', icon: '🛢️', name: 'Gerador a diesel', cost: 400, unlock: 0, power: 5, jobs: 2, upkeep: 32, smog: 3, noRoad: true,
-    desc: '+5 MW. Barato de comprar, mas o diesel é caro: serve para dar a partida. Faz barulho e fumaça num raio de 3. Ligue-o com fiação.' },
+  { id: 'diesel', cat: 'power', type: 'bld', kind: 'diesel', icon: '🛢️', name: 'Gerador a diesel', cost: 500, unlock: 0, power: 16, jobs: 2, upkeep: 38, smog: 3, noRoad: true,
+    desc: '+16 MW. Barato de comprar, mas o diesel é caro: serve para dar a partida. Faz barulho e fumaça num raio de 3. Ligue-o com fiação.' },
   { id: 'coal', cat: 'power', type: 'bld', kind: 'coal', icon: '🏭', name: 'Usina a carvão', cost: 1500, unlock: 0, power: 30, jobs: 6, upkeep: 60, smog: 7, radius: 7, noRoad: true,
     desc: '+30 MW. Combustível barato, mas solta fumaça num raio de 7 casas. Ligue-a com fiação.' },
   { id: 'wind', cat: 'power', type: 'bld', kind: 'wind', icon: '🌬️', name: 'Usina eólica', cost: 900, unlock: 0, power: 10, jobs: 2, upkeep: 10, noRoad: true,
