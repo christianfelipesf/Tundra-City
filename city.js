@@ -1,5 +1,5 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
-import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
+import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
   plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate } from './config.js';
 import { sfx } from './audio.js';
@@ -33,7 +33,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -225,6 +225,25 @@ export class City {
   log(text, amount) { this.ledger.unshift({ month: this.month, text, amount: Math.round(amount) }); if (this.ledger.length > 12) this.ledger.pop(); }
 
   // ---------- banco: empréstimos ----------
+  // ---------- leis municipais ----------
+  pol(id) { return this.policies.has(id); }
+  togglePolicy(id) {
+    if (!POLICIES.some(p => p.id === id)) return { ok: false, reason: 'Lei desconhecida.' };
+    if (this.policies.has(id)) { this.policies.delete(id); return { ok: true }; }
+    if (!this.buildings.some(b => b.kind === 'cityhall')) return { ok: false, reason: 'As leis exigem a Prefeitura.' };
+    this.policies.add(id); return { ok: true };
+  }
+  // ---------- eventos aleatórios ----------
+  rollEvent() {
+    if (this.fx && --this.fx.months <= 0) { this.say('📆 O efeito do evento passou.', ''); this.fx = null; }
+    if (this.pop < 100 || this.stepN < 240 || Math.random() > 0.2) return;
+    const smog = this.buildings.filter(b => this.def(b)?.smog || b.kind === 'factory').length > 6;
+    const pool = EVENTS.filter(e => (!e.minPop || this.pop >= e.minPop) && (!e.season || this.season.id === e.season) && (!e.smog || smog) && !(e.mult && this.fx));
+    const tot = pool.reduce((a, e) => a + e.w, 0); if (!tot) return;
+    let r = Math.random() * tot, ev = pool[0]; for (const e of pool) { r -= e.w; if (r <= 0) { ev = e; break; } }
+    if (ev.mult) { this.fx = { mult: ev.mult, months: ev.months, text: ev.text }; this.say(ev.text, ev.mult > 1 ? 'good' : 'bad'); this.log('Evento: ' + ev.id, 0); }
+    else { const v = Math.round(ev.money(this.pop)); this.money += v; this.log('Evento: ' + ev.id, v); this.say(`${ev.text} (${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('pt-BR')})`, v >= 0 ? 'good' : 'bad'); }
+  }
   creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((4000 + this.pop * 40 + (gov ? gov.level * 5000 : 0)) / 500) * 500; }
   interestRate() { return 0.01 + 0.015 * Math.min(1, this.debt / Math.max(1, this.creditLimit())); }   // juros por mês: 1% a 2,5%, sobem com o endividamento
   borrow(n) {
@@ -247,7 +266,7 @@ export class City {
   nameOf(b) { return TIER_NAMES[b.kind]?.[(b.level || 1) - 1] || KIND_NAME[b.kind]; }
   def(b) { return TOOLS.find(t => t.kind === b.kind); }
   useOf(b) {   // consumo de energia (aquecimento pesa mais em biomas frios)
-    const sp = SEASON_MODS[this.season.id].power;   // inverno: aquecimento
+    const sp = SEASON_MODS[this.season.id].power * (this.policies.has('saving') ? 0.9 : 1);   // inverno: aquecimento
     if (b.kind === 'house') return HOUSE.use[b.level] * this.mods.power * sp;
     if (b.kind === 'shop') return SHOP.use[b.level] * this.mods.power * sp;
     if (b.kind === 'factory') return FACTORY.use[b.level] * this.mods.power * sp;
@@ -504,7 +523,7 @@ export class City {
   setIcon(b, key) { this.icons.set(b, b.fire ? 'fire_now' : b.crime ? 'crime' : key); }
 
   evalHouses() {
-    const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4;
+    const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4 + (this.policies.has('industry') ? 2 : 0);
     let left = 0;
     for (const b of this.buildings) {
       if (b.kind !== 'house') continue;
@@ -712,7 +731,7 @@ export class City {
       if (b.kind === 'house') g = b.pop * 0.011;
       else if (b.kind === 'shop') g = 0.05 * b.level * (0.4 + b.cust);
       else if (b.kind === 'factory') g = 0.12 * b.level;
-      if (g) b.trash = Math.min(60, b.trash + g);
+      if (g) b.trash = Math.min(60, b.trash + g * (this.policies.has('recycle') ? 0.6 : 1));
     }
     if (this.stepN % 4 === 1) this.labelRoads();
     for (const f of this.buildings) {                       // incineração e coleta
@@ -835,8 +854,8 @@ export class City {
     const k = this.tax / 9;
     for (const b of this.buildings) {
       if (b.kind === 'house') inc += b.pop * INCOME_PER_PERSON * k * clamp(b.happy / 70, 0.3, 1.1);
-      else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust; }
-      else if (b.kind === 'factory') { if (b.working) inc += FACTORY.income[b.level] * k; }
+      else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust * (this.policies.has('tourism') ? 1.15 : 1); }
+      else if (b.kind === 'factory') { if (b.working) inc += FACTORY.income[b.level] * k * (this.policies.has('industry') ? 1.3 : 1); }
       else { const up = this.upkeepOf(b) * this.mods.upkeep; exp += up; bld += up; const cst = this.def(b).cost; if (cst >= ASSET_MIN) { const at = cst * assetTaxRate(cst, this.pop); exp += at; assets += at; } if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
     }
     for (const col of this.w.tiles) for (const t of col) {
@@ -847,8 +866,9 @@ export class City {
     }
     const gov = this.buildings.find(b => b.kind === 'cityhall' && b.working);
     const interest = this.debt * this.interestRate(); exp += interest;
-    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1); this.expense = exp + this.pop * ADMIN_PER_PERSON;
-    this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON };
+    let laws = 0; for (const p of POLICIES) if (this.policies.has(p.id)) laws += p.cost(this.pop);
+    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1) * (this.fx ? this.fx.mult : 1); this.expense = exp + this.pop * ADMIN_PER_PERSON + laws;
+    this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON, laws };
   }
 
   endMonth() {
@@ -860,6 +880,9 @@ export class City {
       this.grants++; this.money += 600; this.log('Ajuda única do governo', 600);
       this.say('🏛️ O governo enviou uma ajuda única de $600 para a cidade nova.', 'good');
     }
+    this.hist.push({ m: this.month, pop: this.pop, money: Math.round(this.money), net: Math.round(this.income - this.expense) }); if (this.hist.length > 240) this.hist.shift();
+    if (!this.buildings.some(b => b.kind === 'cityhall') && this.policies.size) this.policies.clear();
+    this.rollEvent();
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
     if (this.money < 0) this.say(`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
   }

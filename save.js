@@ -22,7 +22,7 @@ export function serialize(city, biomeId) {
   return {
     game: GAME, v: SAVE_VERSION, savedAt: new Date().toISOString(), biome: biomeId,
     money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax,
-    claimed: [...city.claimed],
+    claimed: [...city.claimed], policies: [...city.policies], hist: city.hist.slice(-120),
     grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes, sewers, won: city.won, debt: Math.round(city.debt),
     buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock) })),
   };
@@ -69,6 +69,8 @@ export function apply(city, d) {
   for (const [x, z, p] of d.poles) if (ok(x, z)) w.setPole(x, z, true, p === 1);
   for (const [x, z] of d.pipes) if (ok(x, z)) w.setPipe(x, z, true);
   for (const [x, z] of d.sewers) if (ok(x, z)) w.setSewer(x, z, true);
+  city.policies = new Set(Array.isArray(d.policies) ? d.policies.filter(x => typeof x === 'string') : []);
+  city.hist = Array.isArray(d.hist) ? d.hist.filter(h => h && Number.isFinite(h.pop) && Number.isFinite(h.money)).slice(-240) : [];
   city.won = !!d.won; city.debt = Math.max(0, num(d.debt, 0));
   for (const e of d.buildings) {
     if (!e || !ok(e.x, e.z) || T[e.x][e.z].b) continue;
