@@ -609,12 +609,11 @@ export class City {
       if (f.kind === 'dump') f.view.setFill(f.stock / d.cap);
       if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say('🗑️ O aterro está cheio! Construa outro aterro ou uma usina de incineração.', 'bad');
       if (!f.working || f.full) continue;
-      // Coleta sem rota real: basta o aterro/usina estar ligado por estrada ao prédio e dentro do raio.
+      // Coleta sem rota real e sem limite de distância: basta o aterro/usina estar ligado por estrada ao prédio.
       const fc = this.roadsAround(f); if (!fc.size) continue;
       const cands = [];
       for (const b of this.buildings) {
         if (b.trash < 6 || !['house', 'shop', 'factory'].includes(b.kind)) continue;
-        if ((b.x - f.x) ** 2 + (b.z - f.z) ** 2 > d.radius * d.radius) continue;
         if (![...this.roadsAround(b)].some(c => fc.has(c))) continue;
         cands.push(b);
       }
