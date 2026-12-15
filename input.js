@@ -1,44 +1,73 @@
-import { SIZE } from './config.js';
-import { sel, setTool, rotate } from './ui.js';
+import { SIZE, TOOL } from './config.js';
+import { sel, say, showInfo } from './ui.js';
 
-export function setupInput(scene, canvas, factory, player) {
-  const ghostMat = new BABYLON.StandardMaterial('gh', scene);
-  ghostMat.diffuseColor = BABYLON.Color3.Green(); ghostMat.alpha = 0.4;
-  const ghost = BABYLON.MeshBuilder.CreateBox('ghost', { width: 0.95, depth: 0.95, height: 0.05 }, scene);
-  ghost.material = ghostMat; ghost.isPickable = false; ghost.position.y = 0.6;
+const B = BABYLON;
 
-  const tileAt = () => {
-    const p = scene.pick(scene.pointerX, scene.pointerY, m => m.name === 'pick');
+export function setupInput(scene, canvas, city, cam) {
+  const ghostMat = new B.StandardMaterial('gh', scene);
+  ghostMat.diffuseColor = B.Color3.Green(); ghostMat.emissiveColor = new B.Color3(0.1, 0.4, 0.1); ghostMat.alpha = 0.45;
+  const ghost = B.MeshBuilder.CreateBox('ghost', { width: 0.98, depth: 0.98, height: 0.06 }, scene);
+  ghost.material = ghostMat; ghost.isPickable = false; ghost.isVisible = false;
+  const ringMat = new B.StandardMaterial('ring', scene);
+  ringMat.diffuseColor = new B.Color3(1, 1, 1); ringMat.emissiveColor = new B.Color3(0.9, 0.9, 0.9); ringMat.alpha = 0.16; ringMat.backFaceCulling = false;
+  const ring = B.MeshBuilder.CreateDisc('ringd', { radius: 1, tessellation: 48 }, scene);
+  ring.rotation.x = Math.PI / 2; ring.material = ringMat; ring.isPickable = false; ring.isVisible = false;
+
+  let hover = null, down = false, last = null, rdown = null, mdown = null;
+  const tileAt = (px, py) => {
+    const p = scene.pick(px, py, m => m.name === 'pick');
     if (!p.hit) return null;
     const x = Math.floor(p.pickedPoint.x), z = Math.floor(p.pickedPoint.z);
     return x >= 0 && z >= 0 && x < SIZE && z < SIZE ? [x, z] : null;
   };
-
-  const RANGE = 7;
-  const inRange = t => Math.hypot(t[0] + 0.5 - player.pos.x, t[1] + 0.5 - player.pos.z) <= RANGE;
-  let btn = -1;
-  const act = () => {
-    const t = tileAt(); if (!t || !inRange(t)) return;
-    if (btn === 2 || sel.tool === 'erase') factory.remove(t[0], t[1]);
-    else factory.add(sel.tool, t[0], t[1], sel.dir);
+  let lastMsg = '', lastAt = 0;
+  const feedback = r => {
+    if (r.ok || r.silent || !r.reason) return;
+    const now = performance.now();
+    if (r.reason === lastMsg && now - lastAt < 2500) return;
+    lastMsg = r.reason; lastAt = now; say('⚠️ ' + r.reason, 'warn');
+  };
+  const act = t => {
+    if (!sel.tool || !t) return;
+    if (last && last[0] === t[0] && last[1] === t[1]) return;
+    last = t; feedback(city.place(sel.tool, t[0], t[1]));
   };
 
-  scene.onPointerObservable.add(e => {
-    if (e.type === BABYLON.PointerEventTypes.POINTERDOWN) { btn = e.event.button; act(); }
-    else if (e.type === BABYLON.PointerEventTypes.POINTERUP) btn = -1;
-    else if (e.type === BABYLON.PointerEventTypes.POINTERMOVE) {
-      const t = tileAt();
-      ghost.isVisible = !!t;
-      if (t) { ghostMat.diffuseColor = inRange(t) ? BABYLON.Color3.Green() : BABYLON.Color3.Red(); ghost.position.x = t[0] + 0.5; ghost.position.z = t[1] + 0.5; if (btn >= 0) act(); }
-    }
+  canvas.addEventListener('pointerdown', e => {
+    canvas.focus();
+    if (e.button === 0) { down = true; last = null; act(tileAt(e.offsetX, e.offsetY)); }
+    else if (e.button === 2) rdown = { x: e.clientX, y: e.clientY, moved: 0, ox: e.offsetX, oy: e.offsetY };
+    else if (e.button === 1) { mdown = true; e.preventDefault(); }
   });
-
+  window.addEventListener('pointerup', e => {
+    if (e.button === 0) { down = false; last = null; }
+    else if (e.button === 2 && rdown) {
+      if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) feedback(city.erase(t[0], t[1])); }
+      rdown = null;
+    } else if (e.button === 1) mdown = false;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (rdown) { const dx = e.clientX - rdown.x, dy = e.clientY - rdown.y; rdown.x = e.clientX; rdown.y = e.clientY; rdown.moved += Math.abs(dx) + Math.abs(dy); cam.drag(dx, dy); return; }
+    if (mdown) { cam.panDrag(e.movementX, e.movementY); return; }
+    hover = tileAt(e.offsetX, e.offsetY);
+    if (down) act(hover);
+  });
+  canvas.addEventListener('pointerleave', () => { hover = null; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  window.addEventListener('keydown', e => {
-    const k = e.key.toLowerCase();
-    if (k === '1') setTool('drill');
-    else if (k === '2') setTool('conveyor');
-    else if (k === '3') setTool('erase');
-    else if (k === 'r') rotate();
+
+  // pré-visualização atualizada todo quadro
+  scene.onBeforeRenderObservable.add(() => {
+    const d = sel.tool && TOOL[sel.tool];
+    if (!hover) { ghost.isVisible = false; ring.isVisible = false; showInfo(null); return; }
+    const [x, z] = hover;
+    showInfo(city.describe(x, z));
+    if (!d) { ghost.isVisible = false; ring.isVisible = false; return; }
+    const r = city.canPlace(sel.tool, x, z);
+    ghost.isVisible = true; ghost.position.set(x + 0.5, 0.06, z + 0.5);
+    ghostMat.diffuseColor = r.ok || r.silent ? new B.Color3(0.3, 0.9, 0.3) : new B.Color3(0.95, 0.25, 0.2);
+    if (d.radius) {
+      ring.isVisible = true; ring.position.set(x + 0.5, 0.07, z + 0.5); ring.scaling.set(d.radius, d.radius, 1);
+      ringMat.diffuseColor = ringMat.emissiveColor = d.kind === 'coal' ? new B.Color3(0.8, 0.3, 0.2) : new B.Color3(0.4, 0.9, 0.5);
+    } else ring.isVisible = false;
   });
 }
