@@ -166,6 +166,19 @@ export function setupInput(scene, canvas, city, cam) {
     if (down) act(hover);
   });
   canvas.addEventListener('pointerleave', () => { hover = null; });
+  // rolagem pelas bordas (como no Cities: Skylines): encostar o mouse na borda da janela move a câmera. Tecla G liga/desliga.
+  let edgeOn = localStorage.getItem('tc_edge') !== '0';
+  const EDGE = 12, setEdge = (x, z) => cam.setEdge(x, z);
+  const modalOpen = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'win', 'over'].some(id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    if (!edgeOn || rdown || mdown || modalOpen()) return setEdge(0, 0);
+    const W = innerWidth, H = innerHeight;
+    setEdge(e.clientX <= EDGE ? -1 : e.clientX >= W - EDGE ? 1 : 0, e.clientY <= EDGE ? 1 : e.clientY >= H - EDGE ? -1 : 0);
+  });
+  document.addEventListener('mouseleave', () => setEdge(0, 0));
+  window.addEventListener('blur', () => setEdge(0, 0));
+  window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) { edgeOn = !edgeOn; localStorage.setItem('tc_edge', edgeOn ? '1' : '0'); setEdge(0, 0); say(edgeOn ? '🖱️ Rolagem pelas bordas: ligada (G desliga)' : '🖱️ Rolagem pelas bordas: desligada (G liga)', ''); } });
   window.addEventListener('blur', () => { rdown = null; mdown = false; down = false; last = null; if (drag) { drag = null; endPath(); } });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 

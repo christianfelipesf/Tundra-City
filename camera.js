@@ -10,7 +10,7 @@ export function setupCamera(scene, canvas, center = [SIZE / 2, SIZE / 2]) {
   const s = { yaw: -Math.PI / 4, pitch: 0.95, dist: 32, tx: center[0], tz: center[1] };
   if (canvas.clientHeight > canvas.clientWidth) s.dist = 62;   // celular em pé: afasta para caber o mapa
   const t = { ...s }; // alvos suavizados
-  const keys = {};
+  const keys = {}, edge = { x: 0, z: 0 };
   window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });
   window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -19,6 +19,7 @@ export function setupCamera(scene, canvas, center = [SIZE / 2, SIZE / 2]) {
   const api = {
     target: cam.target,
     rotate(a) { t.yaw += a; },
+    setEdge(x, z) { edge.x = x; edge.z = z; },   // rolagem pelas bordas da tela (mouse)
     focus(x, z) { t.tx = s.tx = x; t.tz = s.tz = z; },
     tilt(a) { t.pitch = clamp(t.pitch + a, 0.35, 1.3); },
     zoom(f) { t.dist = clamp(t.dist * f, 9, 170); },
@@ -35,8 +36,8 @@ export function setupCamera(scene, canvas, center = [SIZE / 2, SIZE / 2]) {
       if (keys['+'] || keys['=']) t.dist = clamp(t.dist * (1 - dt), 9, 170);
       if (keys['-']) t.dist = clamp(t.dist * (1 + dt), 9, 170);
       // movimento relativo ao ângulo da câmera
-      const mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-      const mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+      const mx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + edge.x;
+      const mz = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0) + edge.z;
       if (mx || mz) {
         const fx = -Math.cos(s.yaw), fz = -Math.sin(s.yaw);   // frente (câmera → alvo)
         const rx = fz, rz = -fx, sp = (keys.shift ? 2 : 1) * s.dist * 0.9 * dt;
