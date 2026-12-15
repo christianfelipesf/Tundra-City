@@ -55,7 +55,7 @@ export function setupInput(scene, canvas, city, cam) {
     t.x = e.clientX; t.y = e.clientY; t.ox = e.offsetX; t.oy = e.offsetY;
     if (touches.size >= 2) {
       const n = gdata();
-      if (g) { cam.zoom(g.d / n.d); let da = n.ang - g.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; cam.rotate(-da); cam.panDrag(n.mx - g.mx, n.my - g.my); }
+      if (g) { cam.zoom(g.d / n.d); let da = n.ang - g.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; cam.rotate(da); cam.panDrag(n.mx - g.mx, n.my - g.my); }
       g = n; return;
     }
     tapMoved += Math.abs(dx) + Math.abs(dy);
