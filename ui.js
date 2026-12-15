@@ -1,5 +1,5 @@
-import { TOOLS, TOOL, CATS, NEEDS, levelNeeded } from './config.js';
-import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
+import { TOOLS, TOOL, CATS, NEEDS } from './config.js';
+import { MARCOS, marcosDone } from './progress.js';
 
 const $ = s => document.querySelector(s);
 export const sel = { tool: null, nav: false };
@@ -19,7 +19,7 @@ const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.tex
 const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
 const KEYS = '123456789';
 export const ui = { cat: 'roads' };
-import { MAX_PLOTS as MAX_PLOTS_TXT, NCH } from './config.js';
+import { NCH } from './config.js';
 import { sfx } from './audio.js';
 
 export function say(msg, kind = '') {
@@ -53,7 +53,7 @@ function renderItems() {
     const b = document.createElement('button');
     b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}`;
     b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
-    b.onclick = () => { if (!city.locked(t)) setTool(t.id); else say(`🔒 ${t.name} libera no nível ${levelNeeded(t.unlock)} da cidade (veja as Metas).`, 'warn'); };
+    b.onclick = () => setTool(t.id);
     box.appendChild(b);
   });
 }
@@ -100,7 +100,7 @@ export function initUI(city, cam) {
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     const i = KEYS.indexOf(k), items = TOOLS.filter(t => t.cat === ui.cat);
-    if (i >= 0 && items[i] && !city.locked(items[i])) setTool(items[i].id);
+    if (i >= 0 && items[i]) setTool(items[i].id);
     else if (k === 'tab') { e.preventDefault(); const n = CATS.findIndex(c => c.id === ui.cat); openCat(CATS[(n + 1) % CATS.length].id); }
     else if (k === 'x' || k === 'delete') setTool('erase');
     else if (k === 'g') $('#ovp').click();
@@ -159,25 +159,22 @@ export function updateUI(city) {
     : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>');
 
   document.querySelectorAll('.tool').forEach(b => {
-    const t = TOOL[b.dataset.id], locked = city.locked(t);
+    const t = TOOL[b.dataset.id], locked = false;
     b.classList.toggle('lock', locked);
     const cost = t.type === 'erase' ? '' : t.type === 'buy' ? 'a partir de ' + city.cost(t.id, { x: 12, z: 12 }) : city.cost(t.id);
     b.classList.toggle('poor', !locked && cost > city.money);
-    setText(b.querySelector('.ct'), locked ? `🔒 nível ${levelNeeded(t.unlock)}` : (cost === '' ? '' : (t.type === 'buy' ? (p => p.length ? 'a partir de $' + Math.min(...p) : 'sem áreas à venda')([...Array(NCH * NCH).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci))) : '$' + cost)));
+    setText(b.querySelector('.ct'), (cost === '' ? '' : (t.type === 'buy' ? (p => p.length ? 'a partir de $' + Math.min(...p) : 'sem áreas à venda')([...Array(NCH * NCH).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci))) : '$' + cost)));
   });
   document.querySelectorAll('.tab').forEach(t => {
     const items = TOOLS.filter(x => x.cat === t.dataset.cat);
-    t.classList.toggle('lock', items.every(x => city.locked(x)));
+    
   });
   $('#fdel').classList.toggle('on', sel.tool === 'erase');
   // painel de metas
-  const m = MILESTONES[city.lvl - 1], goals = goalsOf(city);
-  setText($('#lvname'), `Nível ${city.lvl} · ${m.name}`);
-  const nm = MILESTONES[city.lvl];
-  setHTML($('#goalbody'), city.lvl >= MAX_LVL ? '<div style="font-size:13px">🏆 Você chegou ao topo! Continue expandindo e deixando o povo feliz.</div>'
-    : `<div style="font-size:12px;opacity:.8;margin-bottom:4px">Para virar <b>${nm.name}</b> (prêmio $${nm.reward.toLocaleString('pt-BR')}):</div>`
-      + goals.map(q => `<div class="goal ${q.ok ? 'ok' : ''}"><span>${q.ok ? '✅' : '⬜'} ${q.text}</span><small>${q.prog[0]}/${q.prog[1]}</small></div>`).join('')
-      + `<div style="font-size:11px;opacity:.7;margin-top:5px">Libera: ${unlocksOf(city.lvl + 1).join(' · ')}</div>`);
-  setText($('#plots'), `🗺️ ${city.ownedCount()}/${MAX_PLOTS_TXT[city.lvl - 1]}`);
+  const goals = marcosDone(city, 4);
+  setText($('#lvname'), `Marcos · ${city.claimed.size}/${MARCOS.length}`);
+  setHTML($('#goalbody'), goals.length ? goals.map(q => `<div class="goal ${q.ok ? 'ok' : ''}"><span>${q.ok ? '✅' : '⬜'} ${q.text} <i style="opacity:.7">(+$${q.reward.toLocaleString('pt-BR')})</i></span><small>${q.prog[0].toLocaleString('pt-BR')}/${q.prog[1].toLocaleString('pt-BR')}</small></div>`).join('')
+    : '<div style="font-size:13px">🏆 Todos os marcos cumpridos! Continue expandindo e deixando o povo feliz.</div>');
+  setText($('#plots'), `🗺️ ${city.ownedCount()}/${NCH * NCH}`);
   if (city.over && $('#over').style.display !== 'flex') $('#over').style.display = 'flex';
 }

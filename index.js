@@ -34,7 +34,7 @@ const AUTO_ON = 'tundra.autosave';
 const autoOn = () => localStorage.getItem(AUTO_ON) !== '0';
 let cur = null, allowSave = true;           // cur = { city, biomeId } enquanto o jogo roda
 const readAuto = () => { try { return migrate(JSON.parse(localStorage.getItem(AUTO_KEY))); } catch { return null; } };
-const fmt = d => `${BIOMES[d.biome].name} · mês ${d.month} · nível ${d.lvl}` + (d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString('pt-BR')}` : '');
+const fmt = d => `${BIOMES[d.biome].name} · mês ${d.month} · ${(d.claimed || []).length} marcos` + (d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString('pt-BR')}` : '');
 const saveToBrowser = () => {
   if (!cur || !allowSave || cur.city.over || !cur.city.buildings.length) return false;
   try { localStorage.setItem(AUTO_KEY, JSON.stringify(serialize(cur.city, cur.biomeId))); return true; } catch { return false; }
@@ -42,7 +42,7 @@ const saveToBrowser = () => {
 const sm = $('#savemenu');
 function refreshMenu() {
   const a = readAuto();
-  $('#sm-cur').textContent = cur ? `Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · nível ${cur.city.lvl} · ${cur.city.pop} hab.` : 'Nenhum jogo em andamento.';
+  $('#sm-cur').textContent = cur ? `Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · ${cur.city.claimed.size} marcos · ${cur.city.pop} hab.` : 'Nenhum jogo em andamento.';
   $('#sm-auto').textContent = a ? 'Save no navegador: ' + fmt(a) : 'Nenhum save no navegador.';
   $('#sm-store').disabled = $('#sm-dl').disabled = !cur;
   $('#sm-cont').disabled = $('#sm-del').disabled = !a;

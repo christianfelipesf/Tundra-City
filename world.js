@@ -103,8 +103,8 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   }
 
   // poça de luz no chão sob os postes (só acesa à noite e com energia)
-  let poolSrc = null;   // disco suave de luz (textura radial), instanciado por poste
-  const lampPool = (x, z, r, t) => {
+  let poolSrc = null, haloSrc = null;   // disco suave de luz (textura radial), instanciado por poste
+  const lampPool = (x, z, r, t, hy) => {
     if (!poolSrc) {
       poolSrc = B.MeshBuilder.CreateGround('pool', { width: 1, height: 1 }, scene);
       const m = new B.StandardMaterial('poolm', scene);
@@ -113,8 +113,19 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
       m.disableLighting = true; m.alpha = 0.22; m.zOffset = -2; m.backFaceCulling = false;
       poolSrc.material = m; poolSrc.isVisible = false; poolSrc.isPickable = false;
     }
-    const m = poolSrc.createInstance('pool'); m.position.set(x, 0.045, z); m.scaling.set(r, 1, r);
-    m.isPickable = false; m.setEnabled(false); lamps.push({ m, t }); return m;
+    if (!haloSrc) {   // brilho da lâmpada: dois planos cruzados com textura suave e mistura aditiva (barato: instâncias de uma única malha)
+      haloSrc = B.MeshBuilder.CreatePlane('halo', { size: 1 }, scene);
+      const hm = new B.StandardMaterial('halom', scene);
+      hm.diffuseTexture = softTexture(); hm.diffuseTexture.hasAlpha = true; hm.useAlphaFromDiffuseTexture = true;
+      hm.emissiveColor = B.Color3.FromHexString('#ffc060'); hm.diffuseColor = B.Color3.Black(); hm.specularColor = B.Color3.Black();
+      hm.disableLighting = true; hm.backFaceCulling = false; hm.alphaMode = B.Engine.ALPHA_ADD; hm.alpha = 0.6;
+      haloSrc.material = hm; haloSrc.isVisible = false; haloSrc.isPickable = false;
+    }
+    const ms = [poolSrc.createInstance('pool')];
+    ms[0].position.set(x, 0.045, z); ms[0].scaling.set(r, 1, r);
+    for (const ry of [0, Math.PI / 2]) { const h = haloSrc.createInstance('halo'); h.position.set(x, hy, z); h.rotation.y = ry; h.scaling.set(0.5, 0.5, 1); ms.push(h); }
+    ms.forEach(m => { m.isPickable = false; m.setEnabled(false); });
+    lamps.push({ ms, t }); return ms;
   };
   // faixas centrais conectando às estradas vizinhas
   const decorate = t => {
@@ -138,7 +149,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
       if ((t.x + t.z) % 2 === 0) {   // poste de luz
         t.deco.push(cyl(null, '#6b6f78', 0.03, 0.34, 0.03, cx + 0.44, 0.04, cz + 0.44));
         t.deco.push(box(null, '#fff1b0', 0.09, 0.04, 0.09, cx + 0.44, 0.38, cz + 0.44, { emi: 0.9 }));
-        t.deco.push(lampPool(cx + 0.44, cz + 0.44, 1.3, t));
+        t.deco.push(...lampPool(cx + 0.44, cz + 0.44, 1.3, t, 0.4));
       }
     } else if (!n) t.deco.push(box(null, col, 0.12, th, 0.12, cx, top, cz));
     else t.deco.push(box(null, col, paved ? 0.05 : 0.22, th, paved ? 0.05 : 0.22, cx, top, cz));
@@ -198,7 +209,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
         box(null, '#6b4a2b', 0.26, 0.03, 0.04, px, 0.56, pz),
         box(null, '#d9d9d9', 0.04, 0.05, 0.04, px - 0.1, 0.6, pz), box(null, '#d9d9d9', 0.04, 0.05, 0.04, px + 0.1, 0.6, pz),
         box(null, '#3b3d46', 0.14, 0.03, 0.05, px, 0.5, pz - 0.06), box(null, '#fff3c0', 0.07, 0.03, 0.05, px, 0.47, pz - 0.1, { emi: 0.25 }));
-      const pool = lampPool(px, pz - 0.1, 1.5, t); t.poleMesh.push(pool);
+      t.poleMesh.push(...lampPool(px, pz - 0.1, 1.5, t, 0.5));
     }
     rebuildWires(t);
     for (const [dx, dz] of POLE_OFF) { const n = tiles[x + dx]?.[z + dz]; if (n) rebuildWires(n); }
@@ -238,9 +249,9 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   const refreshLamps = (night, lit) => {
     for (let i = lamps.length - 1; i >= 0; i--) {
       const L = lamps[i];
-      if (L.m.isDisposed()) { lamps.splice(i, 1); continue; }
+      if (L.ms[0].isDisposed()) { lamps.splice(i, 1); continue; }
       const on = night && lit(L.t);
-      if (L.on !== on) { L.on = on; L.m.setEnabled(on); }
+      if (L.on !== on) { L.on = on; L.ms.forEach(m => m.setEnabled(on)); }
     }
   };
   const setFrozen = f => {

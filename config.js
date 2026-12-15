@@ -58,13 +58,8 @@ export const ROAD_CAP = { dirt: 7, paved: 18, avenue: 46 };   // viagens que a r
 
 // ---------- Áreas à venda: grandes regiões, cada uma do tamanho do mapa inicial ----------
 export const CHUNK = AREA;
-export const MAX_PLOTS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9];   // áreas permitidas em cada nível da cidade
 export const plotPrice = n => Math.round((4000 + 3000 * (n - 1) + 800 * (n - 1) ** 2) / 100) * 100;   // preço da próxima área, tendo n
 
-// População mínima de cada nível da cidade (metas em progress.js). Níveis 1..8
-export const LEVEL_POP = [0, 30, 100, 250, 500, 900, 1500, 2500, 4000, 6500, 10000, 15000, 22000, 32000, 45000, 60000];
-// nível da cidade necessário para uma ferramenta (pela população antiga de desbloqueio)
-export const levelNeeded = unlock => { const i = LEVEL_POP.findIndex(p => p >= unlock); return i < 0 ? LEVEL_POP.length : i + 1; };
 
 // ---------- Categorias do menu de construção ----------
 export const CATS = [
@@ -82,7 +77,7 @@ export const CATS = [
 // radius = alcance · fleet = veículos do prédio (bombeiro/polícia/lixo)
 export const TOOLS = [
   { id: 'buy', cat: 'land', type: 'buy', icon: '🗺️', name: 'Comprar área', cost: 0, unlock: 0,
-    desc: 'Compra uma área enorme (36×36 casas, do tamanho do mapa inicial) ao lado da região que você já tem. O preço sobe a cada compra e o limite aumenta com o nível da cidade.' },
+    desc: 'Compra uma área enorme (36×36 casas, do tamanho do mapa inicial) ao lado da região que você já tem. O preço sobe a cada compra: o limite é o seu dinheiro.' },
   { id: 'dirt', cat: 'roads', type: 'road', road: 'dirt', icon: '🟫', name: 'Estrada de terra', cost: 10, unlock: 0, upkeep: 0.5,
     desc: 'Barata, mas levanta poeira e limita os prédios ao nível 1.' },
   { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 30, unlock: 30, upkeep: 1.5,
@@ -170,4 +165,3 @@ export const NEEDS = {
 export const NEED_ORDER = ['noroad', 'power', 'water', 'smog', 'noise', 'trash', 'traffic', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
 export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵' };
 
-export const RANKS = [[0, 'Acampamento'], [30, 'Vilarejo'], [100, 'Vila'], [300, 'Cidade pequena'], [600, 'Cidade'], [1000, 'Metrópole']];

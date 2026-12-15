@@ -2,9 +2,8 @@
 // (campos novos ganham valores padrão, coisas que não existem mais são descartadas), então atualizações do jogo
 // não quebram o progresso de ninguém.
 import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, CHUNK } from './config.js';
-import { MAX_LVL, levelForPop } from './progress.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const AUTO_KEY = 'tundra.auto';
 const GAME = 'tundra-city';
 const num = (v, d, a = -Infinity, b = Infinity) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
@@ -21,7 +20,8 @@ export function serialize(city, biomeId) {
   }
   return {
     game: GAME, v: SAVE_VERSION, savedAt: new Date().toISOString(), biome: biomeId,
-    money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax, lvl: city.lvl,
+    money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax,
+    claimed: [...city.claimed],
     grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes,
     buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock) })),
   };
@@ -53,8 +53,7 @@ export function migrate(raw) {
   }
   d.owned = d.owned.map(x => (x ? 1 : 0));
   let pop = 0; for (const b of d.buildings) if (b?.k === 'house') pop += num(b.p, 0);
-  // nível da cidade: se o save não tiver (ou o jogo ganhou níveis novos), deduz pela população
-  d.lvl = Math.min(MAX_LVL, Math.max(1, Math.floor(num(d.lvl, levelForPop(pop)))));
+  d.claimed = Array.isArray(d.claimed) ? d.claimed.filter(x => typeof x === 'string') : null;   // saves antigos (com níveis): os marcos já cumpridos entram sem prêmio
   d.v = SAVE_VERSION;
   return d;
 }
@@ -62,7 +61,7 @@ export function migrate(raw) {
 // aplica um save (já migrado) numa cidade recém-criada com o mesmo bioma
 export function apply(city, d) {
   const w = city.w, T = w.tiles, ok = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE && !T[x][z].block;
-  city.money = d.money; city.month = d.month; city.stepN = d.stepN; city.hour = d.hour; city.tax = d.tax; city.lvl = d.lvl;
+  city.money = d.money; city.month = d.month; city.stepN = d.stepN; city.hour = d.hour; city.tax = d.tax; city.claimed = new Set(d.claimed || []); city.legacy = !d.claimed;
   city.grants = d.grants; city.burned = d.burned; city.owned = Uint8Array.from(d.owned);
   for (const [x, z, r] of d.roads) if (ok(x, z) && ROAD_TIER[r]) w.setRoad(x, z, r);
   for (const [x, z, k] of d.zones) if (ok(x, z) && ['res', 'com', 'ind'].includes(k) && !T[x][z].road) w.setZone(x, z, k);
