@@ -62,3 +62,7 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 - **Ruas em 3 níveis** (terra, asfalto, avenida). O trânsito congestiona conforme a cidade cresce (mapa 🚦, tecla `T`); melhorar a rua muda o visual.
 - **Evolução dos prédios** até arranha-céus (nível 5), conforme o *valor do terreno* (serviços, ruas boas, poluição e trânsito). Só em cidades enormes (800+ hab.) prédios altos valorizam a vizinhança.
 - **Salvar/carregar**: 💾 baixa um `.json`, 📂 carrega. Há também autosave no navegador (botão *Continuar* na tela inicial). Cada save tem um número de versão e é adaptado ao carregar (`migrate` em `save.js`), então atualizações do jogo não quebram o progresso.
+
+## Celular e tablet
+
+Interface responsiva e controles de toque: 1 dedo constrói/arrasta (ou move o mapa sem ferramenta; toque num lote para inspecionar), 2 dedos fazem zoom (pinça), giram a câmera e movem o mapa. 🧰 abre câmera/mapas/salvar e 📋 abre metas, demanda e pedidos.
