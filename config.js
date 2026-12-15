@@ -58,12 +58,12 @@ export const ROAD_TIER = { dirt: 1, paved: 2, avenue: 3 };
 export const ROAD_NAME = { dirt: 'Estrada de terra', paved: 'Asfalto', avenue: 'Avenida' };
 export const ROAD_CAP = { dirt: 7, paved: 18, avenue: 46 };   // viagens que a rua aguenta antes de congestionar
 
-// ---------- Terrenos (lotes) à venda ----------
-export const CHUNK = 6;                       // cada terreno é um quadrado CHUNK x CHUNK
-export const NCH = SIZE / CHUNK;              // terrenos por lado
-export const START_CHUNKS = [[2, 2], [2, 3], [3, 2], [3, 3]];   // centro do mapa
-export const MAX_PLOTS = [6, 8, 11, 15, 20, 25, 30, 36];       // terrenos permitidos em cada nível da cidade
-export const plotPrice = n => Math.round((300 + 90 * (n - 4) + 6 * (n - 4) ** 2) / 10) * 10;
+// ---------- Áreas à venda (grandes regiões do mapa) ----------
+export const CHUNK = 12;                      // cada área é um quadrado CHUNK x CHUNK
+export const NCH = SIZE / CHUNK;              // áreas por lado (3x3 = 9 áreas)
+export const START_CHUNKS = [[1, 1]];         // começa só com a área central
+export const MAX_PLOTS = [2, 3, 4, 5, 6, 7, 8, 9];   // áreas permitidas em cada nível da cidade
+export const plotPrice = n => Math.round((1200 + 900 * (n - 1) + 250 * (n - 1) ** 2) / 50) * 50;   // preço da próxima área, tendo n
 
 // População mínima de cada nível da cidade (metas em progress.js). Níveis 1..8
 export const LEVEL_POP = [0, 30, 100, 250, 500, 900, 1500, 2500];
@@ -72,7 +72,7 @@ export const levelNeeded = unlock => { const i = LEVEL_POP.findIndex(p => p >= u
 
 // ---------- Categorias do menu de construção ----------
 export const CATS = [
-  { id: 'land', icon: '🗺️', name: 'Terrenos' },
+  { id: 'land', icon: '🗺️', name: 'Áreas' },
   { id: 'roads', icon: '🛣️', name: 'Ruas' },
   { id: 'zones', icon: '🏘️', name: 'Zonas' },
   { id: 'power', icon: '⚡', name: 'Energia' },
@@ -85,8 +85,8 @@ export const CATS = [
 // unlock = população necessária · power = MW produzidos · use = MW consumidos · wsupply/wuse = água
 // radius = alcance · fleet = veículos do prédio (bombeiro/polícia/lixo)
 export const TOOLS = [
-  { id: 'buy', cat: 'land', type: 'buy', icon: '🗺️', name: 'Comprar terreno', cost: 0, unlock: 0,
-    desc: 'Compra o terreno ao lado da área que você já tem (6×6 casas). O preço sobe a cada compra e o limite aumenta com o nível da cidade.' },
+  { id: 'buy', cat: 'land', type: 'buy', icon: '🗺️', name: 'Comprar área', cost: 0, unlock: 0,
+    desc: 'Compra uma grande área (12×12 casas) ao lado da região que você já tem. O preço sobe a cada compra e o limite aumenta com o nível da cidade.' },
   { id: 'dirt', cat: 'roads', type: 'road', road: 'dirt', icon: '🟫', name: 'Estrada de terra', cost: 10, unlock: 0, upkeep: 0.5,
     desc: 'Barata, mas levanta poeira e limita os prédios ao nível 1.' },
   { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 30, unlock: 30, upkeep: 1.5,

@@ -1,5 +1,5 @@
 // Metas e níveis da cidade (como os marcos do Cities: Skylines): cumprir as metas sobe o nível,
-// dá um prêmio em dinheiro e libera construções, terrenos e tipos de rua.
+// dá um prêmio em dinheiro e libera construções, áreas e tipos de rua.
 import { LEVEL_POP, MAX_PLOTS, TOOLS, levelNeeded } from './config.js';
 
 const g = (text, test, prog) => ({ text, test, prog });
@@ -35,7 +35,7 @@ export const goalsOf = c => (MILESTONES[c.lvl - 1]?.goals || []).map(q => ({ tex
 // o que o próximo nível libera (para mostrar no painel)
 export function unlocksOf(lvl) {
   const L = TOOLS.filter(t => levelNeeded(t.unlock) === lvl && t.unlock > 0).map(t => `${t.icon} ${t.name}`);
-  L.push(`🗺️ Até ${MAX_PLOTS[lvl - 1]} terrenos`);
+  L.push(`🗺️ Até ${MAX_PLOTS[lvl - 1]} áreas`);
   if (lvl === 3) L.push('🏘️ Prédios de nível 3');
   if (lvl === 6) L.push('🏙️ Prédios de nível 4');
   if (lvl === 7) L.push('🌆 Arranha-céus (nível 5)');

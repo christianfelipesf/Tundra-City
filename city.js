@@ -80,13 +80,13 @@ export class City {
     if (d.type === 'buy') {
       const ci = chunkOf(x, z), st = this.plotState(ci);
       if (st === 'own') return { ok: false, silent: true, reason: '' };
-      if (st === 'far') return { ok: false, reason: 'Só dá para comprar terrenos colados na sua área.' };
-      if (st === 'empty') return { ok: false, reason: 'Esse terreno é só água/pedra: não dá para construir.' };
-      if (st === 'cap') return { ok: false, reason: `Limite de ${MAX_PLOTS[this.lvl - 1]} terrenos neste nível. Cumpra as metas para subir de nível.` };
+      if (st === 'far') return { ok: false, reason: 'Só dá para comprar áreas coladas na sua região.' };
+      if (st === 'empty') return { ok: false, reason: 'Essa área é só água/pedra: não dá para construir.' };
+      if (st === 'cap') return { ok: false, reason: `Limite de ${MAX_PLOTS[this.lvl - 1]} áreas neste nível. Cumpra as metas para subir de nível.` };
       const cost = this.plotCost(ci);
       return this.money < cost ? { ok: false, reason: `Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
     }
-    if (!this.own(x, z)) return { ok: false, reason: 'Terreno não comprado. Use 🗺️ Comprar terreno (aba Terrenos).' };
+    if (!this.own(x, z)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
     if (t.block) return { ok: false, reason: `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
     if (this.over) return { ok: false, reason: 'A cidade faliu.' };
     const cost = this.cost(id, t);
@@ -117,7 +117,7 @@ export class City {
     this.money -= r.cost;
     if (d.type === 'buy') {
       this.owned[chunkOf(x, z)] = 1; this.plotsVer++;
-      this.say(`🗺️ Terreno comprado por $${r.cost}. A cidade agora tem ${this.ownedCount()} terrenos.`, 'good');
+      this.say(`🗺️ Área comprada por $${r.cost}. A cidade agora tem ${this.ownedCount()} áreas.`, 'good');
       return r;
     }
     if (d.type === 'road') this.w.setRoad(x, z, d.road);
@@ -853,7 +853,7 @@ export class City {
     if (t.zone) return `<b>Zona ${{ res: 'residencial', com: 'comercial', ind: 'industrial' }[t.zone]}</b><br>${this.diagnose(t).join('<br>')}${ps}`;
     const own = this.own(x, z), pl = !own && this.plotState(chunkOf(x, z));
     const lot = own ? `<br>💲 Valor do terreno: ${Math.round(this.land[x * SIZE + z])}` : '';
-    if (!own) return `🔒 <b>Terreno à venda</b><br>${{ buy: 'Pode comprar por $' + this.plotCost(chunkOf(x, z)) + ' (aba Terrenos).', far: 'Longe da sua área: compre os vizinhos primeiro.', cap: 'Limite de terrenos do nível atual.', empty: 'Só água/pedra.' }[pl]}`;
+    if (!own) return `🔒 <b>Área à venda</b><br>${{ buy: 'Pode comprar por $' + this.plotCost(chunkOf(x, z)) + ' (aba Áreas).', far: 'Longe da sua região: compre as áreas vizinhas primeiro.', cap: 'Limite de áreas do nível atual.', empty: 'Só água/pedra.' }[pl]}`;
     return ps ? ps.slice(4) + lot : lot.slice(4);
   }
 }

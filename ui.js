@@ -19,7 +19,7 @@ const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.tex
 const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
 const KEYS = '123456789';
 export const ui = { cat: 'roads' };
-import { MAX_PLOTS as MAX_PLOTS_TXT } from './config.js';
+import { MAX_PLOTS as MAX_PLOTS_TXT, NCH } from './config.js';
 
 export function say(msg, kind = '') {
   const box = $('#toasts');
@@ -153,7 +153,7 @@ export function updateUI(city) {
     b.classList.toggle('lock', locked);
     const cost = t.type === 'erase' ? '' : t.type === 'buy' ? 'a partir de ' + city.cost(t.id, { x: 12, z: 12 }) : city.cost(t.id);
     b.classList.toggle('poor', !locked && cost > city.money);
-    setText(b.querySelector('.ct'), locked ? `🔒 nível ${levelNeeded(t.unlock)}` : (cost === '' ? '' : (t.type === 'buy' ? 'a partir de $' + Math.min(...[...Array(36).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci)), 99999999) : '$' + cost)));
+    setText(b.querySelector('.ct'), locked ? `🔒 nível ${levelNeeded(t.unlock)}` : (cost === '' ? '' : (t.type === 'buy' ? (p => p.length ? 'a partir de $' + Math.min(...p) : 'sem áreas à venda')([...Array(NCH * NCH).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci))) : '$' + cost)));
   });
   document.querySelectorAll('.tab').forEach(t => {
     const items = TOOLS.filter(x => x.cat === t.dataset.cat);

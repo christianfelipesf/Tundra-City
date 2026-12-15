@@ -54,9 +54,9 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 - **Lixo**: caminhões coletam e levam ao aterro; o incinerador queima (precisa de energia).
 - **Menu em seções** (Tab alterna; números escolhem o item da seção aberta).
 
-## Progressão, terrenos, ruas e saves
+## Progressão, áreas, ruas e saves
 
-- **Terrenos**: você começa só com o centro (4 de 36). Compre os vizinhos na aba 🗺️ *Terrenos*; o preço sobe a cada compra e o limite aumenta com o nível.
+- **Áreas**: o mapa é dividido em 9 grandes áreas (12×12). Você começa só com a central e compra as vizinhas na aba 🗺️ *Áreas*; o preço sobe a cada compra e o limite aumenta com o nível.
 - **Metas e níveis** (8 níveis, de Acampamento a Megalópole): cumpra as metas do painel para ganhar prêmio e liberar construções, terrenos e ruas.
 - **Zonas, lojas e casas só nascem ao lado de ruas.**
 - **Ruas em 3 níveis** (terra, asfalto, avenida). O trânsito congestiona conforme a cidade cresce (mapa 🚦, tecla `T`); melhorar a rua muda o visual.
