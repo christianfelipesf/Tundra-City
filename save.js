@@ -1,0 +1,75 @@
+// Salvar / carregar. O arquivo é um JSON com número de versão: ao carregar, `migrate` adapta saves antigos
+// (campos novos ganham valores padrão, coisas que não existem mais são descartadas), então atualizações do jogo
+// não quebram o progresso de ninguém.
+import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, START_CHUNKS, CHUNK, MAX_PLOTS } from './config.js';
+import { MAX_LVL, levelForPop } from './progress.js';
+
+export const SAVE_VERSION = 2;
+export const AUTO_KEY = 'tundra.auto';
+const GAME = 'tundra-city';
+const num = (v, d, a = -Infinity, b = Infinity) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
+const AUTO_KINDS = new Set(['house', 'shop', 'factory']);
+const BLD_KINDS = new Set(TOOLS.filter(t => t.type === 'bld').map(t => t.kind));
+
+export function serialize(city, biomeId) {
+  const roads = [], zones = [], poles = [], pipes = [];
+  for (const col of city.w.tiles) for (const t of col) {
+    if (t.road) roads.push([t.x, t.z, t.road]);
+    if (t.zone) zones.push([t.x, t.z, t.zone]);
+    if (t.pole) poles.push([t.x, t.z]);
+    if (t.pipe) pipes.push([t.x, t.z]);
+  }
+  return {
+    game: GAME, v: SAVE_VERSION, savedAt: new Date().toISOString(), biome: biomeId,
+    money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax, lvl: city.lvl,
+    grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes,
+    buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock) })),
+  };
+}
+
+// valida e atualiza qualquer save (de qualquer versão) para o formato atual; devolve null se não for um save do jogo
+export function migrate(raw) {
+  if (!raw || typeof raw !== 'object' || (raw.game && raw.game !== GAME)) return null;
+  const d = { ...raw };
+  const v = num(d.v, 1);
+  d.biome = BIOMES[d.biome] ? d.biome : 'coast';
+  d.money = num(d.money, 3000); d.month = Math.max(1, Math.floor(num(d.month, 1))); d.stepN = Math.max(0, Math.floor(num(d.stepN, 0)));
+  d.hour = num(d.hour, 9, 0, 24) % 24; d.tax = Math.round(num(d.tax, 9, 3, 20)); d.grants = num(d.grants, 0); d.burned = num(d.burned, 0);
+  for (const k of ['roads', 'zones', 'poles', 'pipes', 'buildings']) d[k] = Array.isArray(d[k]) ? d[k] : [];
+  // v1 (antes dos terrenos): não existia "owned" → compra todos os terrenos que têm algo construído
+  if (v < 2 || !Array.isArray(d.owned) || d.owned.length !== NCH * NCH) {
+    const own = new Uint8Array(NCH * NCH); for (const [a, b] of START_CHUNKS) own[a * NCH + b] = 1;
+    const mark = (x, z) => { if (x >= 0 && z >= 0 && x < SIZE && z < SIZE) own[Math.floor(x / CHUNK) * NCH + Math.floor(z / CHUNK)] = 1; };
+    for (const a of [d.roads, d.zones, d.poles, d.pipes, d.buildings]) for (const e of a) Array.isArray(e) ? mark(e[0], e[1]) : mark(e?.x, e?.z);
+    d.owned = [...own];
+  }
+  d.owned = d.owned.map(x => (x ? 1 : 0));
+  let pop = 0; for (const b of d.buildings) if (b?.k === 'house') pop += num(b.p, 0);
+  // nível da cidade: se o save não tiver (ou o jogo ganhou níveis novos), deduz pela população
+  d.lvl = Math.min(MAX_LVL, Math.max(1, Math.floor(num(d.lvl, levelForPop(pop)))));
+  while (d.owned.reduce((a, b) => a + b, 0) > MAX_PLOTS[d.lvl - 1] && d.lvl < MAX_LVL) d.lvl++;
+  d.v = SAVE_VERSION;
+  return d;
+}
+
+// aplica um save (já migrado) numa cidade recém-criada com o mesmo bioma
+export function apply(city, d) {
+  const w = city.w, T = w.tiles, ok = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE && !T[x][z].block;
+  city.money = d.money; city.month = d.month; city.stepN = d.stepN; city.hour = d.hour; city.tax = d.tax; city.lvl = d.lvl;
+  city.grants = d.grants; city.burned = d.burned; city.owned = Uint8Array.from(d.owned);
+  for (const [x, z, r] of d.roads) if (ok(x, z) && ROAD_TIER[r]) w.setRoad(x, z, r);
+  for (const [x, z, k] of d.zones) if (ok(x, z) && ['res', 'com', 'ind'].includes(k) && !T[x][z].road) w.setZone(x, z, k);
+  for (const [x, z] of d.poles) if (ok(x, z)) w.setPole(x, z, true);
+  for (const [x, z] of d.pipes) if (ok(x, z)) w.setPipe(x, z, true);
+  for (const e of d.buildings) {
+    if (!e || !ok(e.x, e.z) || T[e.x][e.z].b) continue;
+    const auto = AUTO_KINDS.has(e.k);
+    if (!auto && !BLD_KINDS.has(e.k)) continue;       // prédio que não existe mais nesta versão
+    if (!auto) w.setLot(e.x, e.z, e.k === 'park' ? 'grass' : 'lot');
+    const max = auto ? MAX_LEVEL[e.k] : 1;
+    const b = city.addBuilding(e.k, e.x, e.z, Math.min(max, Math.max(1, Math.floor(num(e.l, 1)))), false);
+    b.pop = auto && e.k === 'house' ? Math.min(HOUSE.cap[b.level], num(e.p, 0, 0)) : 0;
+    b.happy = num(e.h, 70, 0, 100); b.trash = num(e.t, 0, 0, 60); b.stock = num(e.s, 0, 0);
+  }
+  city.plotsVer++;
+}

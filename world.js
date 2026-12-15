@@ -10,7 +10,7 @@ const kindsFor = c => ({
   water: [c.water, -0.07, 1.02, 0.1, 0.35], ice: [c.ice, -0.02, 1, 0.1, 0.25], rockbase: [c.rock, 0, 1, 0.1], forest: [c.g2, 0, 1, 0.1],
   zoneR: [c.zoneR, 0.012, 0.95, 0.1], zoneC: [c.zoneC, 0.012, 0.95, 0.1], zoneI: [c.zoneI, 0.012, 0.95, 0.1],
   lot: [c.lot, 0.012, 0.95, 0.1], grass: [c.grass, 0.012, 0.95, 0.1],
-  dirt: ['#a67c4a', 0.004, 1.0, 0.1], paved: ['#4d4f59', 0.035, 1.0, 0.14],
+  dirt: ['#a67c4a', 0.004, 1.0, 0.1], paved: ['#4d4f59', 0.035, 1.0, 0.14], avenue: ['#3b3d46', 0.04, 1.0, 0.16],
 });
 
 const hash = (x, z, s = 0) => { const h = Math.sin(x * 127.1 + z * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); };
@@ -83,17 +83,26 @@ export function createWorld(scene, biome) {
   const decorate = t => {
     t.deco.forEach(d => d.dispose()); t.deco.length = 0;
     if (!t.road) return;
-    const paved = t.road === 'paved';
-    const col = paved ? '#e6dfb6' : '#8f6a3c', top = paved ? 0.035 : 0.004, th = 0.006;
+    const avenue = t.road === 'avenue', paved = t.road === 'paved' || avenue;
+    const col = avenue ? '#f2c94c' : paved ? '#e6dfb6' : '#8f6a3c', top = avenue ? 0.04 : paved ? 0.035 : 0.004, th = 0.006;
     const cx = t.x + 0.5, cz = t.z + 0.5;
     let n = 0;
     DIRS.forEach(([dx, dz], i) => {
       if (!tiles[t.x + dx]?.[t.z + dz]?.road) return;
       n++;
-      const horiz = i % 2 === 0, wd = paved ? 0.05 : 0.22;
-      t.deco.push(box(null, col, horiz ? 0.5 : wd, th, horiz ? wd : 0.5, cx + dx * 0.25, top, cz + dz * 0.25));
+      const horiz = i % 2 === 0, wd = avenue ? 0.03 : paved ? 0.05 : 0.22;
+      if (avenue) {          // faixa dupla amarela + calçadas claras nas bordas
+        for (const o of [-0.035, 0.035]) t.deco.push(box(null, col, horiz ? 0.5 : wd, th, horiz ? wd : 0.5, cx + dx * 0.25 + (horiz ? 0 : o), top, cz + dz * 0.25 + (horiz ? o : 0)));
+        for (const o of [-0.46, 0.46]) t.deco.push(box(null, '#cfcab8', horiz ? 0.5 : 0.08, th, horiz ? 0.08 : 0.5, cx + dx * 0.25 + (horiz ? 0 : o), top, cz + dz * 0.25 + (horiz ? o : 0)));
+      } else t.deco.push(box(null, col, horiz ? 0.5 : wd, th, horiz ? wd : 0.5, cx + dx * 0.25, top, cz + dz * 0.25));
     });
-    if (!n) t.deco.push(box(null, col, 0.12, th, 0.12, cx, top, cz));
+    if (avenue) {
+      t.deco.push(box(null, col, 0.1, th, 0.1, cx, top, cz));
+      if ((t.x + t.z) % 2 === 0) {   // poste de luz
+        t.deco.push(cyl(null, '#6b6f78', 0.03, 0.34, 0.03, cx + 0.44, 0.04, cz + 0.44));
+        t.deco.push(box(null, '#fff1b0', 0.09, 0.04, 0.09, cx + 0.44, 0.38, cz + 0.44, { emi: 0.9 }));
+      }
+    } else if (!n) t.deco.push(box(null, col, 0.12, th, 0.12, cx, top, cz));
     else t.deco.push(box(null, col, paved ? 0.05 : 0.22, th, paved ? 0.05 : 0.22, cx, top, cz));
   };
   const refreshAround = t => {

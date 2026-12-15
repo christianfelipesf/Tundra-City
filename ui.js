@@ -1,4 +1,5 @@
-import { TOOLS, TOOL, CATS, NEEDS, BIOMES } from './config.js';
+import { TOOLS, TOOL, CATS, NEEDS, BIOMES, levelNeeded } from './config.js';
+import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
 
 const $ = s => document.querySelector(s);
 export const sel = { tool: null };
@@ -8,6 +9,7 @@ export const pin = { tile: null };
 export function currentOverlay() {
   if (opts.overlay) return opts.overlay;
   const t = sel.tool;
+  if (['dirt', 'paved', 'avenue'].includes(t)) return 'traffic';
   if (['pole', 'coal', 'wind', 'solar', 'burner', 'erase_pole'].includes(t)) return 'pole';
   if (['pipe', 'well', 'erase_pipe'].includes(t)) return 'pipe';
   return null;
@@ -17,6 +19,7 @@ const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.tex
 const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
 const KEYS = '123456789';
 export const ui = { cat: 'roads' };
+import { MAX_PLOTS as MAX_PLOTS_TXT } from './config.js';
 
 export function say(msg, kind = '') {
   const box = $('#toasts');
@@ -48,7 +51,7 @@ function renderItems() {
     const b = document.createElement('button');
     b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}`;
     b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
-    b.onclick = () => { if (city.pop >= t.unlock) setTool(t.id); else say(`🔒 ${t.name} libera com ${t.unlock} habitantes.`, 'warn'); };
+    b.onclick = () => { if (!city.locked(t)) setTool(t.id); else say(`🔒 ${t.name} libera no nível ${levelNeeded(t.unlock)} da cidade (veja as Metas).`, 'warn'); };
     box.appendChild(b);
   });
 }
@@ -74,7 +77,9 @@ export function initUI(city, cam) {
   $('#zi').onclick = () => cam.zoom(0.8); $('#zo').onclick = () => cam.zoom(1.25);
   const ov = (id, layer) => { $(id).onclick = () => { opts.overlay = opts.overlay === layer ? null : layer;
     $('#ovp').classList.toggle('on', opts.overlay === 'pole'); $('#ovw').classList.toggle('on', opts.overlay === 'pipe'); }; };
-  ov('#ovp', 'pole'); ov('#ovw', 'pipe');
+  ov('#ovp', 'pole'); ov('#ovw', 'pipe'); ov('#ovt', 'traffic');
+  const ovBtns = () => { $('#ovt').classList.toggle('on', opts.overlay === 'traffic'); };
+  $('#ovt').addEventListener('click', ovBtns); $('#ovp').addEventListener('click', ovBtns); $('#ovw').addEventListener('click', ovBtns);
   $('#pinx').onclick = () => { pin.tile = null; };
   $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
   $('#go').onclick = () => { $('#intro').style.display = 'none'; };
@@ -83,11 +88,12 @@ export function initUI(city, cam) {
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     const i = KEYS.indexOf(k), items = TOOLS.filter(t => t.cat === ui.cat);
-    if (i >= 0 && items[i] && city.pop >= items[i].unlock) setTool(items[i].id);
+    if (i >= 0 && items[i] && !city.locked(items[i])) setTool(items[i].id);
     else if (k === 'tab') { e.preventDefault(); const n = CATS.findIndex(c => c.id === ui.cat); openCat(CATS[(n + 1) % CATS.length].id); }
     else if (k === 'x' || k === 'delete') setTool('erase');
     else if (k === 'g') $('#ovp').click();
     else if (k === 'h') $('#ovw').click();
+    else if (k === 't') $('#ovt').click();
     else if (k === 'escape') { pin.tile = null; sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
     else if (k === ' ') { e.preventDefault(); const sp = city.speed ? 0 : 1; document.querySelector(`[data-sp="${sp}"]`).click(); }
   });
@@ -141,15 +147,24 @@ export function updateUI(city) {
     : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>');
 
   document.querySelectorAll('.tool').forEach(b => {
-    const t = TOOL[b.dataset.id], locked = city.pop < t.unlock;
+    const t = TOOL[b.dataset.id], locked = city.locked(t);
     b.classList.toggle('lock', locked);
-    const cost = t.type === 'erase' ? '' : city.cost(t.id);
+    const cost = t.type === 'erase' ? '' : t.type === 'buy' ? 'a partir de ' + city.cost(t.id, { x: 12, z: 12 }) : city.cost(t.id);
     b.classList.toggle('poor', !locked && cost > city.money);
-    setText(b.querySelector('.ct'), locked ? `🔒 ${t.unlock}` : (cost === '' ? '' : '$' + cost));
+    setText(b.querySelector('.ct'), locked ? `🔒 nível ${levelNeeded(t.unlock)}` : (cost === '' ? '' : (t.type === 'buy' ? 'a partir de $' + Math.min(...[...Array(36).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci)), 99999999) : '$' + cost)));
   });
   document.querySelectorAll('.tab').forEach(t => {
     const items = TOOLS.filter(x => x.cat === t.dataset.cat);
-    t.classList.toggle('lock', items.every(x => city.pop < x.unlock));
+    t.classList.toggle('lock', items.every(x => city.locked(x)));
   });
+  // painel de metas
+  const m = MILESTONES[city.lvl - 1], goals = goalsOf(city);
+  setText($('#lvname'), `Nível ${city.lvl} · ${m.name}`);
+  const nm = MILESTONES[city.lvl];
+  setHTML($('#goalbody'), city.lvl >= MAX_LVL ? '<div style="font-size:13px">🏆 Você chegou ao topo! Continue expandindo e deixando o povo feliz.</div>'
+    : `<div style="font-size:12px;opacity:.8;margin-bottom:4px">Para virar <b>${nm.name}</b> (prêmio $${nm.reward.toLocaleString('pt-BR')}):</div>`
+      + goals.map(q => `<div class="goal ${q.ok ? 'ok' : ''}"><span>${q.ok ? '✅' : '⬜'} ${q.text}</span><small>${q.prog[0]}/${q.prog[1]}</small></div>`).join('')
+      + `<div style="font-size:11px;opacity:.7;margin-top:5px">Libera: ${unlocksOf(city.lvl + 1).join(' · ')}</div>`);
+  setText($('#plots'), `🗺️ ${city.ownedCount()}/${MAX_PLOTS_TXT[city.lvl - 1]}`);
   if (city.over && $('#over').style.display !== 'flex') $('#over').style.display = 'flex';
 }

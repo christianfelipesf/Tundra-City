@@ -1,4 +1,4 @@
-import { SIZE, TOOL } from './config.js';
+import { SIZE, TOOL, CHUNK } from './config.js';
 import { sel, pin, say, showInfo, showPin } from './ui.js';
 
 const B = BABYLON;
@@ -63,6 +63,7 @@ export function setupInput(scene, canvas, city, cam) {
   // pré-visualização atualizada todo quadro
   scene.onBeforeRenderObservable.add(() => {
     const d = sel.tool && TOOL[sel.tool];
+    if (!d || d.type !== 'buy') ghost.scaling.set(1, 1, 1);
     if (pin.tile && !sel.tool) {
       showPin(city.describe(pin.tile[0], pin.tile[1]) || '<i>Terreno vazio</i>');
       ghost.isVisible = true; ghost.position.set(pin.tile[0] + 0.5, 0.06, pin.tile[1] + 0.5); ghostMat.diffuseColor = new B.Color3(0.3, 0.6, 1);
@@ -71,10 +72,12 @@ export function setupInput(scene, canvas, city, cam) {
     const [x, z] = hover;
     showInfo(city.describe(x, z));
     if (!d) { ring.isVisible = false; return; }
-    const r = city.canPlace(sel.tool, x, z);
-    ghost.isVisible = true; ghost.position.set(x + 0.5, 0.06, z + 0.5);
+    const r = city.canPlace(sel.tool, x, z), big = d.type === 'buy';
+    ghost.isVisible = true; ghost.scaling.set(big ? CHUNK : 1, 1, big ? CHUNK : 1);
+    if (big) ghost.position.set(Math.floor(x / CHUNK) * CHUNK + CHUNK / 2, 0.14, Math.floor(z / CHUNK) * CHUNK + CHUNK / 2);
+    else ghost.position.set(x + 0.5, 0.06, z + 0.5);
     ghostMat.diffuseColor = r.ok || r.silent ? new B.Color3(0.3, 0.9, 0.3) : new B.Color3(0.95, 0.25, 0.2);
-    if (d.radius) {
+    if (d.radius && !big) {
       ring.isVisible = true; ring.position.set(x + 0.5, 0.07, z + 0.5); ring.scaling.set(d.radius, d.radius, 1);
       ringMat.diffuseColor = ringMat.emissiveColor = (d.kind === 'coal' || d.zone === 'ind') ? new B.Color3(0.8, 0.3, 0.2) : new B.Color3(0.4, 0.9, 0.5);
     } else ring.isVisible = false;

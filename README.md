@@ -53,3 +53,12 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 - **Serviços funcionais**: bombeiros apagam incêndios, polícia resolve crimes, rádio reduz riscos e agrada moradores, parques.
 - **Lixo**: caminhões coletam e levam ao aterro; o incinerador queima (precisa de energia).
 - **Menu em seções** (Tab alterna; números escolhem o item da seção aberta).
+
+## Progressão, terrenos, ruas e saves
+
+- **Terrenos**: você começa só com o centro (4 de 36). Compre os vizinhos na aba 🗺️ *Terrenos*; o preço sobe a cada compra e o limite aumenta com o nível.
+- **Metas e níveis** (8 níveis, de Acampamento a Megalópole): cumpra as metas do painel para ganhar prêmio e liberar construções, terrenos e ruas.
+- **Zonas, lojas e casas só nascem ao lado de ruas.**
+- **Ruas em 3 níveis** (terra, asfalto, avenida). O trânsito congestiona conforme a cidade cresce (mapa 🚦, tecla `T`); melhorar a rua muda o visual.
+- **Evolução dos prédios** até arranha-céus (nível 5), conforme o *valor do terreno* (serviços, ruas boas, poluição e trânsito). Só em cidades enormes (800+ hab.) prédios altos valorizam a vizinhança.
+- **Salvar/carregar**: 💾 baixa um `.json`, 📂 carrega. Há também autosave no navegador (botão *Continuar* na tela inicial). Cada save tem um número de versão e é adaptado ao carregar (`migrate` em `save.js`), então atualizações do jogo não quebram o progresso.

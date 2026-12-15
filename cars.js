@@ -41,8 +41,7 @@ export function createCars(world) {
           const dx = c.nx - c.x, dz = c.nz - c.z;
           c.node.rotation.y = Math.atan2(dx, dz); c.dx = dx; c.dz = dz;
         }
-        const paved = roadAt(c.x, c.z) === 'paved';
-        c.k = Math.min(1, c.k + dt * (paved ? 1.7 : 0.9));
+        c.k = Math.min(1, c.k + dt * ({ avenue: 2.1, paved: 1.7 }[roadAt(c.x, c.z)] || 0.9));
         // faixa da direita
         const lx = -c.dz * 0.14, lz = c.dx * 0.14;
         c.node.position.set(c.x + 0.5 + (c.nx - c.x) * c.k + lx, 0.01, c.z + 0.5 + (c.nz - c.z) * c.k + lz);
