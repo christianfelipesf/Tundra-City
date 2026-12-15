@@ -178,39 +178,22 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) POLE_OFF.push([dx, dz]);
   const key = t => t.x * SIZE + t.z;
   const top = t => [t.x + 0.84, 0.62, t.z + 0.84];
-  // Ligações organizadas: um poste liga aos postes em linha reta (mesma fileira/coluna) a 1 ou 2 casas — no máximo 4 fios por poste.
-  // Se um poste não tem nenhum vizinho em linha, liga ao mais próximo (até 2 casas, em diagonal) para não ficar isolado.
-  const orthLinked = (a, b) => {
-    const dx = b.x - a.x, dz = b.z - a.z;
-    if ((dx && dz) || !(dx || dz)) return false;
-    const d = Math.abs(dx) + Math.abs(dz);
-    if (d === 1) return true;
-    return d === 2 && !tiles[a.x + dx / 2][a.z + dz / 2].pole;       // com um poste no meio, ligam-se através dele
-  };
-  const calcPole = t => {
-    t.lonely = false; t.near = null;
-    if (!t.pole) return;
-    let any = false, best = null, bd = 99;
-    for (const [dx, dz] of POLE_OFF) {
-      const n = tiles[t.x + dx]?.[t.z + dz]; if (!n || !n.pole) continue;
-      if (orthLinked(t, n)) { any = true; break; }
-      const d = dx * dx + dz * dz;
-      if (d < bd || (d === bd && key(n) < key(best))) { bd = d; best = n; }
-    }
-    if (!any) { t.lonely = true; t.near = best; }
-  };
-  const linked = (a, b) => orthLinked(a, b) || (a.lonely && a.near === b) || (b.lonely && b.near === a);
-  const poleNeighbors = t => {
-    const out = [];
-    for (const [dx, dz] of POLE_OFF) { const n = tiles[t.x + dx]?.[t.z + dz]; if (n && n.pole && linked(t, n)) out.push(n); }
-    return out;
-  };
   const rebuildWires = t => {
-    const mine = t.pole ? poleNeighbors(t).filter(n => key(n) > key(t)) : [], sig = mine.map(key).join(',');
-    if (sig === (t.wsig || '') && (t.wires.length === mine.length)) return;      // nada mudou: não refaz os fios
-    t.wsig = sig; t.wires.forEach(w => w.dispose()); t.wires.length = 0;
+    t.wires.forEach(w => w.dispose()); t.wires.length = 0;
     if (!t.pole) return;
-    for (const n of mine) {
+    for (const [dx, dz] of POLE_OFF) {
+      const n = tiles[t.x + dx]?.[t.z + dz];
+      if (!n || !n.pole || key(n) <= key(t)) continue;
+      // não desenha o fio se houver um poste "no meio do caminho" (evita teia de aranha)
+      const dAB = Math.hypot(dx, dz);
+      let skip = false;
+      for (const [ex, ez] of POLE_OFF) {
+        const c = tiles[t.x + ex]?.[t.z + ez];
+        if (!c || !c.pole || (ex === dx && ez === dz)) continue;
+        if (Math.abs(t.x + ex - n.x) > 2 || Math.abs(t.z + ez - n.z) > 2) continue;
+        if (Math.hypot(ex, ez) + Math.hypot(dx - ex, dz - ez) <= dAB * 1.15) { skip = true; break; }
+      }
+      if (skip) continue;
       const a = top(t), b = top(n), L = Math.hypot(b[0] - a[0], b[2] - a[2]);
       const m = box(null, '#202020', 0.016, 0.016, L, (a[0] + b[0]) / 2, 0.61, (a[2] + b[2]) / 2);
       m.lookAt(new B.Vector3(b[0], b[1] - 0.01, b[2]));
@@ -228,8 +211,8 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
         box(null, '#3b3d46', 0.14, 0.03, 0.05, px, 0.5, pz - 0.06), box(null, '#fff3c0', 0.07, 0.03, 0.05, px, 0.47, pz - 0.1, { emi: 0.25 }));
       t.poleMesh.push(...lampPool(px, pz - 0.1, 1.5, t, 0.5));
     }
-    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const n = tiles[x + dx]?.[z + dz]; if (n) calcPole(n); }
-    for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) { const n = tiles[x + dx]?.[z + dz]; if (n) rebuildWires(n); }
+    rebuildWires(t);
+    for (const [dx, dz] of POLE_OFF) { const n = tiles[x + dx]?.[z + dz]; if (n) rebuildWires(n); }
   };
 
   // ----- encanamento (subterrâneo: só aparece quando relevante) -----
@@ -297,5 +280,5 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     for (const f of foam) { const k = (Math.sin(tt * 1.1 + f.ph) + 1) / 2; f.m.position.x = f.x0 - 0.35 + k * 0.3; f.m.scaling.x = 0.12 + k * 0.1; }
   };
 
-  return { tiles, inB, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible };
+  return { tiles, inB, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, setPipe, setSewer, setPipesVisible };
 }
