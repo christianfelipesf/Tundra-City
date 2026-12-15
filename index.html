@@ -27,13 +27,13 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #side{position:fixed;top:64px;right:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 #side .grp{display:flex;gap:4px}
 #info{min-width:170px;font-size:13px;line-height:1.45;display:none}
-#bar{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:10px;padding:6px 8px;max-width:calc(100vw - 16px);overflow-x:auto}
-.grp2{display:flex;gap:4px;padding-right:10px;border-right:1px solid var(--line)}
+#bar{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;padding:6px 8px;max-width:calc(100vw - 16px)}
+.grp2{display:flex;gap:3px;padding-right:8px;border-right:1px solid var(--line)}
 .grp2:last-child{border:0;padding:0}
-.tool{position:relative;width:64px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:11px;line-height:1.1;text-align:center}
+.tool{position:relative;width:57px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:10px;line-height:1.05;text-align:center}
 .tool .ic{font-size:22px}.tool .ct{color:var(--acc);font-weight:700}.tool .k{position:absolute;top:2px;left:4px;font-size:9px;opacity:.55}
 .tool.lock{opacity:.4}.tool.poor .ct{color:#ff8a7a}
-#toasts{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(640px,94vw)}
+#toasts{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(640px,94vw)}
 .toast{background:#1d1812ee;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:6px 12px;font-size:14px;animation:in .25s;max-width:100%}
 .toast.bad{border-left-color:#ff6a55}.toast.good{border-left-color:#6ccf7a}.toast.warn{border-left-color:#ffc14d}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
@@ -62,6 +62,9 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <div class="row">🏠 <span class="bar"><i id="dres"></i></span></div>
     <div class="row">🏪 <span class="bar"><i id="dcom"></i></span></div>
     <div class="row">🏗️ <span class="bar"><i id="dind"></i></span></div></div>
+  <div class="panel"><h4>Satisfação da cidade</h4>
+    <div style="display:flex;align-items:center;gap:8px"><span id="satface" style="font-size:28px">😐</span><b id="satpct" style="font-size:22px">75%</b><small id="sattrend"></small></div>
+    <div id="satwhy" style="font-size:12px;opacity:.85;margin-top:3px"></div></div>
   <div class="panel" id="req"><h4>Pedidos dos moradores</h4><div id="reqlist"></div></div>
 </div>
 <div id="side">
@@ -69,8 +72,11 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="rl" title="Girar câmera (Q)">⟲</button><button id="rr" title="Girar câmera (E)">⟳</button>
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
-    <button id="pipes" title="Mostrar encanamento">🚰</button><button id="help" title="Ajuda">?</button></div>
+    <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
+  <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
+    <div style="display:flex;justify-content:space-between;color:var(--acc);font-size:11px;text-transform:uppercase;letter-spacing:.06em"><span>📌 Inspecionando</span><span id="pinx" style="cursor:pointer">✕</span></div>
+    <div id="pinbody"></div></div>
 </div>
 <div id="toasts"></div>
 <div id="bar" class="panel"></div>

@@ -2,7 +2,16 @@ import { TOOLS, NEEDS, RANKS } from './config.js';
 
 const $ = s => document.querySelector(s);
 export const sel = { tool: null };
-export const opts = { pipes: false };
+export const opts = { overlay: null };
+export const pin = { tile: null };
+// camada mostrada no mapa: botão manual ou, automaticamente, conforme a ferramenta
+export function currentOverlay() {
+  if (opts.overlay) return opts.overlay;
+  const t = sel.tool;
+  if (['pole', 'coal', 'wind', 'solar', 'erase_pole'].includes(t)) return 'pole';
+  if (['pipe', 'well', 'erase_pipe'].includes(t)) return 'pipe';
+  return null;
+}
 const cache = new Map();
 const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
 const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
@@ -25,7 +34,7 @@ export function setTool(id) {
 export function initUI(city, cam) {
   const bar = $('#bar');
   const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
-  const layout = [['dirt', 'paved'], ['pole', 'pipe'], ['res', 'com', 'ind'], ['coal', 'wind', 'solar', 'well'], ['park', 'clinic', 'school', 'police'], ['erase']];
+  const layout = [['dirt', 'paved'], ['pole', 'pipe'], ['res', 'com', 'ind'], ['coal', 'wind', 'solar', 'well'], ['park', 'clinic', 'school', 'police'], ['erase', 'erase_pole', 'erase_pipe']];
   layout.forEach(g => {
     const wrap = document.createElement('div'); wrap.className = 'grp2'; bar.appendChild(wrap);
     g.forEach(id => {
@@ -45,7 +54,10 @@ export function initUI(city, cam) {
   $('#rl').onclick = () => cam.rotate(-Math.PI / 4); $('#rr').onclick = () => cam.rotate(Math.PI / 4);
   $('#tu').onclick = () => cam.tilt(0.15); $('#td').onclick = () => cam.tilt(-0.15);
   $('#zi').onclick = () => cam.zoom(0.8); $('#zo').onclick = () => cam.zoom(1.25);
-  $('#pipes').onclick = e => { opts.pipes = !opts.pipes; e.currentTarget.classList.toggle('on', opts.pipes); };
+  const ov = (id, layer) => { $(id).onclick = () => { opts.overlay = opts.overlay === layer ? null : layer;
+    $('#ovp').classList.toggle('on', opts.overlay === 'pole'); $('#ovw').classList.toggle('on', opts.overlay === 'pipe'); }; };
+  ov('#ovp', 'pole'); ov('#ovw', 'pipe');
+  $('#pinx').onclick = () => { pin.tile = null; };
   $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
   $('#go').onclick = () => { $('#intro').style.display = 'none'; };
 
@@ -55,9 +67,17 @@ export function initUI(city, cam) {
     const i = KEYS.indexOf(k);
     if (i >= 0 && TOOLS[i] && city.pop >= TOOLS[i].unlock) setTool(TOOLS[i].id);
     else if (k === 'x' || k === 'delete') setTool('erase');
-    else if (k === 'escape') { sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
+    else if (k === 'g') $('#ovp').click();
+    else if (k === 'h') $('#ovw').click();
+    else if (k === 'escape') { pin.tile = null; sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
     else if (k === ' ') { e.preventDefault(); const sp = city.speed ? 0 : 1; document.querySelector(`[data-sp="${sp}"]`).click(); }
   });
+}
+
+export function showPin(html) {
+  const el = $('#pin');
+  el.style.display = html ? 'block' : 'none';
+  if (html) setHTML($('#pinbody'), html);
 }
 
 export function showInfo(html) {
@@ -67,8 +87,8 @@ export function showInfo(html) {
 }
 
 export function updateUI(city) {
-  const top = ($('#top').offsetHeight + 16) + 'px';
-  if ($('#left').style.top !== top) { $('#left').style.top = top; $('#side').style.top = top; }
+  const topPx = ($('#top').offsetHeight + 16) + 'px';
+  if ($('#left').style.top !== topPx) { $('#left').style.top = topPx; $('#side').style.top = topPx; }
   setText($('#money'), '$' + Math.floor(city.money).toLocaleString('pt-BR'));
   const net = Math.round(city.income - city.expense);
   const n = $('#net'); setText(n, `(${net >= 0 ? '+' : ''}${net}/mês)`); n.style.color = net >= 0 ? '#8fdc8f' : '#ff8a7a';
@@ -84,6 +104,13 @@ export function updateUI(city) {
   setText($('#clock'), city.clock()); setText($('#sky'), city.night ? '🌙' : '☀️');
   setText($('#month'), city.month); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
+  const hp = city.happy, tr = city.trend();
+  setText($('#satface'), hp > 80 ? '😄' : hp > 65 ? '🙂' : hp > 50 ? '😐' : hp > 35 ? '😠' : '😡');
+  setText($('#satpct'), Math.round(hp) + '%');
+  const te = $('#sattrend'); setText(te, tr > 1.5 ? '▲ subindo' : tr < -1.5 ? '▼ caindo' : '■ estável');
+  te.style.color = tr > 1.5 ? '#8fdc8f' : tr < -1.5 ? '#ff8a7a' : '#ccc';
+  const worst = city.requests[0];
+  setText($('#satwhy'), !city.pop ? 'Sem moradores ainda.' : worst ? `Maior queixa: ${NEEDS[worst.key].icon} ${NEEDS[worst.key].text} (${worst.n} casas)` : 'Nenhuma queixa no momento.');
 
   const dr = $('#dres'), dc = $('#dcom'), di = $('#dind');
   di.style.width = Math.max(4, (city.indDemand + 1) * 50) + '%'; di.style.background = city.indDemand > 0.05 ? '#d9a35c' : '#e55';

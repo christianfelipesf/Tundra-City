@@ -18,7 +18,8 @@ export class City {
     this.speed = 1; this.tax = 9;
     this.buildings = []; this.nextId = 1;
     this.ec = new Int16Array(SIZE * SIZE); this.wc = new Int16Array(SIZE * SIZE); this.ne = 0; this.nw = 0;
-    this.remE = new Float32Array(1); this.remW = new Float32Array(1);
+    this.remE = new Float32Array(1); this.remW = new Float32Array(1); this.prodE = new Float32Array(1); this.prodW = new Float32Array(1);
+    this.satHist = []; this.voiceIdx = 0;
     this.cover = Object.fromEntries(COVER.map(k => [k, new Uint8Array(SIZE * SIZE)]));
     this.pop = 0; this.happy = 75; this.jobs = 0; this.shopCap = 0;
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
@@ -44,7 +45,7 @@ export class City {
   canPlace(id, x, z) {
     const t = this.w.tiles[x]?.[z], d = TOOL[id];
     if (!t || !d) return { ok: false, reason: '' };
-    if (d.type === 'erase') { const any = t.b || t.pole || t.pipe || t.zone || t.road; return { ok: !!any, silent: !any, reason: '' }; }
+    if (d.type === 'erase') { const any = d.only ? t[d.only] : (t.b || t.pole || t.pipe || t.zone || t.road); return { ok: !!any, silent: !any, reason: '' }; }
     if (this.pop < d.unlock) return { ok: false, reason: `Bloqueado: precisa de ${d.unlock} habitantes.` };
     const cost = this.cost(id, t);
     if (d.type === 'road') {
@@ -69,7 +70,7 @@ export class City {
     const r = this.canPlace(id, x, z);
     if (!r.ok) return r;
     const d = TOOL[id];
-    if (d.type === 'erase') return this.erase(x, z);
+    if (d.type === 'erase') return this.erase(x, z, d.only);
     this.money -= r.cost;
     if (d.type === 'road') this.w.setRoad(x, z, d.road);
     else if (d.type === 'line') (d.layer === 'pole' ? this.w.setPole : this.w.setPipe)(x, z, true);
@@ -82,8 +83,13 @@ export class City {
   }
 
   // Remove uma "camada" por clique: prédio → poste → cano → zona → estrada
-  erase(x, z) {
+  erase(x, z, only) {
     const t = this.w.tiles[x][z];
+    if (only) {            // demolir só uma camada (fiação ou canos)
+      if (!t[only]) return { ok: false, silent: true };
+      (only === 'pole' ? this.w.setPole : this.w.setPipe)(x, z, false);
+      return { ok: true };
+    }
     if (t.b) {
       const d = TOOLS.find(q => q.kind === t.b.kind);
       if (d) this.money += Math.round(d.cost * 0.3);
@@ -169,7 +175,8 @@ export class City {
     this.grow();
     this.computeFinance();
     this.refreshLights();
-    if (this.stepN % 36 === 0) this.voice();
+    if (this.stepN % 10 === 0) this.satHist.push(this.happy);
+    if (this.stepN % 16 === 0) this.voice();
     if (this.stepN % MONTH_STEPS === 0) this.endMonth();
     this.checkUnlocks();
   }
@@ -215,6 +222,7 @@ export class City {
       else if (u > 0) { cons.push(b); used += u; }
       else b.powered = true;
     }
+    this.prodE = sup.slice();
     cons.sort((a, b) => this.prio(a) - this.prio(b) || a.id - b.id);
     for (const b of cons) {
       const u = this.useOf(b); let best = -1;
@@ -236,6 +244,7 @@ export class City {
       else if (u > 0) { cons.push(b); used += u; }
       else b.watered = true;
     }
+    this.prodW = sup.slice();
     cons.sort((a, b) => this.prio(a) - this.prio(b) || a.id - b.id);
     for (const b of cons) {
       const u = this.waterOf(b); let best = -1;
@@ -428,13 +437,23 @@ export class City {
 
   voice() {
     if (this.pop < 8) return;
-    const top = this.requests[0];
-    if (top) {
+    // alertas de rede: nada novo nasce sem energia/água sobrando
+    if (this.powerMade && this.powerUsed >= this.powerMade) this.say(`⚡ Rede elétrica no limite (${this.powerUsed}/${this.powerMade} MW): nada novo nasce. Construa outra usina!`, 'bad');
+    else if (this.waterMade && this.waterUsed >= this.waterMade) this.say(`💧 Água no limite (${this.waterUsed}/${this.waterMade}): nada novo nasce. Construa outro poço!`, 'bad');
+    const n = Math.min(3, this.requests.length);
+    if (n) {
+      const top = this.requests[this.voiceIdx++ % n];
       const q = NEEDS[top.key].quotes, line = q[Math.floor(Math.random() * q.length)];
       this.say(`${NEEDS[top.key].icon} “${line}” — ${top.n} ${top.n > 1 ? 'casas reclamam' : 'casa reclama'}.`, 'warn');
-    } else if (this.pop >= 20) {
+    } else if (this.pop >= 20 && this.stepN % 64 === 0) {
       this.say('😊 Os moradores estão satisfeitos... por enquanto. Eles sempre querem mais!', 'good');
     }
+  }
+
+  // variação da satisfação nos últimos ~30 s
+  trend() {
+    const h = this.satHist; if (h.length < 3) return 0;
+    return this.happy - h[Math.max(0, h.length - 7)];
   }
 
   checkUnlocks() {
@@ -444,6 +463,55 @@ export class City {
         this.say(`🔓 Desbloqueado: ${t.icon} ${t.name} (${t.unlock} habitantes).`, 'good');
       }
     }
+  }
+
+
+  // ---------- mapa de cobertura (onde a fiação/água chega) ----------
+  // 0 = nada · 1 = chega e há produção · 2 = rede sem fonte · 3 = prédio sem serviço
+  coverage(layer) {
+    const out = new Uint8Array(SIZE * SIZE), c = layer === 'pole' ? this.ec : this.wc, prod = layer === 'pole' ? this.prodE : this.prodW;
+    const mark = (x, z, s) => {
+      if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) return;
+      const i = x * SIZE + z; if (out[i] === 0 || s === 1) out[i] = s;
+    };
+    for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) {
+      if (!this.w.tiles[x][z][layer]) continue;
+      const s = prod[c[x * SIZE + z]] > 0 ? 1 : 2;
+      mark(x, z, s); for (const [dx, dz] of NB8) mark(x + dx, z + dz, s);
+    }
+    for (const b of this.buildings) {
+      const d = this.def(b);
+      const needs = layer === 'pole' ? (this.useOf(b) > 0 || d?.power) : (this.waterOf(b) > 0 || d?.wsupply);
+      if (!needs) continue;
+      const ok = layer === 'pole' ? b.powered : (d?.wsupply ? b.powered : b.watered);
+      out[b.x * SIZE + b.z] = ok ? 1 : 3;
+    }
+    return out;
+  }
+
+  // ---------- por que a zona não cresce? ----------
+  diagnose(t) {
+    const L = [], ok = (v, y, n) => L.push(v ? '✅ ' + y : '❌ ' + n);
+    const z = t.zone, tbl = { res: [HOUSE.use, HOUSE.water], com: [SHOP.use, SHOP.water], ind: [FACTORY.use, FACTORY.water] }[z];
+    const needE = tbl[0][1], needW = tbl[1][1];
+    ok(!t.pole, 'Terreno livre', 'Há um poste neste tile e ele bloqueia a construção. Remova o poste.');
+    ok(this.adjRoad(t.x, t.z), 'Estrada ao lado', 'Sem estrada ao lado. A zona precisa encostar numa estrada.');
+    const ea = this.attach(t.x, t.z, 'pole');
+    if (!ea.length) ok(false, '', 'Sem fiação: precisa de um poste colado (nos 8 tiles em volta).');
+    else if (!ea.some(k => this.prodE[k] > 0)) ok(false, '', 'A fiação daqui não está ligada a nenhuma usina. Veja onde ela se perde (botão ⚡).');
+    else if (!ea.some(k => this.remE[k] >= needE)) ok(false, '', `Rede elétrica sem sobra: precisa de ${needE} MW livres. Construa outra usina.`);
+    else ok(true, 'Energia disponível', '');
+    const wa = this.attach(t.x, t.z, 'pipe');
+    if (!wa.length) ok(false, '', 'Sem água: precisa de um cano colado (nos 8 tiles em volta). Canos só conectam em linha reta, não na diagonal.');
+    else if (!wa.some(k => this.prodW[k] > 0)) ok(false, '', 'O cano daqui não está ligado a nenhum poço com energia. Veja onde se perde (botão 💧).');
+    else if (!wa.some(k => this.remW[k] >= needW)) ok(false, '', `Rede de água sem sobra: precisa de ${needW} de água livre. Construa outro poço.`);
+    else ok(true, 'Água disponível', '');
+    const dem = { res: this.resDemand, com: this.comDemand, ind: this.indDemand }[z];
+    const why = { res: this.happy < 45 ? 'os moradores estão muito infelizes' : 'faltam empregos (construa lojas e fábricas)',
+      com: 'as lojas atuais já atendem os moradores (a população precisa crescer)', ind: 'já há empregos suficientes para a população' }[z];
+    ok(dem >= 0.05, 'Há demanda', `Sem demanda agora: ${why}.`);
+    if (!L.some(l => l.startsWith('❌'))) L.push('⏳ Tudo certo: deve crescer em instantes.');
+    return L;
   }
 
   // ---------- texto de ajuda / info ----------
@@ -459,6 +527,8 @@ export class City {
     if (!poles) return '4) Passe 🔌 Fiação da usina até o poço e até onde ficarão as casas.';
     if (!pipes) return '5) Passe 🚰 Canos do poço até onde ficarão as casas.';
     if (!zr) return '6) Pinte 🏠 Zona residencial ao lado da estrada, com fiação e canos colados.';
+    if (this.pop >= 10 && this.powerMade && this.powerUsed >= this.powerMade) return `⚠️ Energia no limite (${this.powerUsed}/${this.powerMade} MW): nenhuma zona nova cresce. Construa outra usina!`;
+    if (this.pop >= 10 && this.waterMade && this.waterUsed >= this.waterMade) return `⚠️ Água no limite (${this.waterUsed}/${this.waterMade}): nenhuma zona nova cresce. Construa outro poço!`;
     if (this.pop < 15) return 'Aguarde os primeiros moradores. Prédio sem fiação ou sem cano não funciona!';
     if (!zc && this.unlocked.has('com')) return '7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.';
     const next = TOOLS.filter(t => t.unlock > this.pop).sort((a, b) => a.unlock - b.unlock)[0];
@@ -486,7 +556,7 @@ export class City {
       return L.join('<br>');
     }
     if (t.road) return `<b>${t.road === 'paved' ? 'Asfalto' : 'Estrada de terra'}</b>${ps}`;
-    if (t.zone) return `<b>Zona ${{ res: 'residencial', com: 'comercial', ind: 'industrial' }[t.zone]}</b><br>${this.adjRoad(x, z) ? 'Aguardando moradores/lojas/fábricas…' : '🚧 Precisa de estrada ao lado'}${ps}`;
+    if (t.zone) return `<b>Zona ${{ res: 'residencial', com: 'comercial', ind: 'industrial' }[t.zone]}</b><br>${this.diagnose(t).join('<br>')}${ps}`;
     return ps ? ps.slice(4) : null;
   }
 }

@@ -1,5 +1,5 @@
 import { SIZE, TOOL } from './config.js';
-import { sel, say, showInfo } from './ui.js';
+import { sel, pin, say, showInfo, showPin } from './ui.js';
 
 const B = BABYLON;
 
@@ -20,6 +20,8 @@ export function setupInput(scene, canvas, city, cam) {
     const x = Math.floor(p.pickedPoint.x), z = Math.floor(p.pickedPoint.z);
     return x >= 0 && z >= 0 && x < SIZE && z < SIZE ? [x, z] : null;
   };
+  // com fiação/cano selecionados, o clique direito demole só aquela camada
+  const quickLayer = () => ({ pole: 'pole', erase_pole: 'pole', pipe: 'pipe', erase_pipe: 'pipe' })[sel.tool];
   let lastMsg = '', lastAt = 0;
   const feedback = r => {
     if (r.ok || r.silent || !r.reason) return;
@@ -35,14 +37,17 @@ export function setupInput(scene, canvas, city, cam) {
 
   canvas.addEventListener('pointerdown', e => {
     canvas.focus();
-    if (e.button === 0) { down = true; last = null; act(tileAt(e.offsetX, e.offsetY)); }
+    if (e.button === 0) {
+      if (!sel.tool) { const t = tileAt(e.offsetX, e.offsetY); pin.tile = t && pin.tile && pin.tile[0] === t[0] && pin.tile[1] === t[1] ? null : t; return; }
+      down = true; last = null; act(tileAt(e.offsetX, e.offsetY));
+    }
     else if (e.button === 2) rdown = { x: e.clientX, y: e.clientY, moved: 0, ox: e.offsetX, oy: e.offsetY };
     else if (e.button === 1) { mdown = true; e.preventDefault(); }
   });
   window.addEventListener('pointerup', e => {
     if (e.button === 0) { down = false; last = null; }
     else if (e.button === 2 && rdown) {
-      if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) feedback(city.erase(t[0], t[1])); }
+      if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) feedback(city.erase(t[0], t[1], quickLayer())); }
       rdown = null;
     } else if (e.button === 1) mdown = false;
   });
@@ -58,10 +63,14 @@ export function setupInput(scene, canvas, city, cam) {
   // pré-visualização atualizada todo quadro
   scene.onBeforeRenderObservable.add(() => {
     const d = sel.tool && TOOL[sel.tool];
-    if (!hover) { ghost.isVisible = false; ring.isVisible = false; showInfo(null); return; }
+    if (pin.tile && !sel.tool) {
+      showPin(city.describe(pin.tile[0], pin.tile[1]) || '<i>Terreno vazio</i>');
+      ghost.isVisible = true; ghost.position.set(pin.tile[0] + 0.5, 0.06, pin.tile[1] + 0.5); ghostMat.diffuseColor = new B.Color3(0.3, 0.6, 1);
+    } else { showPin(null); if (!sel.tool) ghost.isVisible = false; }
+    if (!hover) { if (!(pin.tile && !sel.tool)) ghost.isVisible = false; ring.isVisible = false; showInfo(null); return; }
     const [x, z] = hover;
     showInfo(city.describe(x, z));
-    if (!d) { ghost.isVisible = false; ring.isVisible = false; return; }
+    if (!d) { ring.isVisible = false; return; }
     const r = city.canPlace(sel.tool, x, z);
     ghost.isVisible = true; ghost.position.set(x + 0.5, 0.06, z + 0.5);
     ghostMat.diffuseColor = r.ok || r.silent ? new B.Color3(0.3, 0.9, 0.3) : new B.Color3(0.95, 0.25, 0.2);

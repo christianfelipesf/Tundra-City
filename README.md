@@ -31,7 +31,9 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 | Ação | Controle |
 |---|---|
 | Construir / pintar | clique ou arraste esquerdo |
-| Demolir | ferramenta 🧨 ou clique direito rápido (uma camada por clique: prédio → poste → cano → zona → estrada) |
+| Demolir | 🧨 tudo (uma camada por clique: prédio → poste → cano → zona → estrada), ✂️ só fiação, 🪠 só canos. Clique direito rápido demole; com 🔌/🚰 selecionado demole só essa camada |
+| Inspecionar | sem ferramenta, clique num prédio ou zona: mostra por que ela não cresce (✅/❌) |
+| Mapas de cobertura | `G` energia ⚡ · `H` água 💧 (amarelo/azul = chega, cinza = rede sem fonte, vermelho = prédio sem serviço). Abrem sozinhos ao escolher fiação/canos/usinas/poço |
 | Girar câmera | `Q` / `E`, arrastar com botão direito, ou botões ⟲ ⟳ |
 | Inclinar / zoom | `R` / `F` · roda do mouse |
 | Mover câmera | `W A S D` / setas (`Shift` acelera) · arrastar botão do meio |
