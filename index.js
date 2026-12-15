@@ -8,7 +8,7 @@ import { City } from './city.js';
 import { setupCamera } from './camera.js';
 import { setupInput } from './input.js';
 import { createOverlay } from './overlay.js';
-import { BIOMES } from './config.js';
+import { BIOMES, AREA, NCH } from './config.js';
 import { createPlots } from './plots.js';
 import { serialize, migrate, apply, AUTO_KEY } from './save.js';
 import { initUI, updateUI, say, currentOverlay, sel } from './ui.js';
@@ -112,8 +112,10 @@ function start(biomeId, save) {
   initShapes(scene);
 
   const scenery = createScenery(scene, biome);
-  const cam = setupCamera(scene, canvas);
-  const world = createWorld(scene, biome);
+  const revealed = [biome.start];
+  if (save) save.owned.forEach((v, i) => { if (v && !(Math.floor(i / NCH) === biome.start[0] && i % NCH === biome.start[1])) revealed.push([Math.floor(i / NCH), i % NCH]); });
+  const cam = setupCamera(scene, canvas, [(biome.start[0] + 0.5) * AREA, (biome.start[1] + 0.5) * AREA]);
+  const world = createWorld(scene, biome, revealed);
   const icons = createIcons(scene);
   const vehicles = createVehicles(world);
   const city = new City(world, icons, say, vehicles, biomeId);

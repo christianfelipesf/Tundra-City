@@ -1,6 +1,6 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES,
-  INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, START_CHUNKS, MAX_PLOTS,
+  INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, MAX_PLOTS,
   plotPrice, MAX_LEVEL, levelNeeded } from './config.js';
 import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
 import { createView } from './buildings.js';
@@ -32,7 +32,7 @@ export class City {
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
     this.left = 0; this.lvl = 1; this.rank = MILESTONES[0].name; this.lastGrant = -99;
-    this.owned = new Uint8Array(NCH * NCH); for (const [a, b] of START_CHUNKS) this.owned[a * NCH + b] = 1;
+    this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
   }
@@ -82,7 +82,7 @@ export class City {
       if (st === 'own') return { ok: false, silent: true, reason: '' };
       if (st === 'far') return { ok: false, reason: 'Só dá para comprar áreas coladas na sua região.' };
       if (st === 'empty') return { ok: false, reason: 'Essa área é só água/pedra: não dá para construir.' };
-      if (st === 'cap') return { ok: false, reason: `Limite de ${MAX_PLOTS[this.lvl - 1]} áreas neste nível. Cumpra as metas para subir de nível.` };
+      if (st === 'cap') return { ok: false, reason: `Limite de ${MAX_PLOTS[this.lvl - 1]} ${MAX_PLOTS[this.lvl - 1] > 1 ? 'áreas' : 'área'} neste nível. Cumpra as metas para subir de nível.` };
       const cost = this.plotCost(ci);
       return this.money < cost ? { ok: false, reason: `Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
     }
@@ -116,7 +116,7 @@ export class City {
     if (d.type === 'erase') return this.erase(x, z, d.only);
     this.money -= r.cost;
     if (d.type === 'buy') {
-      this.owned[chunkOf(x, z)] = 1; this.plotsVer++;
+      const ci = chunkOf(x, z); this.owned[ci] = 1; this.plotsVer++; this.w.reveal(Math.floor(ci / NCH), ci % NCH);
       this.say(`🗺️ Área comprada por $${r.cost}. A cidade agora tem ${this.ownedCount()} áreas.`, 'good');
       return r;
     }

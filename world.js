@@ -1,5 +1,5 @@
 // Grade do mapa: terreno, estradas (com faixas), zonas e lotes.
-import { SIZE, DIRS } from './config.js';
+import { SIZE, AREA, DIRS } from './config.js';
 import { box, cyl, cone, sph } from './shapes.js';
 
 const B = BABYLON;
@@ -17,27 +17,34 @@ const hash = (x, z, s = 0) => { const h = Math.sin(x * 127.1 + z * 311.7 + s * 7
 const shoreAt = z => 5 + 2.2 * Math.sin(z * 0.28 + 1) + 1.4 * Math.sin(z * 0.67 + 2);   // costa a oeste
 
 // Terreno bloqueado de cada bioma: 'water' | 'ice' | 'rock' | 'tree' | null
+// O mundo tem 3x3 áreas; cada área repete o desenho do mapa inicial, espelhado para variar.
 function blockOf(id, x, z) {
-  const near = Math.abs(x - 18) < 5 && Math.abs(z - 18) < 5;   // centro do mapa sempre livre
+  const ax = Math.floor(x / AREA), az = Math.floor(z / AREA);
+  let lx = x - ax * AREA, lz = z - az * AREA;
+  if ((ax + az) % 2 === 1) lx = AREA - 1 - lx;
+  if (ax === 2) lz = AREA - 1 - lz;
+  const near = Math.abs(lx - 18) < 5 && Math.abs(lz - 18) < 5;   // centro de cada área sempre livre
   if (id === 'coast') return x < shoreAt(z) ? 'water' : null;
   if (id === 'tundra') {
-    if (Math.hypot(x - 25, z - 9) < 3.3 || Math.hypot(x - 9, z - 26) < 2.8) return 'ice';
+    if (Math.hypot(lx - 25, lz - 9) < 3.3 || Math.hypot(lx - 9, lz - 26) < 2.8) return 'ice';
     return !near && hash(x, z, 3) > 0.975 ? 'rock' : null;
   }
   if (id === 'mountain') {
-    if (z > 29 + 2.5 * Math.sin(x * 0.4) || x > 31 + 2 * Math.sin(z * 0.5 + 1)) return 'rock';
-    if (Math.hypot(x - 9, z - 10) < 2.6) return 'water';
+    if (z > SIZE - 7 + 2.5 * Math.sin(x * 0.4) || x > SIZE - 5 + 2 * Math.sin(z * 0.5 + 1) || z < 2 + 1.5 * Math.sin(x * 0.5) || x < 1.5 + 1.5 * Math.sin(z * 0.45)) return 'rock';
+    if (Math.hypot(lx - 9, lz - 10) < 2.6) return 'water';
+    const ridge = Math.sin(x * 0.31) + Math.sin(z * 0.27 + 2) + Math.sin((x + z) * 0.17);
+    if (!near && (ax !== 1 || az !== 1) && ridge > 2.05) return 'rock';
     return !near && hash(x, z, 5) > 0.985 ? 'rock' : null;
   }
   if (id === 'snow') {
-    if (Math.hypot(x - 27, z - 25) < 3 || Math.hypot(x - 8, z - 8) < 2.4) return 'ice';
+    if (Math.hypot(lx - 27, lz - 25) < 3 || Math.hypot(lx - 8, lz - 8) < 2.4) return 'ice';
     const v = Math.sin(x * 0.5) + Math.sin(z * 0.45 + 1) + Math.sin((x + z) * 0.3);
     return !near && v > 1.55 ? 'tree' : null;
   }
   return null;
 }
 
-export function createWorld(scene, biome) {
+export function createWorld(scene, biome, revealed = [biome.start]) {
   const tiles = [];
   const KINDS = kindsFor(biome.c);
   const inB = (x, z) => x >= 0 && z >= 0 && x < SIZE && z < SIZE;
@@ -69,13 +76,18 @@ export function createWorld(scene, biome) {
     }
   }
 
+  const shown = new Set(revealed.map(([a, b]) => a * 10 + b));
   for (let x = 0; x < SIZE; x++) {
     tiles[x] = [];
     for (let z = 0; z < SIZE; z++) {
       const t = { x, z, block: blockOf(biome.id, x, z), beach: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], pole: false, pipe: false, poleMesh: [], wires: [], pdeco: [] };
       t.beach = biome.id === 'coast' && !t.block && x < shoreAt(z) + 1.6;
-      tiles[x][z] = t; setKind(t, baseKind(t));
-      decorateBlock(t);
+      tiles[x][z] = t;
+      // só as áreas compradas têm o chão completo; o resto é o terreno de fora, mais leve (água, pedras e árvores aparecem)
+      const open = shown.has(Math.floor(x / AREA) * 10 + Math.floor(z / AREA));
+      const farDeco = !open && (t.block === 'rock' || t.block === 'tree');   // pedras e árvores de áreas ainda não compradas: sem chão e mais esparsas
+      if ((t.block && !farDeco) || t.beach || open) setKind(t, baseKind(t));
+      if (!farDeco || hash(x, z, 9) < 0.5) decorateBlock(t);
     }
   }
 
@@ -187,5 +199,11 @@ export function createWorld(scene, biome) {
   const pick = BABYLON.MeshBuilder.CreateGround('pick', { width: SIZE + 40, height: SIZE + 40 }, scene);
   pick.position.set(SIZE / 2, 0, SIZE / 2); pick.visibility = 0;
 
-  return { tiles, inB, setRoad, setZone, setLot, setPole, setPipe, setPipesVisible };
+  // mostra o chão de uma área recém-comprada
+  const reveal = (ax, az) => {
+    shown.add(ax * 10 + az);
+    for (let x = ax * AREA; x < (ax + 1) * AREA; x++) for (let z = az * AREA; z < (az + 1) * AREA; z++) if (!tiles[x][z].g) setKind(tiles[x][z], baseKind(tiles[x][z]));   // (as pedras/árvores já desenhadas continuam)
+  };
+
+  return { tiles, inB, reveal, setRoad, setZone, setLot, setPole, setPipe, setPipesVisible };
 }
