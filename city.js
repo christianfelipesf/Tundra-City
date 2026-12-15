@@ -33,7 +33,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.rank = rankOf(0); this.lastGrant = -99;
+    this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -129,7 +129,7 @@ export class City {
     if (!r.ok) return r;
     const d = TOOL[id];
     if (d.type === 'erase') return this.erase(x, z, d.only);
-    this.money -= r.cost;
+    this.money -= r.cost; if (r.cost >= 1000) this.log(`Obra: ${d.name}`, -r.cost);
     if (d.type === 'buy') {
       const ci = chunkOf(x, z); this.owned[ci] = 1; this.plotsVer++; this.w.reveal(Math.floor(ci / NCH), ci % NCH);
       this.say(`🗺️ Área comprada por $${r.cost}. A cidade agora tem ${this.ownedCount()} áreas.`, 'good');
@@ -155,7 +155,7 @@ export class City {
     }
     if (t.b) {
       const d = TOOLS.find(q => q.kind === t.b.kind);
-      if (d) this.money += Math.round(d.cost * 0.3);
+      if (d) { const rf = Math.round(d.cost * 0.3); this.money += rf; if (rf >= 300) this.log(`Reembolso ao demolir: ${d.name} (30%)`, rf); }
       this.removeBuilding(t.b);
       if (t.lot) this.w.setLot(x, z, null);
     } else if (t.pole) this.w.setPole(x, z, false);
@@ -193,19 +193,22 @@ export class City {
     if (b.fire) b.view.setFire(true);
   }
   get season() { return seasonOf(this.month); }
+  // extrato: registra as movimentações grandes ou fora do comum (aparece na tela do banco)
+  log(text, amount) { this.ledger.unshift({ month: this.month, text, amount: Math.round(amount) }); if (this.ledger.length > 12) this.ledger.pop(); }
+
   // ---------- banco: empréstimos ----------
   creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((3000 + this.pop * 20 + (gov ? gov.level * 3000 : 0)) / 500) * 500; }
   interestRate() { return 0.01 + 0.015 * Math.min(1, this.debt / Math.max(1, this.creditLimit())); }   // juros por mês: 1% a 2,5%, sobem com o endividamento
   borrow(n) {
     const room = this.creditLimit() - this.debt;
     if (n > room) return { ok: false, reason: room > 0 ? `O banco só libera mais $${room.toLocaleString('pt-BR')} (limite de crédito $${this.creditLimit().toLocaleString('pt-BR')}).` : 'Limite de crédito esgotado: pague parte da dívida ou cresça a cidade.' };
-    this.money += n; this.debt += n; this.say(`🏦 Empréstimo de $${n.toLocaleString('pt-BR')} liberado. Juros de ${(this.interestRate() * 100).toFixed(1)}% ao mês sobre a dívida.`, ''); sfx('coin'); return { ok: true };
+    this.money += n; this.debt += n; this.log('Empréstimo do banco', n); this.say(`🏦 Empréstimo de $${n.toLocaleString('pt-BR')} liberado. Juros de ${(this.interestRate() * 100).toFixed(1)}% ao mês sobre a dívida.`, ''); sfx('coin'); return { ok: true };
   }
   repay(n) {
     n = Math.min(n, this.debt);
     if (n <= 0) return { ok: false, reason: 'Você não tem dívida.' };
     if (this.money < n) return { ok: false, reason: `Falta dinheiro em caixa ($${Math.floor(this.money).toLocaleString('pt-BR')}).` };
-    this.money -= n; this.debt -= n; this.say(`🏦 Você pagou $${n.toLocaleString('pt-BR')} da dívida.${this.debt ? '' : ' Dívida quitada! 🎉'}`, 'good'); sfx('coin'); return { ok: true };
+    this.money -= n; this.debt -= n; this.log('Pagamento de dívida', -n); this.say(`🏦 Você pagou $${n.toLocaleString('pt-BR')} da dívida.${this.debt ? '' : ' Dívida quitada! 🎉'}`, 'good'); sfx('coin'); return { ok: true };
   }
   tierOf() { let t = 0; TIER_POP.forEach((p, i) => { if (this.pop >= p) t = i; }); return t; }
   tm(b, key) { return TIER_MULT[key]?.[(b.level || 1) - 1] ?? 1; }
@@ -288,7 +291,7 @@ export class City {
     if (this.stepN % 20 === 0) this.upgradeServices();
     this.grow();
     this.computeFinance();
-    this.money -= this.expense / MONTH_STEPS;   // gastos e impostos descontados continuamente
+    this.money += (this.income - this.expense) / MONTH_STEPS;   // receita e gastos entram/saem continuamente (sem saltos no fim do mês)
     this.refreshLights();
     if (this.stepN % 10 === 0) this.satHist.push(this.happy);
     if (this.stepN % 16 === 0) this.voice();
@@ -817,13 +820,12 @@ export class City {
   }
 
   endMonth() {
-    this.money += Math.round(this.income);   // as despesas já foram descontadas passo a passo
     this.month++;
     const se = this.season; if (seasonOf(this.month - 1) !== se) { this.say(`${se.icon} Chegou ${se.id === 'winter' ? 'o' : 'a'} ${se.name}! ${({ spring: 'Os dias ficam amenos.', summer: 'Calor: as casas gastam mais água.', autumn: 'Esfria um pouco: o consumo de energia sobe.', winter: 'Frio: o aquecimento pesa na energia e a beira do mar congela.' })[se.id]}`, ''); sfx('season', 3); }
     if (this.left >= 3) this.say(`👋 ${this.left} moradores se mudaram, insatisfeitos com a cidade.`, 'bad');
     this.left = 0;
     if (this.pop < 30 && this.money < 100 && this.grants < 1) {     // uma única ajuda do governo
-      this.grants++; this.money += 600;
+      this.grants++; this.money += 600; this.log('Ajuda única do governo', 600);
       this.say('🏛️ O governo enviou uma ajuda única de $600 para a cidade nova.', 'good');
     }
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
@@ -859,7 +861,7 @@ export class City {
       if (!TIER_NAMES[b.kind] || b.level >= tier || b.level >= 3) continue;
       const cost = Math.round(this.def(b).cost * TIER_MULT.cost[b.level]);
       if (this.money < cost + 1500) continue;            // só moderniza se sobrar caixa
-      this.money -= cost; b.level++; this.setLevel(b, b.level);
+      this.money -= cost; this.log(`Modernização: ${this.nameOf(b)}`, -cost); b.level++; this.setLevel(b, b.level);
       this.say(`🏗️ ${KIND_NAME[b.kind]} modernizado(a): agora é ${this.nameOf(b)} (custou $${cost.toLocaleString('pt-BR')}; a manutenção sobe).`, 'good'); sfx('good', 0.5);
     }
   }
@@ -869,7 +871,7 @@ export class City {
     for (const q of MARCOS) {
       if (this.claimed.has(q.id) || !q.test(this)) continue;
       if (this.legacy) { this.claimed.add(q.id); continue; }   // save antigo: marcos que já valiam entram sem pagar de novo
-      this.claimed.add(q.id); this.money += q.reward;
+      this.claimed.add(q.id); this.money += q.reward; this.log(`Marco: ${q.text}`, q.reward);
       this.say(`🏁 Marco cumprido: ${q.text}! Prêmio de $${q.reward.toLocaleString('pt-BR')}.`, 'good'); sfx('levelup', 1);
     }
     this.legacy = false;
