@@ -50,8 +50,12 @@ export const TOOLS = [
     desc: 'Educação num raio de 9 casas. Precisa de estrada, energia e água.' },
   { id: 'police', type: 'bld', kind: 'police', icon: '👮', name: 'Delegacia', cost: 1000, unlock: 500, radius: 9, use: 4, wuse: 1, jobs: 5, upkeep: 40,
     desc: 'Segurança num raio de 9 casas. Precisa de estrada, energia e água.' },
-  { id: 'erase', type: 'erase', icon: '🧨', name: 'Demolir', cost: 0, unlock: 0,
+  { id: 'erase', type: 'erase', icon: '🧨', name: 'Demolir tudo', cost: 0, unlock: 0,
     desc: 'Remove, por clique: prédio → poste → cano → zona → estrada. (Clique direito rápido também demole.)' },
+  { id: 'erase_pole', type: 'erase', only: 'pole', icon: '✂️', name: 'Remover fiação', cost: 0, unlock: 0,
+    desc: 'Remove SÓ os postes/fios, sem mexer em mais nada.' },
+  { id: 'erase_pipe', type: 'erase', only: 'pipe', icon: '🪠', name: 'Remover canos', cost: 0, unlock: 0,
+    desc: 'Remove SÓ os canos, sem mexer em mais nada.' },
 ];
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const KIND_NAME = { house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
