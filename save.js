@@ -15,7 +15,7 @@ export function serialize(city, biomeId) {
   for (const col of city.w.tiles) for (const t of col) {
     if (t.road) roads.push([t.x, t.z, t.road]);
     if (t.zone) zones.push([t.x, t.z, t.zone]);
-    if (t.pole) poles.push([t.x, t.z]);
+    if (t.pole) poles.push(t.pylon ? [t.x, t.z, 1] : [t.x, t.z]);
     if (t.pipe) pipes.push([t.x, t.z]);
     if (t.sewer) sewers.push([t.x, t.z]);
   }
@@ -66,7 +66,7 @@ export function apply(city, d) {
   city.grants = d.grants; city.burned = d.burned; city.owned = Uint8Array.from(d.owned);
   for (const [x, z, r] of d.roads) if (ok(x, z) && ROAD_TIER[r]) w.setRoad(x, z, r);
   for (const [x, z, k] of d.zones) if (ok(x, z) && ['res', 'com', 'ind'].includes(k) && !T[x][z].road) w.setZone(x, z, k);
-  for (const [x, z] of d.poles) if (ok(x, z)) w.setPole(x, z, true);
+  for (const [x, z, p] of d.poles) if (ok(x, z)) w.setPole(x, z, true, p === 1);
   for (const [x, z] of d.pipes) if (ok(x, z)) w.setPipe(x, z, true);
   for (const [x, z] of d.sewers) if (ok(x, z)) w.setSewer(x, z, true);
   city.won = !!d.won; city.debt = Math.max(0, num(d.debt, 0));

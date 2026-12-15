@@ -89,7 +89,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   for (let x = 0; x < SIZE; x++) {
     tiles[x] = [];
     for (let z = 0; z < SIZE; z++) {
-      const t = { x, z, h: 0, river: false, block: blockOf(x, z), beach: false, wet: false, lake: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], sdeco: [], pole: false, pipe: false, sewer: false, poleMesh: [], wires: [], pdeco: [], qdeco: [] };
+      const t = { x, z, h: 0, river: false, pylon: false, block: blockOf(x, z), beach: false, wet: false, lake: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], sdeco: [], pole: false, pipe: false, sewer: false, poleMesh: [], wires: [], pdeco: [], qdeco: [] };
       const sh = shoreAt(z);
       t.lake = t.block === 'water' && x >= sh - 1.8;   // água rasa da beira (congela no inverno)
       t.beach = !t.block && x < sh + 2.4; t.wet = t.beach && x < sh + 0.9;
@@ -217,7 +217,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   const POLE_OFF = [];
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) POLE_OFF.push([dx, dz]);
   const key = t => t.x * SIZE + t.z;
-  const top = t => [t.x + 0.84, 0.62 + yOf(t.x, t.z), t.z + 0.84];
+  const top = t => t.pylon ? [t.x + 0.5, 1.25 + yOf(t.x, t.z), t.z + 0.5] : [t.x + 0.84, 0.62 + yOf(t.x, t.z), t.z + 0.84];
   // Ligações organizadas: um poste liga aos postes em linha reta (mesma fileira/coluna) a 1 ou 2 casas — no máximo 4 fios por poste.
   // Se um poste não tem nenhum vizinho em linha, liga ao mais próximo (até 2 casas, em diagonal) para não ficar isolado.
   const orthLinked = (a, b) => {
@@ -227,22 +227,35 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     if (d === 1) return true;
     return d === 2 && !tiles[a.x + dx / 2][a.z + dz / 2].pole;       // com um poste no meio, ligam-se através dele
   };
+  // Torres de transmissão: ligam-se à torre mais próxima em cada uma das 8 direções (até 10 casas) e a postes colados nelas.
+  const DIRS8 = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const pylonLinks = t => {
+    const out = [];
+    for (const [dx, dz] of DIRS8) for (let k = 1; k <= 10; k++) { const n = tiles[t.x + dx * k]?.[t.z + dz * k]; if (!n) break; if (n.pylon) { out.push(n); break; } }
+    return out;
+  };
   const calcPole = t => {
     t.lonely = false; t.near = null;
-    if (!t.pole) return;
+    if (!t.pole || t.pylon) return;
     let any = false, best = null, bd = 99;
     for (const [dx, dz] of POLE_OFF) {
       const n = tiles[t.x + dx]?.[t.z + dz]; if (!n || !n.pole) continue;
-      if (orthLinked(t, n)) { any = true; break; }
+      if (n.pylon) { if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) { any = true; break; } }
+      else if (orthLinked(t, n)) { any = true; break; }
       const d = dx * dx + dz * dz;
       if (d < bd || (d === bd && key(n) < key(best))) { bd = d; best = n; }
     }
     if (!any) { t.lonely = true; t.near = best; }
   };
-  const linked = (a, b) => orthLinked(a, b) || (a.lonely && a.near === b) || (b.lonely && b.near === a);
+  const linked = (a, b) => {
+    if (a.pylon && b.pylon) return pylonLinks(a).includes(b);
+    if (a.pylon || b.pylon) return Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)) <= 1 || (a.lonely && a.near === b) || (b.lonely && b.near === a);
+    return orthLinked(a, b) || (a.lonely && a.near === b) || (b.lonely && b.near === a);
+  };
   const poleNeighbors = t => {
     const out = [];
     for (const [dx, dz] of POLE_OFF) { const n = tiles[t.x + dx]?.[t.z + dz]; if (n && n.pole && linked(t, n)) out.push(n); }
+    if (t.pylon) for (const n of pylonLinks(t)) if (!out.includes(n)) out.push(n);
     return out;
   };
   const rebuildWires = t => {
@@ -251,16 +264,23 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     t.wsig = sig; t.wires.forEach(w => w.dispose()); t.wires.length = 0;
     if (!t.pole) return;
     for (const n of mine) {
-      const a = top(t), b = top(n), L = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      const m = box(null, '#202020', 0.016, 0.016, L, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.01, (a[2] + b[2]) / 2);
+      const a = top(t), b = top(n), L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), big = t.pylon && n.pylon;
+      const m = box(null, '#202020', big ? 0.03 : 0.016, big ? 0.03 : 0.016, L, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.01, (a[2] + b[2]) / 2);
       m.lookAt(new B.Vector3(b[0], b[1] - 0.01, b[2]));
       t.wires.push(m);
     }
   };
-  const setPole = (x, z, on) => {
-    const t = tiles[x][z]; t.pole = on;
+  const setPole = (x, z, on, pylon = false) => {
+    const t = tiles[x][z], was = t.pylon; t.pole = on; t.pylon = on && !!pylon;
     t.poleMesh.forEach(m => m.dispose()); t.poleMesh.length = 0;
-    if (on) {
+    if (t.pylon) {     // torre de aço: 4 pernas inclinadas, travessas e isoladores
+      const cx = x + 0.5, cz = z + 0.5, yb = yOf(x, z), S = '#8a9199';
+      t.poleMesh.push(box(null, '#9a9a94', 0.5, 0.06, 0.5, cx, yb, cz));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) t.poleMesh.push(box(null, S, 0.04, 1.2, 0.04, cx + sx * 0.12, yb + 0.06, cz + sz * 0.12, { rz: sx * 0.09, rx: -sz * 0.09 }));
+      for (const [y, k] of [[0.4, 1], [0.8, 0.8]]) t.poleMesh.push(box(null, S, 0.3 * k, 0.025, 0.025, cx, yb + y, cz - 0.1 * k), box(null, S, 0.3 * k, 0.025, 0.025, cx, yb + y, cz + 0.1 * k), box(null, S, 0.025, 0.025, 0.3 * k, cx - 0.1 * k, yb + y, cz), box(null, S, 0.025, 0.025, 0.3 * k, cx + 0.1 * k, yb + y, cz));
+      for (const [y, len] of [[1.2, 0.8], [1.0, 0.6]]) { t.poleMesh.push(box(null, S, len, 0.04, 0.05, cx, yb + y, cz)); for (const sx of [-1, 1]) t.poleMesh.push(box(null, '#e8e8e0', 0.04, 0.1, 0.04, cx + sx * len * 0.46, yb + y - 0.08, cz)); }
+      t.poleMesh.push(box(null, S, 0.05, 0.22, 0.05, cx, yb + 1.2, cz), box(null, '#ff4a3a', 0.05, 0.05, 0.05, cx, yb + 1.42, cz, { emi: 0.6 }));
+    } else if (on) {
       const [px, , pz] = top(t), yb = yOf(x, z);
       t.poleMesh.push(cyl(null, '#6b4a2b', 0.06, 0.64, 0.06, px, yb, pz),
         box(null, '#6b4a2b', 0.26, 0.03, 0.04, px, 0.56 + yb, pz),
@@ -269,7 +289,8 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
       t.poleMesh.push(...lampPool(px, pz - 0.1, 1.5, t, 0.5));
     }
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const n = tiles[x + dx]?.[z + dz]; if (n) calcPole(n); }
-    for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) { const n = tiles[x + dx]?.[z + dz]; if (n) rebuildWires(n); }
+    const rr = t.pylon || was ? 10 : 4;
+    for (let dx = -rr; dx <= rr; dx++) for (let dz = -rr; dz <= rr; dz++) { const n = tiles[x + dx]?.[z + dz]; if (n) rebuildWires(n); }
   };
 
   // ----- encanamento (subterrâneo: só aparece quando relevante) -----

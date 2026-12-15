@@ -27,6 +27,10 @@ export function setupInput(scene, canvas, city, cam) {
     if (xFirst) { leg(ax, az, bx, az); leg(bx, az, bx, bz); } else { leg(ax, az, ax, bz); leg(ax, bz, bx, bz); }
     return out.filter((p, i) => i === 0 || p[0] !== out[i - 1][0] || p[1] !== out[i - 1][1]);
   };
+  const thin = path => {        // torres de transmissão: uma a cada `step` casas, mais as pontas e as dobras
+    const st = TOOL[sel.tool]?.step; if (!st) return path;
+    return path.filter((p, i) => { const a = path[i - 1], b = path[i + 1]; return i % st === 0 || i === path.length - 1 || (a && b && (p[0] - a[0] !== b[0] - p[0] || p[1] - a[1] !== b[1] - p[1])); });
+  };
   const pathMeshes = [];
   const showPath = path => {
     while (pathMeshes.length < path.length) { const m = B.MeshBuilder.CreateBox('pp', { width: 0.9, depth: 0.9, height: 0.05 }, scene); m.isPickable = false; m.material = ghostMat.clone('ppm'); pathMeshes.push(m); }
@@ -111,7 +115,7 @@ export function setupInput(scene, canvas, city, cam) {
       hover = at(t);
       if (lineTool()) {
         if (!arm.painting && tapMoved > 10) { arm.painting = true; drag = { a: arm.start, path: [arm.start] }; }
-        if (arm.painting && drag && hover) { drag.path = route(drag.a, hover); showPath(drag.path); }
+        if (arm.painting && drag && hover) { drag.path = thin(route(drag.a, hover)); showPath(drag.path); }
         return;
       }
       if (!point() && !arm.painting && tapMoved > 10) { arm.painting = true; down = true; last = null; act(arm.start); }
@@ -154,7 +158,7 @@ export function setupInput(scene, canvas, city, cam) {
     if (rdown) { const dx = e.clientX - rdown.x, dy = e.clientY - rdown.y; rdown.x = e.clientX; rdown.y = e.clientY; rdown.moved += Math.abs(dx) + Math.abs(dy); cam.drag(dx, dy); return; }
     if (mdown) { cam.panDrag(e.movementX, e.movementY); return; }
     hover = tileAt(e.offsetX, e.offsetY);
-    if (drag && hover) { drag.path = route(drag.a, hover); showPath(drag.path); }
+    if (drag && hover) { drag.path = thin(route(drag.a, hover)); showPath(drag.path); }
     if (down) act(hover);
   });
   canvas.addEventListener('pointerleave', () => { hover = null; });
