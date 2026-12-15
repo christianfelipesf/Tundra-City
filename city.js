@@ -114,7 +114,7 @@ export class City {
       return this.money < cost ? { ok: false, reason: `Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
     }
     if (!this.own(x, z)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
-    if (t.block && !(d.type === 'road' && t.river)) return { ok: false, reason: d.type === 'road' ? 'Só dá para fazer ponte sobre o rio.' : `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
+    if (t.block && !(d.type === 'road' && t.river) && !(d.type === 'line' && d.layer !== 'pole' && t.river && t.road)) return { ok: false, reason: d.type === 'road' ? 'Só dá para fazer ponte sobre o rio.' : `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
     if (d.minPop && this.pop < d.minPop) return { ok: false, reason: `${d.name} só pode ser construído com ${d.minPop.toLocaleString('pt-BR')} habitantes (a cidade tem ${this.pop.toLocaleString('pt-BR')}).` };
     if (d.needsWater && !this.nearWater(x, z)) return { ok: false, reason: `${d.name} precisa ficar junto à água (mar ou lago, até 2 casas).` };
     if (this.over) return { ok: false, reason: 'A cidade faliu.' };
@@ -161,7 +161,7 @@ export class City {
     }
     if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log('Terraplanagem', -r.cost); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
-    else if (d.type === 'line') this.setLine(d.layer, x, z, true);
+    else if (d.type === 'line') this.setLine(d.layer, x, z, true, d.pylon);
     else if (d.type === 'zone') this.w.setZone(x, z, d.zone);
     else {
       const [ox, oz] = this.originOf(d, x, z);
@@ -191,7 +191,7 @@ export class City {
     return { ok: true };
   }
 
-  setLine(layer, x, z, on) { (layer === 'pole' ? this.w.setPole : layer === 'sewer' ? this.w.setSewer : this.w.setPipe)(x, z, on); }
+  setLine(layer, x, z, on, variant) { (layer === 'pole' ? this.w.setPole : layer === 'sewer' ? this.w.setSewer : this.w.setPipe)(x, z, on, variant); }
 
   // ---------- prédios ----------
   addBuilding(kind, x, z, level = 1, animate = true) {
@@ -841,7 +841,7 @@ export class City {
     }
     for (const col of this.w.tiles) for (const t of col) {
       if (t.road) { const v = TOOL[t.road].upkeep * this.mods.upkeep * (t.river ? 3 : 1); exp += v; roads += v; }
-      if (t.pole) { const v = TOOL.pole.upkeep * this.mods.upkeep; exp += v; lines += v; }
+      if (t.pole) { const v = (t.pylon ? TOOL.pylon : TOOL.pole).upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.pipe) { const v = TOOL.pipe.upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.sewer) { const v = TOOL.sewer.upkeep * this.mods.upkeep; exp += v; lines += v; }
     }

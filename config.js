@@ -104,6 +104,8 @@ export const TOOLS = [
   { id: 'pole', cat: 'power', type: 'line', layer: 'pole', icon: '🔌', name: 'Fiação elétrica', cost: 30, unlock: 0, upkeep: 0.7,
     desc: 'Poste + fio. Liga usinas aos prédios: um prédio recebe energia se houver poste colado nele. Os postes se ligam a até 2 casas de distância.' },
 
+  { id: 'pylon', cat: 'power', type: 'line', layer: 'pole', pylon: true, step: 6, icon: '🗼', name: 'Torre de transmissão', cost: 220, unlock: 0, upkeep: 3,
+    desc: 'Torre alta de aço: liga-se à torre mais próxima em linha (reta ou diagonal) até 10 casas de distância e a postes encostados nela. Atravessa cidades, rios e morros onde fiação comum não chega. Ao arrastar, põe uma torre a cada 6 casas.' },
   { id: 'diesel', cat: 'power', type: 'bld', kind: 'diesel', icon: '🛢️', name: 'Gerador a diesel', cost: 500, unlock: 0, power: 16, jobs: 2, upkeep: 38, smog: 3, noRoad: true,
     desc: '+16 MW. Barato de comprar, mas o diesel é caro: serve para dar a partida. Faz barulho e fumaça num raio de 3. Ligue-o com fiação.' },
   { id: 'coal', cat: 'power', type: 'bld', kind: 'coal', fp: [2, 2], icon: '🏭', name: 'Usina a carvão', cost: 1500, unlock: 0, power: 30, jobs: 6, upkeep: 60, smog: 7, radius: 7, noRoad: true,
