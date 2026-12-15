@@ -74,7 +74,6 @@ export function apply(city, d) {
     if (!e || !ok(e.x, e.z) || T[e.x][e.z].b) continue;
     const auto = AUTO_KINDS.has(e.k);
     if (!auto && !BLD_KINDS.has(e.k)) continue;       // prédio que não existe mais nesta versão
-    if (!auto) w.setLot(e.x, e.z, e.k === 'park' ? 'grass' : 'lot');
     const max = auto ? MAX_LEVEL[e.k] : 1;
     const b = city.addBuilding(e.k, e.x, e.z, Math.min(max, Math.max(1, Math.floor(num(e.l, 1)))), false);
     b.pop = auto && e.k === 'house' ? Math.min(HOUSE.cap[b.level], num(e.p, 0, 0)) : 0;

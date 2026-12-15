@@ -1,4 +1,4 @@
-import { TOOLS, TOOL, CATS, NEEDS } from './config.js';
+import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN } from './config.js';
 import { MARCOS, marcosDone } from './progress.js';
 
 const $ = s => document.querySelector(s);
@@ -52,7 +52,7 @@ function renderItems() {
   const city = cityRef;
   TOOLS.filter(t => t.cat === ui.cat).forEach((t, i) => {
     const b = document.createElement('button');
-    b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}`;
+    b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}${t.cost >= ASSET_MIN ? `\n🏛️ Imposto de conservação hoje: $${Math.round(city.assetTaxOf(t.cost)).toLocaleString('pt-BR')}/mês + manutenção` : ''}`;
     b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
     b.onclick = () => { const lr = city.lockReason(t); if (lr) say(`🔒 ${t.name} exige: ${lr}. Construa antes.`, 'warn'); else setTool(t.id); };
     box.appendChild(b);
