@@ -138,6 +138,7 @@ export function setupInput(scene, canvas, city, cam) {
     const r = city.canPlace(sel.tool, x, z), big = d.type === 'buy';
     ghost.isVisible = true; ghost.scaling.set(big ? CHUNK : 1, 1, big ? CHUNK : 1);
     if (big) ghost.position.set(Math.floor(x / CHUNK) * CHUNK + CHUNK / 2, 0.14, Math.floor(z / CHUNK) * CHUNK + CHUNK / 2);
+    else if (d.fp) { const [ox, oz] = city.originOf(d, x, z); ghost.scaling.set(d.fp[0], 1, d.fp[1]); ghost.position.set(ox + d.fp[0] / 2, 0.06, oz + d.fp[1] / 2); }   // prédio grande: mostra a área inteira
     else ghost.position.set(x + 0.5, 0.06, z + 0.5);
     ghostMat.diffuseColor = r.ok || r.silent ? new B.Color3(0.3, 0.9, 0.3) : new B.Color3(0.95, 0.25, 0.2);
     if (d.radius && !big) {
