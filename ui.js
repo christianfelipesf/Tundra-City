@@ -64,6 +64,7 @@ export function initUI(city, cam) {
   cityRef = city;
   // banco
   const bank = $('#bank'), bkShow = () => {
+    $('#bk-log').innerHTML = city.ledger.length ? city.ledger.map(e => `<div><span style="opacity:.7">mês ${e.month}</span> · ${e.text} <b style="color:${e.amount >= 0 ? '#8fdc8f' : '#ff8a7a'}">${e.amount >= 0 ? '+' : '−'}$${Math.abs(e.amount).toLocaleString('pt-BR')}</b></div>`).join('') : '<i style="opacity:.6">Nada de especial ainda.</i>';
     $('#bk-info').innerHTML = `Dívida: <b>$${Math.round(city.debt).toLocaleString('pt-BR')}</b> · Limite de crédito: <b>$${city.creditLimit().toLocaleString('pt-BR')}</b><br>Juros: <b>${(city.interestRate() * 100).toFixed(1)}% ao mês</b> = $${Math.round(city.debt * city.interestRate()).toLocaleString('pt-BR')}/mês (descontado continuamente)<br><small>O limite cresce com a população e a Prefeitura. Os juros sobem com o endividamento. Se o caixa passar de −$2.500 a cidade quebra!</small>`;
   };
   $('#bankbtn').onclick = () => { bkShow(); bank.style.display = 'flex'; };
@@ -138,7 +139,7 @@ export function updateUI(city) {
   if ($('#left').style.top !== topPx) { $('#left').style.top = topPx; $('#side').style.top = topPx; }
   setText($('#money'), '$' + Math.floor(city.money).toLocaleString('pt-BR'));
   const net = Math.round(city.income - city.expense);
-  if (city.fin) { const f = city.fin, n = v => '$' + Math.round(v).toLocaleString('pt-BR'), tip = `Receita: ${n(f.inc)}/mês (entra no fim do mês)\nDescontado continuamente:\n • Ruas: ${n(f.roads)}/mês\n • Fiação, canos e esgoto: ${n(f.lines)}/mês\n • Manutenção dos prédios: ${n(f.bld)}/mês\n • Imposto de conservação das obras caras: ${n(f.assets)}/mês\n • Serviços públicos (por habitante): ${n(f.admin)}/mês${f.interest ? `\n • Juros do empréstimo: ${n(f.interest)}/mês` : ''}`; const p = $('#money').parentElement; if (p.title !== tip) p.title = tip; }
+  if (city.fin) { const f = city.fin, n = v => '$' + Math.round(v).toLocaleString('pt-BR'), tip = `Receita: ${n(f.inc)}/mês (entra continuamente)\nDescontado continuamente:\n • Ruas: ${n(f.roads)}/mês\n • Fiação, canos e esgoto: ${n(f.lines)}/mês\n • Manutenção dos prédios: ${n(f.bld)}/mês\n • Imposto de conservação das obras caras: ${n(f.assets)}/mês\n • Serviços públicos (por habitante): ${n(f.admin)}/mês${f.interest ? `\n • Juros do empréstimo: ${n(f.interest)}/mês` : ''}`; const p = $('#money').parentElement; if (p.title !== tip) p.title = tip; }
   const n = $('#net'); setText(n, `(${net >= 0 ? '+' : ''}${net}/mês)${city.debt ? ' · dívida $' + Math.round(city.debt).toLocaleString('pt-BR') : ''}`); n.style.color = net >= 0 ? '#8fdc8f' : '#ff8a7a';
   setText($('#pop'), city.pop.toLocaleString('pt-BR')); setText($('#rank'), city.rank);
   setText($('#happy'), Math.round(city.happy) + '%'); $('#hbar').style.width = city.happy + '%';
