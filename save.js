@@ -23,7 +23,7 @@ export function serialize(city, biomeId) {
     game: GAME, v: SAVE_VERSION, savedAt: new Date().toISOString(), biome: biomeId,
     money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax,
     claimed: [...city.claimed],
-    grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes, sewers, won: city.won,
+    grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes, sewers, won: city.won, debt: Math.round(city.debt),
     buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock) })),
   };
 }
@@ -69,7 +69,7 @@ export function apply(city, d) {
   for (const [x, z] of d.poles) if (ok(x, z)) w.setPole(x, z, true);
   for (const [x, z] of d.pipes) if (ok(x, z)) w.setPipe(x, z, true);
   for (const [x, z] of d.sewers) if (ok(x, z)) w.setSewer(x, z, true);
-  city.won = !!d.won;
+  city.won = !!d.won; city.debt = Math.max(0, num(d.debt, 0));
   for (const e of d.buildings) {
     if (!e || !ok(e.x, e.z) || T[e.x][e.z].b) continue;
     const auto = AUTO_KINDS.has(e.k);

@@ -33,7 +33,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.left = 0; this.claimed = new Set(); this.won = false; this.rank = rankOf(0); this.lastGrant = -99;
+    this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -193,6 +193,20 @@ export class City {
     if (b.fire) b.view.setFire(true);
   }
   get season() { return seasonOf(this.month); }
+  // ---------- banco: empréstimos ----------
+  creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((3000 + this.pop * 20 + (gov ? gov.level * 3000 : 0)) / 500) * 500; }
+  interestRate() { return 0.01 + 0.015 * Math.min(1, this.debt / Math.max(1, this.creditLimit())); }   // juros por mês: 1% a 2,5%, sobem com o endividamento
+  borrow(n) {
+    const room = this.creditLimit() - this.debt;
+    if (n > room) return { ok: false, reason: room > 0 ? `O banco só libera mais $${room.toLocaleString('pt-BR')} (limite de crédito $${this.creditLimit().toLocaleString('pt-BR')}).` : 'Limite de crédito esgotado: pague parte da dívida ou cresça a cidade.' };
+    this.money += n; this.debt += n; this.say(`🏦 Empréstimo de $${n.toLocaleString('pt-BR')} liberado. Juros de ${(this.interestRate() * 100).toFixed(1)}% ao mês sobre a dívida.`, ''); sfx('coin'); return { ok: true };
+  }
+  repay(n) {
+    n = Math.min(n, this.debt);
+    if (n <= 0) return { ok: false, reason: 'Você não tem dívida.' };
+    if (this.money < n) return { ok: false, reason: `Falta dinheiro em caixa ($${Math.floor(this.money).toLocaleString('pt-BR')}).` };
+    this.money -= n; this.debt -= n; this.say(`🏦 Você pagou $${n.toLocaleString('pt-BR')} da dívida.${this.debt ? '' : ' Dívida quitada! 🎉'}`, 'good'); sfx('coin'); return { ok: true };
+  }
   tierOf() { let t = 0; TIER_POP.forEach((p, i) => { if (this.pop >= p) t = i; }); return t; }
   tm(b, key) { return TIER_MULT[key]?.[(b.level || 1) - 1] ?? 1; }
   radiusOf(b) { return (this.def(b).radius || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'radius') : 1); }
@@ -797,8 +811,9 @@ export class City {
       if (t.sewer) { const v = TOOL.sewer.upkeep * this.mods.upkeep; exp += v; lines += v; }
     }
     const gov = this.buildings.find(b => b.kind === 'cityhall' && b.working);
+    const interest = this.debt * this.interestRate(); exp += interest;
     this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1); this.expense = exp + this.pop * ADMIN_PER_PERSON;
-    this.fin = { inc: this.income, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON };
+    this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON };
   }
 
   endMonth() {
