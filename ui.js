@@ -1,27 +1,95 @@
-import { GOAL } from './config.js';
+import { TOOLS, NEEDS, RANKS } from './config.js';
 
-const ARROWS = ['→', '↑', '←', '↓'];
-export const sel = { tool: 'conveyor', dir: 0 };
 const $ = s => document.querySelector(s);
+export const sel = { tool: null };
+const cache = new Map();
+const setText = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.textContent = v; } };
+const setHTML = (el, v) => { if (cache.get(el) !== v) { cache.set(el, v); el.innerHTML = v; } };
+const KEYS = '1234567890-=';
 
-const showDir = () => { $('#dir').textContent = 'Dir: ' + ARROWS[sel.dir]; };
-
-export function setTool(t) {
-  sel.tool = t;
-  document.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+export function say(msg, kind = '') {
+  const box = $('#toasts');
+  if ([...box.children].some(c => c.textContent === msg)) return;
+  const d = document.createElement('div'); d.className = 'toast ' + kind; d.textContent = msg;
+  box.appendChild(d);
+  while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => d.remove(), 7000);
 }
-export function rotate() { sel.dir = (sel.dir + 1) % 4; showDir(); }
 
-export function initUI() {
-  document.querySelectorAll('[data-t]').forEach(b => (b.onclick = () => setTool(b.dataset.t)));
-  $('#rot').onclick = rotate;
-  setTool('conveyor'); showDir();
+export function setTool(id) {
+  sel.tool = sel.tool === id ? null : id;
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.id === sel.tool));
 }
 
-export function updateUI(f) {
-  $('#iron').textContent = f.iron;
-  $('#msg').textContent =
-    f.delivered >= GOAL ? `🎉 Meta de ${GOAL} ferro entregue! Expanda à vontade.` :
-    f.delivered > 0 ? `Entregue: ${f.delivered}/${GOAL}. Ponha mais brocas no minério (cinza-azulado).` :
-    'Ligue a broca laranja ao núcleo azul com esteiras. Esq: construir | Dir: apagar | WASD: pilotar a nave | R: girar | 1/2/3: ferramentas | Roda: zoom | alcance de construção limitado';
+export function initUI(city, cam) {
+  const bar = $('#bar');
+  const byId = Object.fromEntries(TOOLS.map(t => [t.id, t]));
+  const layout = [['dirt', 'paved'], ['res', 'com'], ['coal', 'wind', 'solar'], ['park', 'clinic', 'school', 'police'], ['erase']];
+  layout.forEach(g => {
+    const wrap = document.createElement('div'); wrap.className = 'grp2'; bar.appendChild(wrap);
+    g.forEach(id => {
+      const t = byId[id], b = document.createElement('button');
+      b.className = 'tool'; b.dataset.id = id; b.title = `${t.name}\n${t.desc}`;
+      b.innerHTML = `<span class="k">${KEYS[TOOLS.indexOf(t)] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
+      b.onclick = () => { if (city.pop >= t.unlock) setTool(id); else say(`🔒 ${t.name} libera com ${t.unlock} habitantes.`, 'warn'); };
+      wrap.appendChild(b);
+    });
+  });
+  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
+    city.speed = +b.dataset.sp;
+    document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b));
+  });
+  $('#taxm').onclick = () => { city.tax = Math.max(3, city.tax - 1); };
+  $('#taxp').onclick = () => { city.tax = Math.min(20, city.tax + 1); };
+  $('#rl').onclick = () => cam.rotate(-Math.PI / 4); $('#rr').onclick = () => cam.rotate(Math.PI / 4);
+  $('#tu').onclick = () => cam.tilt(0.15); $('#td').onclick = () => cam.tilt(-0.15);
+  $('#zi').onclick = () => cam.zoom(0.8); $('#zo').onclick = () => cam.zoom(1.25);
+  $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
+  $('#go').onclick = () => { $('#intro').style.display = 'none'; };
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    const i = KEYS.indexOf(k);
+    if (i >= 0 && TOOLS[i] && city.pop >= TOOLS[i].unlock) setTool(TOOLS[i].id);
+    else if (k === 'x' || k === 'delete') setTool('erase');
+    else if (k === 'escape') { sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
+    else if (k === ' ') { e.preventDefault(); const sp = city.speed ? 0 : 1; document.querySelector(`[data-sp="${sp}"]`).click(); }
+  });
+}
+
+export function showInfo(html) {
+  const el = $('#info');
+  el.style.display = html ? 'block' : 'none';
+  if (html) setHTML(el, html);
+}
+
+export function updateUI(city) {
+  setText($('#money'), '$' + Math.floor(city.money).toLocaleString('pt-BR'));
+  const net = Math.round(city.income - city.expense);
+  const n = $('#net'); setText(n, `(${net >= 0 ? '+' : ''}${net}/mês)`); n.style.color = net >= 0 ? '#8fdc8f' : '#ff8a7a';
+  setText($('#pop'), city.pop.toLocaleString('pt-BR')); setText($('#rank'), city.rank);
+  setText($('#happy'), Math.round(city.happy) + '%'); $('#hbar').style.width = city.happy + '%';
+  $('#hbar').style.background = city.happy > 65 ? '#6c6' : city.happy > 40 ? '#ec5' : '#e55';
+  setText($('#power'), `${city.powerUsed}/${city.powerMade} MW`);
+  const pr = city.powerMade ? Math.min(100, city.powerUsed / city.powerMade * 100) : (city.powerUsed ? 100 : 0);
+  $('#pbar').style.width = pr + '%'; $('#pbar').style.background = pr > 100 || (city.powerUsed > city.powerMade) ? '#e55' : pr > 85 ? '#ec5' : '#6c6';
+  setText($('#month'), city.month); setText($('#tax'), city.tax + '%');
+  setText($('#hint'), city.hint());
+
+  const dr = $('#dres'), dc = $('#dcom');
+  dr.style.width = Math.max(4, (city.resDemand + 1) * 50) + '%'; dr.style.background = city.resDemand > 0.05 ? '#6c6' : '#e55';
+  dc.style.width = Math.max(4, (city.comDemand + 1) * 50) + '%'; dc.style.background = city.comDemand > 0.05 ? '#6cc3e8' : '#e55';
+
+  setHTML($('#reqlist'), city.requests.length
+    ? city.requests.slice(0, 6).map(r => `<div class="it"><span>${NEEDS[r.key].icon} ${NEEDS[r.key].text}</span><b>${r.n}</b></div>`).join('')
+    : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>');
+
+  document.querySelectorAll('.tool').forEach(b => {
+    const t = TOOLS.find(x => x.id === b.dataset.id), locked = city.pop < t.unlock;
+    b.classList.toggle('lock', locked);
+    const cost = t.type === 'erase' ? '' : city.cost(t.id);
+    b.classList.toggle('poor', !locked && cost > city.money);
+    setText(b.querySelector('.ct'), locked ? `🔒 ${t.unlock} hab.` : (cost === '' ? '' : '$' + cost));
+  });
 }

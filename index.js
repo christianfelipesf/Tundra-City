@@ -1,30 +1,36 @@
-import { createWorld } from './world.js';
 import { createDesert } from './scenery.js';
-import { Factory } from './factory.js';
+import { initShapes } from './shapes.js';
+import { createWorld } from './world.js';
+import { createIcons } from './icons.js';
+import { createCars } from './cars.js';
+import { City } from './city.js';
 import { setupCamera } from './camera.js';
-import { createPlayer } from './player.js';
 import { setupInput } from './input.js';
-import { initUI, updateUI } from './ui.js';
+import { initUI, updateUI, say } from './ui.js';
 
 const canvas = document.getElementById('c');
 const engine = new BABYLON.Engine(canvas, true);
 const scene = new BABYLON.Scene(engine);
+initShapes(scene);
 
 const desert = createDesert(scene);
 const cam = setupCamera(scene, canvas);
 const world = createWorld(scene);
-const factory = new Factory(scene, world);
-const player = createPlayer(scene);
-setupInput(scene, canvas, factory, player);
-initUI();
+const icons = createIcons(scene);
+const city = new City(world, icons, say);
+const cars = createCars(world);
+setupInput(scene, canvas, city, cam);
+initUI(city, cam);
+window.game = { city, cam, scene, world }; // facilita depuração no console
 
+let ui = 0;
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-  player.update(dt);
-  cam.follow(player.pos, dt);
-  desert.update(player.pos);
-  factory.update(dt);
-  updateUI(factory);
+  cam.update(dt);
+  desert.update(cam.target);
+  city.update(dt);
+  cars.update(city.speed ? dt * city.speed : 0, Math.min(40, Math.floor(city.pop / 10)));
+  if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
 });
 engine.runRenderLoop(() => scene.render());
 window.addEventListener('resize', () => engine.resize());
