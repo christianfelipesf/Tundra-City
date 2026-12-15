@@ -225,7 +225,7 @@ export class City {
   log(text, amount) { this.ledger.unshift({ month: this.month, text, amount: Math.round(amount) }); if (this.ledger.length > 12) this.ledger.pop(); }
 
   // ---------- banco: empréstimos ----------
-  creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((3000 + this.pop * 20 + (gov ? gov.level * 3000 : 0)) / 500) * 500; }
+  creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((4000 + this.pop * 40 + (gov ? gov.level * 5000 : 0)) / 500) * 500; }
   interestRate() { return 0.01 + 0.015 * Math.min(1, this.debt / Math.max(1, this.creditLimit())); }   // juros por mês: 1% a 2,5%, sobem com o endividamento
   borrow(n) {
     const room = this.creditLimit() - this.debt;
