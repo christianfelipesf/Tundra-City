@@ -110,3 +110,4 @@ Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutençã
 - **📊 Estatísticas**: gráficos de população e caixa por mês (entram no save).
 - **Objetivo final**: ✈️ aeroporto funcionando (8.000 habitantes, $900 mil, 150 MW, muita água) zera o jogo.
 - Tela inicial resumida; o mouse não "gruda" mais na câmera quando o botão é solto fora da janela.
+- **Rolagem pelas bordas** (PC): encostar o mouse na borda da janela move a câmera, como no Cities: Skylines. A tecla G liga/desliga.
