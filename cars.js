@@ -44,7 +44,7 @@ export function createCars(world) {
         c.k = Math.min(1, c.k + dt * ({ avenue: 2.1, paved: 1.7 }[roadAt(c.x, c.z)] || 0.9));
         // faixa da direita
         const lx = -c.dz * 0.14, lz = c.dx * 0.14;
-        c.node.position.set(c.x + 0.5 + (c.nx - c.x) * c.k + lx, 0.01, c.z + 0.5 + (c.nz - c.z) * c.k + lz);
+        c.node.position.set(c.x + 0.5 + (c.nx - c.x) * c.k + lx, 0.01 + world.yOf(c.x, c.z) * (1 - c.k) + world.yOf(c.nx, c.nz) * c.k, c.z + 0.5 + (c.nz - c.z) * c.k + lz);
       }
     },
   };

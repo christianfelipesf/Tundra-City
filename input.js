@@ -15,6 +15,35 @@ export function setupInput(scene, canvas, city, cam) {
   ring.rotation.x = Math.PI / 2; ring.material = ringMat; ring.isPickable = false; ring.isVisible = false;
 
   let hover = null, down = false, last = null, rdown = null, mdown = null;
+  // ruas, fiação e canos: arrastar desenha um trajeto com UMA dobra automática (primeiro no eixo mais longo); Shift inverte a ordem.
+  // O trajeto aparece em pré-visualização e só é construído ao soltar.
+  let drag = null, flip = false;
+  window.addEventListener('keydown', e => { if (e.key === 'Shift') flip = true; });
+  window.addEventListener('keyup', e => { if (e.key === 'Shift') flip = false; });
+  const lineTool = () => ['road', 'line'].includes(TOOL[sel.tool]?.type);
+  const route = (a, b) => {
+    const out = [], [ax, az] = a, [bx, bz] = b, xFirst = (Math.abs(bx - ax) >= Math.abs(bz - az)) !== flip;
+    const leg = (x0, z0, x1, z1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)); for (let i = 0; i <= n; i++) out.push([x0 + Math.sign(x1 - x0) * Math.min(i, Math.abs(x1 - x0)), z0 + Math.sign(z1 - z0) * Math.min(i, Math.abs(z1 - z0))]); };
+    if (xFirst) { leg(ax, az, bx, az); leg(bx, az, bx, bz); } else { leg(ax, az, ax, bz); leg(ax, bz, bx, bz); }
+    return out.filter((p, i) => i === 0 || p[0] !== out[i - 1][0] || p[1] !== out[i - 1][1]);
+  };
+  const pathMeshes = [];
+  const showPath = path => {
+    while (pathMeshes.length < path.length) { const m = B.MeshBuilder.CreateBox('pp', { width: 0.9, depth: 0.9, height: 0.05 }, scene); m.isPickable = false; m.material = ghostMat.clone('ppm'); pathMeshes.push(m); }
+    pathMeshes.forEach((m, i) => {
+      const p = path[i]; m.setEnabled(!!p); if (!p) return;
+      const r = city.canPlace(sel.tool, p[0], p[1]);
+      m.position.set(p[0] + 0.5, 0.07 + city.w.yOf(p[0], p[1]), p[1] + 0.5);
+      m.material.diffuseColor = r.ok || r.silent ? new B.Color3(0.3, 0.9, 0.3) : new B.Color3(0.95, 0.25, 0.2);
+    });
+  };
+  const endPath = () => { pathMeshes.forEach(m => m.setEnabled(false)); };
+  const commitPath = () => {
+    const path = drag?.path || []; drag = null; endPath(); last = null;
+    let placed = 0, fail = null;
+    for (const p of path) { const r = city.place(sel.tool, p[0], p[1]); if (r.ok && !r.silent) placed++; else if (!r.ok && !r.silent && !fail) fail = r; if (!r.ok && !r.silent && /Falta dinheiro/.test(r.reason || '')) break; }
+    if (placed) sfx('place'); if (fail) feedback(fail);
+  };
   const tileAt = (px, py) => {
     const p = scene.pick(px, py, m => m.name === 'pick');
     if (!p.hit) return null;
@@ -56,7 +85,7 @@ export function setupInput(scene, canvas, city, cam) {
       tapMoved = 0; hover = null; arm = null;
       if (sel.tool && !sel.nav) { arm = { painting: false, start: null }; arm.start = hover = at(touches.values().next().value); }
     } else {      // segundo dedo: cancela construção e inicia o gesto de câmera
-      arm = null; down = false; last = null; hover = null; g = { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false };
+      arm = null; down = false; last = null; hover = null; drag = null; endPath(); g = { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false };
     }
   };
   const touchMove = e => {
@@ -80,6 +109,11 @@ export function setupInput(scene, canvas, city, cam) {
     tapMoved += Math.abs(dx) + Math.abs(dy);
     if (arm) {
       hover = at(t);
+      if (lineTool()) {
+        if (!arm.painting && tapMoved > 10) { arm.painting = true; drag = { a: arm.start, path: [arm.start] }; }
+        if (arm.painting && drag && hover) { drag.path = route(drag.a, hover); showPath(drag.path); }
+        return;
+      }
       if (!point() && !arm.painting && tapMoved > 10) { arm.painting = true; down = true; last = null; act(arm.start); }
       if (arm.painting) act(hover);
     } else if (tapMoved > 8) cam.panDrag(dx, dy);
@@ -89,16 +123,18 @@ export function setupInput(scene, canvas, city, cam) {
     const t = touches.get(e.pointerId), single = touches.size === 1;
     touches.delete(e.pointerId);
     if (single && e.type === 'pointerup') {
-      if (arm && !arm.painting && (point() || tapMoved <= 10)) { last = null; act(point() ? (hover || arm.start) : arm.start); }
+      if (arm && arm.painting && drag) commitPath();
+      else if (arm && !arm.painting && (point() || tapMoved <= 10)) { last = null; act(point() ? (hover || arm.start) : arm.start); }
       else if (!arm && !sel.tool && tapMoved <= 8) { const tl = tileAt(t.ox, t.oy); pin.tile = tl && pin.tile && pin.tile[0] === tl[0] && pin.tile[1] === tl[1] ? null : tl; }
     }
-    if (!touches.size) { arm = null; down = false; last = null; g = null; hover = null; } else { arm = null; down = false; hover = null; g = touches.size >= 2 ? { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false } : null; }
+    if (!touches.size) { arm = null; down = false; last = null; g = null; hover = null; drag = null; endPath(); } else { arm = null; down = false; hover = null; g = touches.size >= 2 ? { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false } : null; }
   };
   canvas.addEventListener('pointerdown', e => {
     canvas.focus();
     if (e.pointerType === 'touch') { e.preventDefault(); return touchDown(e); }
     if (e.button === 0) {
       if (!sel.tool) { const t = tileAt(e.offsetX, e.offsetY); pin.tile = t && pin.tile && pin.tile[0] === t[0] && pin.tile[1] === t[1] ? null : t; return; }
+      if (lineTool()) { const t0 = tileAt(e.offsetX, e.offsetY); if (t0) { drag = { a: t0, path: [t0] }; showPath(drag.path); } return; }
       down = true; last = null; act(tileAt(e.offsetX, e.offsetY));
     }
     else if (e.button === 2) rdown = { x: e.clientX, y: e.clientY, moved: 0, ox: e.offsetX, oy: e.offsetY };
@@ -106,7 +142,7 @@ export function setupInput(scene, canvas, city, cam) {
   });
   window.addEventListener('pointerup', e => {
     if (e.pointerType === 'touch') return touchUp(e);
-    if (e.button === 0) { down = false; last = null; }
+    if (e.button === 0) { if (drag) commitPath(); down = false; last = null; }
     else if (e.button === 2 && rdown) {
       if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) feedback(city.erase(t[0], t[1], quickLayer())); }
       rdown = null;
@@ -118,6 +154,7 @@ export function setupInput(scene, canvas, city, cam) {
     if (rdown) { const dx = e.clientX - rdown.x, dy = e.clientY - rdown.y; rdown.x = e.clientX; rdown.y = e.clientY; rdown.moved += Math.abs(dx) + Math.abs(dy); cam.drag(dx, dy); return; }
     if (mdown) { cam.panDrag(e.movementX, e.movementY); return; }
     hover = tileAt(e.offsetX, e.offsetY);
+    if (drag && hover) { drag.path = route(drag.a, hover); showPath(drag.path); }
     if (down) act(hover);
   });
   canvas.addEventListener('pointerleave', () => { hover = null; });

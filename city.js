@@ -45,9 +45,10 @@ export class City {
     if (d.type === 'road') {
       const m = roadMult(this.pop) * this.mods.road;
       const have = t?.road ? TOOL[t.road].cost : 0;        // melhorar uma rua só paga a diferença
-      return Math.round(Math.max(0, d.cost - have) * m);
+      return Math.round(Math.max(0, d.cost - have) * m * (t?.river ? 4 : 1));      // ponte: 4× o preço
     }
     if (d.type === 'buy') return this.plotCost(t ? chunkOf(t.x, t.z) : 0);
+    if (d.type === 'terrain') return d.cost * (t?.h || 1);
     return d.cost;
   }
   // ---------- terrenos ----------
@@ -113,7 +114,7 @@ export class City {
       return this.money < cost ? { ok: false, reason: `Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
     }
     if (!this.own(x, z)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
-    if (t.block) return { ok: false, reason: `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
+    if (t.block && !(d.type === 'road' && t.river)) return { ok: false, reason: d.type === 'road' ? 'Só dá para fazer ponte sobre o rio.' : `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
     if (d.minPop && this.pop < d.minPop) return { ok: false, reason: `${d.name} só pode ser construído com ${d.minPop.toLocaleString('pt-BR')} habitantes (a cidade tem ${this.pop.toLocaleString('pt-BR')}).` };
     if (d.needsWater && !this.nearWater(x, z)) return { ok: false, reason: `${d.name} precisa ficar junto à água (mar ou lago, até 2 casas).` };
     if (this.over) return { ok: false, reason: 'A cidade faliu.' };
@@ -124,6 +125,9 @@ export class City {
     } else if (d.type === 'line') {
       if (t.b) return { ok: false, reason: 'Há um prédio aqui. Passe a ' + (d.layer === 'pole' ? 'fiação' : d.layer === 'sewer' ? 'rede de esgoto' : 'tubulação') + ' ao lado.' };
       if (t[d.layer]) return { ok: false, silent: true, reason: '' };
+    } else if (d.type === 'terrain') {
+      if (!t.h) return { ok: false, silent: true, reason: '' };
+      if (t.road || t.zone || t.b || t.lot || t.pole) return { ok: false, reason: 'Limpe o terreno (demolir) antes de aplainar.' };
     } else if (d.type === 'zone') {
       if (t.road || t.b || t.lot) return { ok: false, reason: 'Tile ocupado.' };
       if (!this.adjRoad(x, z) && t.zone !== d.zone) return { ok: false, reason: 'Zonas precisam encostar numa estrada. Faça a rua primeiro!' };
@@ -133,6 +137,7 @@ export class City {
       const [ox, oz] = this.originOf(d, x, z), cells = this.cellsAt(d.kind, ox, oz), big = cells.length > 1;
       for (const [cx, cz] of cells) {
         const q = this.w.tiles[cx]?.[cz];
+        if (q && q.h !== this.w.tiles[ox][oz].h && !q.block) return { ok: false, reason: `${d.name} precisa de terreno plano: aplaine o morro (aba Demolir → ⛏️ Aplainar).` };
         if (!q || q.block) return { ok: false, reason: big ? `${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas: não cabe aqui (água ou fora do mapa).` : 'Terreno bloqueado.' };
         if (!this.own(cx, cz)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
         if (q.road || q.zone || q.b || q.lot || q.pole) return { ok: false, reason: big ? `${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas livres.` : 'Precisa de um terreno livre.' };
@@ -154,7 +159,8 @@ export class City {
       this.say(`🗺️ Área comprada por $${r.cost}. A cidade agora tem ${this.ownedCount()} áreas.`, 'good');
       return r;
     }
-    if (d.type === 'road') this.w.setRoad(x, z, d.road);
+    if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log('Terraplanagem', -r.cost); }
+    else if (d.type === 'road') this.w.setRoad(x, z, d.road);
     else if (d.type === 'line') this.setLine(d.layer, x, z, true);
     else if (d.type === 'zone') this.w.setZone(x, z, d.zone);
     else {
@@ -195,7 +201,7 @@ export class City {
     const auto = kind === 'house' || kind === 'shop' || kind === 'factory', T = this.w.tiles;
     b.cells = this.cellsAt(kind, x, z).filter(([cx, cz], i) => i === 0 || (T[cx]?.[cz] && !T[cx][cz].b && !T[cx][cz].block && !T[cx][cz].road && !T[cx][cz].zone));
     b.fp = this.fpOf(kind);
-    b.view = createView(kind, level, seed, x, z, animate, b.fp);
+    b.view = createView(kind, level, seed, x, z, animate, b.fp, this.w.yOf(x, z));
     b.view.setLights(false);
     if (kind === 'dump') b.view.setFill(0);
     for (const [cx, cz] of b.cells) { T[cx][cz].b = b; if (!auto) this.w.setLot(cx, cz, kind === 'park' ? 'grass' : 'lot'); }
@@ -209,7 +215,7 @@ export class City {
   }
   setLevel(b, level) {
     b.view.dispose(); b.level = level;
-    b.view = createView(b.kind, level, b.seed, b.x, b.z, true, b.fp);
+    b.view = createView(b.kind, level, b.seed, b.x, b.z, true, b.fp, this.w.yOf(b.x, b.z));
     b.view.setLights(this.night && b.working);
     b.view.setActive(b.kind === 'factory' ? b.working : true);
     if (b.fire) b.view.setFire(true);
@@ -490,7 +496,7 @@ export class City {
     for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) {
       const i = x * SIZE + z, tier = this.adjTier(x, z);
       L[i] = clamp(40 + (c.park[i] ? 8 : 0) + (c.shop[i] ? 4 : 0) + (c.clinic[i] ? 5 : 0) + (c.school[i] ? 5 : 0) + (c.police[i] ? 4 : 0)
-        + (c.fire[i] ? 3 : 0) + (c.radio[i] ? 3 : 0) + (tier === 2 ? 4 : tier === 3 ? 9 : 0) - (c.smog[i] ? 18 : 0) - (c.noise[i] ? 12 : 0)
+        + (c.fire[i] ? 3 : 0) + (c.radio[i] ? 3 : 0) + (tier === 2 ? 4 : tier === 3 ? 9 : 0) + (this.w.tiles[x][z].h || 0) * 3 - (c.smog[i] ? 18 : 0) - (c.noise[i] ? 12 : 0)
         - (this.congNear(x, z) > 1 ? 8 : 0) + Math.min(15, rich[i]), 0, 100);
     }
   }
@@ -834,7 +840,7 @@ export class City {
       else { const up = this.upkeepOf(b) * this.mods.upkeep; exp += up; bld += up; const cst = this.def(b).cost; if (cst >= ASSET_MIN) { const at = cst * assetTaxRate(cst, this.pop); exp += at; assets += at; } if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
     }
     for (const col of this.w.tiles) for (const t of col) {
-      if (t.road) { const v = TOOL[t.road].upkeep * this.mods.upkeep; exp += v; roads += v; }
+      if (t.road) { const v = TOOL[t.road].upkeep * this.mods.upkeep * (t.river ? 3 : 1); exp += v; roads += v; }
       if (t.pole) { const v = TOOL.pole.upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.pipe) { const v = TOOL.pipe.upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.sewer) { const v = TOOL.sewer.upkeep * this.mods.upkeep; exp += v; lines += v; }

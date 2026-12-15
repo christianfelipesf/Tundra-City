@@ -84,3 +84,6 @@ Interface responsiva e controles de toque: 1 dedo constrói/arrasta (ou move o m
 - **Toque**: ver a seção *Celular e tablet*; agora há botões flutuantes (zoom, girar, ✋ navegar, demolir, soltar) e prédios usam um fantasma acima do dedo, confirmado ao soltar.
 
 - **Prédios grandes**: estádio (4×3), aeroporto (6×4), usinas (carvão/gás/solar 2×2, hidrelétrica 3×2, nuclear 3×3), estações de água/esgoto, Prefeitura, escola, aterro e incineradora ocupam várias casas; o preview mostra a área inteira.
+- **Ruas com dobra automática**: ao arrastar com rua, fiação ou cano o jogo traça um trajeto com uma dobra (primeiro no eixo mais longo; Shift inverte) e mostra a prévia — só constrói ao soltar. Cantos de terra/asfalto são desenhados arredondados.
+- **Rio e pontes**: um rio corta o mapa de leste a oeste, ao sul da área inicial. Ruas sobre a água viram ponte (preço 4×, manutenção 3×). Hidrelétrica, captação e dessalinizadora ficam junto à água.
+- **Morros**: terrenos com 1 a 3 degraus de altura. Dá para construir ruas, zonas, fiação e prédios pequenos em cima (valorizam o terreno); prédios grandes exigem terreno plano. A ferramenta ⛏️ Aplainar (aba Demolir) remove um degrau por $220 × altura atual, só em tile vazio.

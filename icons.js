@@ -25,12 +25,12 @@ export function createIcons(scene) {
   return {
     // key = null remove o balão
     set(b, key) {
-      if (b.iconKey === key) { if (b.icon) b.icon.baseY = b.view.height + 0.5; return; }
+      if (b.iconKey === key) { if (b.icon) b.icon.baseY = b.view.height + 0.5 + b.view.y0; return; }
       b.icon?.dispose(); live.delete(b.icon); b.icon = null; b.iconKey = key;
       if (!key) return;
       const m = srcs[key].createInstance('i');
       m.billboardMode = B.Mesh.BILLBOARDMODE_ALL; m.isPickable = false;
-      m.position.set(b.x + 0.5, 0, b.z + 0.5); m.baseY = b.view.height + 0.5; m.ph = Math.random() * 6;
+      m.position.set(b.x + b.fp[0] / 2, 0, b.z + b.fp[1] / 2); m.baseY = b.view.height + 0.5 + b.view.y0; m.ph = Math.random() * 6;
       b.icon = m; live.add(m);
     },
     drop(b) { b.icon?.dispose(); live.delete(b.icon); b.icon = null; b.iconKey = null; },
