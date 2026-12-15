@@ -58,11 +58,11 @@ export const ROAD_CAP = { dirt: 7, paved: 18, avenue: 46 };   // viagens que a r
 
 // ---------- Áreas à venda: grandes regiões, cada uma do tamanho do mapa inicial ----------
 export const CHUNK = AREA;
-export const MAX_PLOTS = [1, 2, 3, 4, 5, 6, 8, 9];   // áreas permitidas em cada nível da cidade
+export const MAX_PLOTS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9];   // áreas permitidas em cada nível da cidade
 export const plotPrice = n => Math.round((4000 + 3000 * (n - 1) + 800 * (n - 1) ** 2) / 100) * 100;   // preço da próxima área, tendo n
 
 // População mínima de cada nível da cidade (metas em progress.js). Níveis 1..8
-export const LEVEL_POP = [0, 30, 100, 250, 500, 900, 1500, 2500];
+export const LEVEL_POP = [0, 30, 100, 250, 500, 900, 1500, 2500, 4000, 6500, 10000, 15000, 22000, 32000, 45000, 60000];
 // nível da cidade necessário para uma ferramenta (pela população antiga de desbloqueio)
 export const levelNeeded = unlock => { const i = LEVEL_POP.findIndex(p => p >= unlock); return i < 0 ? LEVEL_POP.length : i + 1; };
 
@@ -106,10 +106,16 @@ export const TOOLS = [
   { id: 'solar', cat: 'power', type: 'bld', kind: 'solar', icon: '☀️', name: 'Usina solar', cost: 1600, unlock: 450, power: 22, jobs: 2, upkeep: 10, noRoad: true,
     desc: '+22 MW limpos e baratos de manter. Ligue-a com fiação.' },
 
+  { id: 'nuclear', cat: 'power', type: 'bld', kind: 'nuclear', icon: '☢️', name: 'Usina nuclear', cost: 30000, unlock: 6500, power: 300, jobs: 40, upkeep: 600, noRoad: true,
+    desc: '+300 MW limpos, sem fumaça. Caríssima, mas é o que sustenta uma metrópole. Ligue-a com fiação.' },
+
   { id: 'pipe', cat: 'water', type: 'line', layer: 'pipe', icon: '🚰', name: 'Encanamento', cost: 20, unlock: 0, upkeep: 0.4,
     desc: 'Cano subterrâneo. Leva água do poço aos prédios: um prédio recebe água se houver cano colado nele.' },
   { id: 'well', cat: 'water', type: 'bld', kind: 'well', icon: '⛲', name: 'Poço artesiano', cost: 650, unlock: 0, wsupply: 40, use: 3, jobs: 2, upkeep: 14, noRoad: true,
     desc: '+40 de água. A bomba usa 3 MW: ligue-a na fiação. Leve a água com canos.' },
+
+  { id: 'tower', cat: 'water', type: 'bld', kind: 'tower', icon: '🗼', name: 'Estação de tratamento', cost: 9000, unlock: 4000, wsupply: 320, use: 20, jobs: 12, upkeep: 180, noRoad: true,
+    desc: '+320 de água tratada. A bomba usa 20 MW: ligue-a na fiação. Leve a água com canos.' },
 
   { id: 'park', cat: 'services', type: 'bld', kind: 'park', icon: '🌳', name: 'Parque', cost: 150, unlock: 60, radius: 6, upkeep: 8, noRoad: true,
     desc: 'Atende moradores num raio de 6 casas.' },
@@ -139,7 +145,7 @@ export const TOOLS = [
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const KIND_NAME = { house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
   well: 'Poço artesiano', park: 'Parque', clinic: 'Clínica', school: 'Escola', police: 'Delegacia', fire: 'Bombeiros', radio: 'Estação de rádio',
-  dump: 'Aterro sanitário', burner: 'Usina de incineração' };
+  dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento' };
 export const BLOCK_NAME = { water: 'água', ice: 'lago congelado', rock: 'rocha', tree: 'floresta' };
 
 // Necessidades dos moradores. pen = queda de felicidade; from = população a partir da qual passam a exigir.

@@ -49,6 +49,7 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 ## Novidades (dificuldade, serviços, lixo e cenários)
 
 - **Cenário costeiro**: praia com guarda-sóis, palmeiras, píer, navios cargueiros, balsa, veleiros, farol com facho à noite, boias e gaivotas. (Tundra, montanha e neve estão arquivadas em `archive/cenarios_arquivados.js`.)
+- **Campanha de ~24 h**: 16 níveis (até 60.000 habitantes e 9 áreas). Cada nível exige população, serviços e também uma idade mínima da cidade (total de 11.520 meses = 24 h a 2×; 12 h a 4×; 48 h a 1×). Novos prédios de fim de jogo: ☢️ usina nuclear (300 MW) e 🗼 estação de tratamento (320 de água). Ajuste o ritmo em `LEVEL_HOURS` (`progress.js`).
 - **Estações do ano** (3 meses cada): primavera, verão, outono e inverno mudam as cores, o clima e o consumo — inverno pesa na energia e a beira do mar congela; verão gasta mais água.
 - **Luz nos postes**: postes e avenidas acendem à noite quando a rede tem usina.
 - **Efeitos sonoros** sintetizados (construir, demolir, erro, nível, incêndio/sirene, ondas, pássaros, grilos, vento). Botão 🔊 liga/desliga.
