@@ -133,6 +133,8 @@ export const TOOLS = [
     desc: '+700 de água do mar. Caríssima e gasta muita energia (50 MW), mas resolve uma metrópole. Precisa ficar junto ao mar.' },
 
 
+  { id: 'cityhall', cat: 'services', type: 'bld', kind: 'cityhall', icon: '🏛️', name: 'Prefeitura', cost: 1200, unlock: 0, use: 3, wuse: 1, jobs: 8, upkeep: 70, unique: true,
+    desc: 'O governo da cidade (só uma). Sem ela você não compra áreas, nem constrói serviços (polícia, bombeiros, saúde, escola...) nem usinas maiores. Melhora a arrecadação de impostos e cresce com a cidade (Prefeitura → Secretarias → Centro administrativo), liberando obras maiores. Precisa de estrada, energia e água.' },
   { id: 'park', cat: 'services', type: 'bld', kind: 'park', icon: '🌳', name: 'Parque', cost: 150, unlock: 60, radius: 6, upkeep: 8, noRoad: true,
     desc: 'Atende moradores num raio de 6 casas.' },
   { id: 'fire', cat: 'services', type: 'bld', kind: 'fire', icon: '🚒', name: 'Posto de bombeiros', cost: 1000, unlock: 100, radius: 10, use: 4, wuse: 2, jobs: 6, upkeep: 45, fleet: 2,
@@ -165,10 +167,22 @@ export const TOOLS = [
   { id: 'erase_sewer', cat: 'demolish', type: 'erase', only: 'sewer', icon: '🧹', name: 'Remover esgoto', cost: 0, unlock: 0,
     desc: 'Remove SÓ os canos de esgoto, sem mexer em mais nada.' },
 ];
+// ---------- Pré-requisitos: para comprar certas coisas é preciso já ter outras (tipo de prédio, porte mínimo) ----------
+// Porte: 1 = básico, 2 = evoluído (cidade com 2.500 hab.), 3 = máximo (15.000 hab.). O prédio evolui sozinho quando a cidade cresce e há caixa.
+const REQS = {
+  buy: [['cityhall', 1]], avenue: [['cityhall', 1]],
+  fire: [['cityhall', 1]], police: [['cityhall', 1]], clinic: [['cityhall', 1]], school: [['cityhall', 1]], radio: [['cityhall', 1]],
+  coal: [['cityhall', 1]], wind: [['cityhall', 1]], solar: [['cityhall', 1]], intake: [['cityhall', 1]], stp: [['cityhall', 1]],
+  gas: [['cityhall', 2]], hydro: [['cityhall', 2]], tower: [['cityhall', 2]], burner: [['cityhall', 1], ['dump', 1]],
+  desal: [['cityhall', 3]], nuclear: [['cityhall', 3], ['police', 1], ['fire', 1]],
+  stadium: [['cityhall', 2], ['police', 1], ['fire', 1]],
+  airport: [['cityhall', 3], ['police', 2], ['fire', 2], ['clinic', 2]],
+};
+TOOLS.forEach(t => { if (REQS[t.id]) t.req = REQS[t.id]; });
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const KIND_NAME = { house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
   well: 'Poço artesiano', park: 'Parque', clinic: 'Clínica', school: 'Escola', police: 'Delegacia', fire: 'Bombeiros', radio: 'Estação de rádio',
-  dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento de água',
+  cityhall: 'Prefeitura', dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento de água',
   diesel: 'Gerador a diesel', gas: 'Termelétrica a gás', hydro: 'Hidrelétrica', intake: 'Captação de água', desal: 'Dessalinizadora', stp: 'Estação de esgoto', stadium: 'Estádio', airport: 'Aeroporto' };
 export const BLOCK_NAME = { water: 'água', ice: 'lago congelado', rock: 'rocha', tree: 'floresta' };
 
@@ -201,6 +215,7 @@ export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full
 export const TIER_POP = [0, 2500, 15000];
 export const TIER_MULT = { radius: [1, 1.35, 1.8], jobs: [1, 2, 4], upkeep: [1, 1.8, 3.2], fleet: [1, 2, 3], cap: [1, 2.5, 5], cost: [0, 0.8, 2.0] };
 export const TIER_NAMES = {
+  cityhall: ['Prefeitura', 'Prefeitura e secretarias', 'Centro administrativo'],
   fire: ['Posto de bombeiros', 'Quartel de bombeiros', 'Central de bombeiros'],
   police: ['Delegacia', 'Distrito policial', 'Batalhão de polícia'],
   clinic: ['Posto de saúde', 'Clínica', 'Hospital regional'],

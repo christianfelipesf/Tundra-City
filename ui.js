@@ -54,7 +54,7 @@ function renderItems() {
     const b = document.createElement('button');
     b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}`;
     b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
-    b.onclick = () => setTool(t.id);
+    b.onclick = () => { const lr = city.lockReason(t); if (lr) say(`🔒 ${t.name} exige: ${lr}. Construa antes.`, 'warn'); else setTool(t.id); };
     box.appendChild(b);
   });
 }
@@ -101,7 +101,7 @@ export function initUI(city, cam) {
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
     const i = KEYS.indexOf(k), items = TOOLS.filter(t => t.cat === ui.cat);
-    if (i >= 0 && items[i]) setTool(items[i].id);
+    if (i >= 0 && items[i]) { const lr = city.lockReason(items[i]); if (lr) say(`🔒 ${items[i].name} exige: ${lr}. Construa antes.`, 'warn'); else setTool(items[i].id); }
     else if (k === 'tab') { e.preventDefault(); const n = CATS.findIndex(c => c.id === ui.cat); openCat(CATS[(n + 1) % CATS.length].id); }
     else if (k === 'x' || k === 'delete') setTool('erase');
     else if (k === 'g') $('#ovp').click();
@@ -161,11 +161,11 @@ export function updateUI(city) {
     : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>');
 
   document.querySelectorAll('.tool').forEach(b => {
-    const t = TOOL[b.dataset.id], locked = false;
-    b.classList.toggle('lock', locked);
+    const t = TOOL[b.dataset.id], locked = !!city.lockReason(t);
+    b.classList.toggle('lock', locked); b.title = locked ? `Exige: ${city.lockReason(t)}` : '';
     const cost = t.type === 'erase' ? '' : t.type === 'buy' ? 'a partir de ' + city.cost(t.id, { x: 12, z: 12 }) : city.cost(t.id);
     b.classList.toggle('poor', !locked && cost > city.money);
-    setText(b.querySelector('.ct'), (cost === '' ? '' : (t.type === 'buy' ? (p => p.length ? 'a partir de $' + Math.min(...p) : 'sem áreas à venda')([...Array(NCH * NCH).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci))) : '$' + cost)));
+    setText(b.querySelector('.ct'), locked ? (lr => '🔒 ' + (lr.length > 18 ? lr.slice(0, 17) + '…' : lr))(city.lockReason(t)) : (cost === '' ? '' : (t.type === 'buy' ? (p => p.length ? 'a partir de $' + Math.min(...p) : 'sem áreas à venda')([...Array(NCH * NCH).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci))) : '$' + cost)));
   });
   document.querySelectorAll('.tab').forEach(t => {
     const items = TOOLS.filter(x => x.cat === t.dataset.cat);
