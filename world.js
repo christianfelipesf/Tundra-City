@@ -183,13 +183,6 @@ export function createWorld(scene, biome) {
   };
   const setPipesVisible = v => pipeRoot.setEnabled(v);
 
-  // borda do mapa (na costa o lado do mar fica aberto)
-  const rock = biome.c.border;
-  box(null, rock, SIZE + 0.8, 0.22, 0.4, SIZE / 2, -0.1, -0.2);
-  box(null, rock, SIZE + 0.8, 0.22, 0.4, SIZE / 2, -0.1, SIZE + 0.2);
-  if (biome.id !== 'coast') box(null, rock, 0.4, 0.22, SIZE, -0.2, -0.1, SIZE / 2);
-  box(null, rock, 0.4, 0.22, SIZE, SIZE + 0.2, -0.1, SIZE / 2);
-
   // plano invisível para o mouse
   const pick = BABYLON.MeshBuilder.CreateGround('pick', { width: SIZE + 40, height: SIZE + 40 }, scene);
   pick.position.set(SIZE / 2, 0, SIZE / 2); pick.visibility = 0;
