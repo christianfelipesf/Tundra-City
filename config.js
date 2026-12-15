@@ -128,10 +128,10 @@ export const TOOLS = [
   { id: 'radio', cat: 'services', type: 'bld', kind: 'radio', icon: '📻', name: 'Estação de rádio', cost: 900, unlock: 350, radius: 12, use: 4, jobs: 4, upkeep: 30,
     desc: 'Entretenimento e informação num raio de 12 casas: moradores mais felizes e menos risco de incêndio e crime na região.' },
 
-  { id: 'dump', cat: 'trash', type: 'bld', kind: 'dump', icon: '🗑️', name: 'Aterro sanitário', cost: 500, unlock: 30, radius: 14, use: 1, jobs: 3, upkeep: 15, fleet: 2, cap: 1500,
-    desc: 'Recolhe o lixo das casas e lojas num raio de 14 que estejam ligadas a ele por estrada (sem precisar de rota exata) e guarda aqui. Enche com o tempo! Cheira mal num raio de 5.' },
-  { id: 'burner', cat: 'trash', type: 'bld', kind: 'burner', icon: '♨️', name: 'Usina de incineração', cost: 1800, unlock: 250, radius: 14, power: 10, jobs: 8, upkeep: 50, fleet: 3, cap: 400, burn: 5,
-    desc: 'Recolhe e queima o lixo das construções ligadas por estrada num raio de 14 e gera +10 MW enquanto houver lixo. Solta fumaça num raio de 4. Ligue-a com fiação.' },
+  { id: 'dump', cat: 'trash', type: 'bld', kind: 'dump', icon: '🗑️', name: 'Aterro sanitário', cost: 500, unlock: 30, radius: 5, use: 1, jobs: 3, upkeep: 15, fleet: 2, cap: 4000,
+    desc: 'Recolhe o lixo de toda a cidade ligada a ele por estrada, não importa a distância: pode ficar longe das casas! Enche com o tempo. Cheira mal num raio de 5 (o círculo mostrado), então mantenha longe de moradias.' },
+  { id: 'burner', cat: 'trash', type: 'bld', kind: 'burner', icon: '♨️', name: 'Usina de incineração', cost: 1800, unlock: 250, radius: 4, power: 10, jobs: 8, upkeep: 50, fleet: 3, cap: 400, burn: 5,
+    desc: 'Recolhe e queima o lixo de toda a cidade ligada a ela por estrada, não importa a distância, e gera +10 MW enquanto houver lixo. Solta fumaça num raio de 4 (o círculo mostrado): fique longe das casas. Ligue-a com fiação.' },
 
   { id: 'erase', cat: 'demolish', type: 'erase', icon: '🧨', name: 'Demolir tudo', cost: 0, unlock: 0,
     desc: 'Remove, por clique: prédio → poste → cano → zona → estrada. (Clique direito rápido também demole.)' },
