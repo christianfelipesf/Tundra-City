@@ -111,6 +111,7 @@ export class City {
     } else if (d.type === 'line') {
       if (t.b) return { ok: false, reason: 'Há um prédio aqui. Passe a ' + (d.layer === 'pole' ? 'fiação' : d.layer === 'sewer' ? 'rede de esgoto' : 'tubulação') + ' ao lado.' };
       if (t[d.layer]) return { ok: false, silent: true, reason: '' };
+      if (d.layer === 'pole' && NB8.some(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.pole)) return { ok: false, reason: 'Postes não podem ficar colados: deixe pelo menos 1 casa livre entre eles (eles se ligam a até 2 casas).' };
     } else if (d.type === 'zone') {
       if (t.road || t.b || t.lot) return { ok: false, reason: 'Tile ocupado.' };
       if (!this.adjRoad(x, z) && t.zone !== d.zone) return { ok: false, reason: 'Zonas precisam encostar numa estrada. Faça a rua primeiro!' };
@@ -304,9 +305,13 @@ export class City {
     const T = this.w.tiles;
     for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) {
       if (!T[x][z][layer] || c[x * SIZE + z] >= 0) continue;
-      const st = [[x, z]]; c[x * SIZE + z] = n;
+      const st = [[x, z]]; c[x * SIZE + z] = n; const n2 = n;
       while (st.length) {
         const [cx, cz] = st.pop();
+        if (layer === 'pole') {          // fiação: ligações organizadas (ver world.js)
+          for (const n of this.w.poleNeighbors(T[cx][cz])) { const k = n.x * SIZE + n.z; if (c[k] < 0) { c[k] = n2; st.push([n.x, n.z]); } }
+          continue;
+        }
         for (const [dx, dz] of offs) {
           const nx = cx + dx, nz = cz + dz;
           if (nx >= 0 && nz >= 0 && nx < SIZE && nz < SIZE && T[nx][nz][layer] && c[nx * SIZE + nz] < 0) { c[nx * SIZE + nz] = n; st.push([nx, nz]); }
