@@ -53,6 +53,8 @@ export const INCOME_PER_PERSON = 3.0;
 // Resultado aproximado do saldo mensal: 100 hab. ≈ +$400 · 1.000 ≈ +$4,5 mil · 10 mil ≈ +$17 mil · 60 mil ≈ +$25 mil (estimativa por conta, não por partida).
 export const incomeMult = pop => 1 / Math.sqrt(1 + pop / 1500);
 export const ADMIN_PER_PERSON = 0.6;
+// Imposto de conservação: toda obra cara (a partir de ASSET_MIN) paga todo mês ASSET_TAX do seu preço, além da manutenção. É descontado continuamente (a cada passo), não de uma vez.
+export const ASSET_MIN = 1500, ASSET_TAX = 0.006;
 export const MAX_LEVEL = { house: 5, shop: 5, factory: 3 };
 
 // ---------- Ruas: 3 níveis ----------
@@ -82,11 +84,11 @@ export const CATS = [
 export const TOOLS = [
   { id: 'buy', cat: 'land', type: 'buy', icon: '🗺️', name: 'Comprar área', cost: 0, unlock: 0,
     desc: 'Compra uma área enorme (36×36 casas, do tamanho do mapa inicial) ao lado da região que você já tem. O preço sobe a cada compra: o limite é o seu dinheiro.' },
-  { id: 'dirt', cat: 'roads', type: 'road', road: 'dirt', icon: '🟫', name: 'Estrada de terra', cost: 10, unlock: 0, upkeep: 0.5,
+  { id: 'dirt', cat: 'roads', type: 'road', road: 'dirt', icon: '🟫', name: 'Estrada de terra', cost: 10, unlock: 0, upkeep: 0.6,
     desc: 'Barata, mas levanta poeira e limita os prédios ao nível 1.' },
-  { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 30, unlock: 30, upkeep: 1.5,
+  { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 45, unlock: 30, upkeep: 3.5,
     desc: 'Cara. Libera prédios de nível 2 e 3 (a avenida libera 4 e 5), deixa o povo feliz e os veículos andam mais rápido. Pode ser colocado sobre a terra.' },
-  { id: 'avenue', cat: 'roads', type: 'road', road: 'avenue', icon: '🛤️', name: 'Avenida', cost: 90, unlock: 450, upkeep: 4,
+  { id: 'avenue', cat: 'roads', type: 'road', road: 'avenue', icon: '🛤️', name: 'Avenida', cost: 150, unlock: 450, upkeep: 10,
     desc: 'Rua larga com canteiro central e postes de luz: aguenta 2,5× mais trânsito que o asfalto. Libera prédios de nível 4 e 5 (arranha-céus). Pode ser colocada sobre terra ou asfalto.' },
 
   { id: 'res', cat: 'zones', type: 'zone', zone: 'res', icon: '🏠', name: 'Zona residencial', cost: 20, unlock: 0,
