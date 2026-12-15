@@ -44,7 +44,7 @@ export function createVehicles(world) {
       v.k += dt * sp;
       if (v.k >= 1) { v.i++; v.k = 0; continue; }
       const dx = b[0] - a[0], dz = b[1] - a[1], lane = 0.13;
-      v.node.position.set(a[0] + 0.5 + dx * v.k - dz * lane, 0.02, a[1] + 0.5 + dz * v.k + dx * lane);
+      v.node.position.set(a[0] + 0.5 + dx * v.k - dz * lane, 0.02 + world.yOf(a[0], a[1]) * (1 - v.k) + world.yOf(b[0], b[1]) * v.k, a[1] + 0.5 + dz * v.k + dx * lane);
       v.node.rotation.y = Math.atan2(dx, dz);
     }
   }

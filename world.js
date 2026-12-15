@@ -11,6 +11,7 @@ const kindsFor = c => ({
   lake: [c.water, -0.006, 1.0, 0.1, 0.3], ice: ['#d6ecf6', -0.003, 1.0, 0.1, 0.25],
   zoneR: [c.zoneR, 0.012, 0.95, 0.1], zoneC: [c.zoneC, 0.012, 0.95, 0.1], zoneI: [c.zoneI, 0.012, 0.95, 0.1],
   lot: [c.lot, 0.012, 0.95, 0.1], grass: [c.grass, 0.012, 0.95, 0.1],
+  hill1: ['#85ab5b', 0, 1, 0.1], hill2: ['#759c50', 0, 1, 0.1], rock: ['#9b998f', 0, 1, 0.1],
   dirt: ['#a67c4a', 0.004, 1.0, 0.1], paved: ['#4d4f59', 0.035, 1.0, 0.14], avenue: ['#3b3d46', 0.04, 1.0, 0.16],
 });
 
@@ -25,7 +26,20 @@ function lakeAt(x, z) {
   if ((ax + az) % 2 === 1) lz = AREA - 1 - lz;
   return LAKES.some(([cx, cz, r]) => Math.hypot(lx - cx, lz - cz) < r);
 }
-const blockOf = (x, z) => (x < shoreAt(z) || lakeAt(x, z) ? 'water' : null);
+// Rio que corta o mapa de leste a oeste (precisa de ponte) e morros em degraus (dá para construir em cima ou aplainar pagando caro).
+export const HS = 0.4;                                   // altura de cada degrau de morro
+const riverC = x => 70 + 2.6 * Math.sin(x * 0.19 + 1) + 1.2 * Math.sin(x * 0.51);
+const riverAt = (x, z) => x > shoreAt(z) + 1 && Math.abs(z + 0.5 - riverC(x + 0.5)) < 1.5 + 0.5 * Math.sin(x * 0.4);
+const blockOf = (x, z) => (x < shoreAt(z) || riverAt(x, z) || lakeAt(x, z) ? 'water' : null);
+const HILLS = [];
+for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let k = 0; k < 2; k++)
+  HILLS.push([a * AREA + 6 + hash(a, b, 50 + k) * (AREA - 12), b * AREA + 6 + hash(a, b, 60 + k) * (AREA - 12), 3 + hash(a, b, 70 + k) * 3, hash(a, b, 80 + k) > 0.55 ? 3 : 2]);
+const hillH = (x, z) => {
+  if (x <= shoreAt(z) + 5 || Math.abs(z + 0.5 - riverC(x + 0.5)) < 3.6) return 0;
+  let h = 0;
+  for (const [cx, cz, r, pk] of HILLS) { const d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz); if (d < r) h = Math.max(h, Math.ceil(pk * (1 - d / r))); }
+  return h;
+};
 
 export function createWorld(scene, biome, revealed = [biome.start]) {
   const tiles = [];
@@ -39,15 +53,17 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     t.g?.dispose(); t.g = null; t.kind = kind;
     if (!kind) return;                        // sem malha (o mar é um plano só)
     const [hex, top, w, h, emi] = KINDS[kind];
-    t.g = box(null, hex, w, h, w, t.x + 0.5, top - h, t.z + 0.5, emi ? { emi } : {});
+    t.g = box(null, hex, w, h + t.h * HS, w, t.x + 0.5, top - h, t.z + 0.5, emi ? { emi } : {});
   };
+  const yOf = (x, z) => (tiles[x]?.[z]?.h || 0) * HS;
   const baseKind = t => {
+    if (t.river) return frozen ? 'ice' : 'lake';
     if (t.block === 'water') {
       const d = shoreAt(t.z) - t.x;
       return d < 1.8 ? (frozen ? 'ice' : 'shallow') : d < 3.4 ? 'shallow2' : null;   // no inverno a beira do mar congela
     }
     if (t.beach) return t.wet ? 'wet' : hash(t.x, t.z, 4) > 0.5 ? 'beach' : 'beach2';
-    return (t.x + t.z) % 2 ? 'sand' : 'sand2';
+    return t.h >= 3 ? 'rock' : t.h === 2 ? 'hill2' : t.h === 1 ? 'hill1' : (t.x + t.z) % 2 ? 'sand' : 'sand2';
   };
   const clearSdeco = t => { if (t.sdeco.length) { t.sdeco.forEach(d => d.dispose()); t.sdeco.length = 0; } };
 
@@ -73,11 +89,11 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   for (let x = 0; x < SIZE; x++) {
     tiles[x] = [];
     for (let z = 0; z < SIZE; z++) {
-      const t = { x, z, block: blockOf(x, z), beach: false, wet: false, lake: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], sdeco: [], pole: false, pipe: false, sewer: false, poleMesh: [], wires: [], pdeco: [], qdeco: [] };
+      const t = { x, z, h: 0, river: false, block: blockOf(x, z), beach: false, wet: false, lake: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], sdeco: [], pole: false, pipe: false, sewer: false, poleMesh: [], wires: [], pdeco: [], qdeco: [] };
       const sh = shoreAt(z);
       t.lake = t.block === 'water' && x >= sh - 1.8;   // água rasa da beira (congela no inverno)
       t.beach = !t.block && x < sh + 2.4; t.wet = t.beach && x < sh + 0.9;
-      tiles[x][z] = t;
+      tiles[x][z] = t; t.river = t.block === 'water' && riverAt(x, z) && x >= sh; if (!t.block) t.h = hillH(x, z);
       // chão completo nas áreas compradas e na faixa da praia; o resto é o terreno de fora, mais leve
       const open = shown.has(Math.floor(x / AREA) * 10 + Math.floor(z / AREA));
       if (t.block || t.beach || open) setKind(t, baseKind(t));
@@ -122,22 +138,46 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
       haloSrc.material = hm; haloSrc.isVisible = false; haloSrc.isPickable = false;
     }
     const ms = [poolSrc.createInstance('pool')];
-    ms[0].position.set(x, 0.045, z); ms[0].scaling.set(r, 1, r);
-    for (const ry of [0, Math.PI / 2]) { const h = haloSrc.createInstance('halo'); h.position.set(x, hy, z); h.rotation.y = ry; h.scaling.set(0.5, 0.5, 1); ms.push(h); }
+    const yb = yOf(t.x, t.z);
+    ms[0].position.set(x, 0.045 + yb, z); ms[0].scaling.set(r, 1, r);
+    for (const ry of [0, Math.PI / 2]) { const h = haloSrc.createInstance('halo'); h.position.set(x, hy + yb, z); h.rotation.y = ry; h.scaling.set(0.5, 0.5, 1); ms.push(h); }
     ms.forEach(m => { m.isPickable = false; m.setEnabled(false); });
     lamps.push({ ms, t }); return ms;
   };
-  // faixas centrais conectando às estradas vizinhas
+  // faixas centrais conectando às estradas vizinhas; curva suave quando a rua faz uma dobra; ponte sobre o rio
   const decorate = t => {
     t.deco.forEach(d => d.dispose()); t.deco.length = 0;
     if (!t.road) return;
+    const yb = yOf(t.x, t.z);
     const avenue = t.road === 'avenue', paved = t.road === 'paved' || avenue;
-    const col = avenue ? '#f2c94c' : paved ? '#e6dfb6' : '#8f6a3c', top = avenue ? 0.04 : paved ? 0.035 : 0.004, th = 0.006;
+    const col = avenue ? '#f2c94c' : paved ? '#e6dfb6' : '#8f6a3c', top = (avenue ? 0.04 : paved ? 0.035 : 0.004) + yb, th = 0.006;
     const cx = t.x + 0.5, cz = t.z + 0.5;
-    let n = 0;
+    const conn = [];
+    DIRS.forEach(([dx, dz], i) => { if (tiles[t.x + dx]?.[t.z + dz]?.road) conn.push(i); });
+    const n = conn.length;
+    if (t.river) {      // ponte: pilares na água e guarda-corpos nos lados
+      const alongX = conn.some(i => i % 2 === 0) || !conn.length;
+      for (const sx of [-0.38, 0.38]) for (const sz of [-0.38, 0.38]) t.deco.push(cyl(null, '#7a7468', 0.14, 0.55, 0.14, cx + sx, -0.5, cz + sz));
+      for (const s of [-0.47, 0.47]) {
+        t.deco.push(box(null, '#8b7355', alongX ? 1 : 0.04, 0.03, alongX ? 0.04 : 1, cx + (alongX ? 0 : s), top + 0.13, cz + (alongX ? s : 0)));
+        for (const p of [-0.45, 0, 0.45]) t.deco.push(box(null, '#6e5a42', 0.05, 0.13, 0.05, cx + (alongX ? p : s), top, cz + (alongX ? s : p)));
+      }
+    }
+    const corner = !avenue && n === 2 && conn[0] % 2 !== conn[1] % 2;
+    if (corner) {       // dobra arredondada: arco de raio 0,5 ligando o meio das duas bordas
+      const [d1, d2] = [DIRS[conn[0]], DIRS[conn[1]]], wd = paved ? 0.05 : 0.22;
+      const px = cx + (d1[0] + d2[0]) * 0.5, pz = cz + (d1[1] + d2[1]) * 0.5;
+      const a1 = Math.atan2(-d2[1], -d2[0]), a2 = Math.atan2(-d1[1], -d1[0]);
+      let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const N = 6, pt = k => [px + 0.5 * Math.cos(a1 + da * k / N), pz + 0.5 * Math.sin(a1 + da * k / N)];
+      for (let k = 0; k < N; k++) {
+        const p = pt(k), q = pt(k + 1), len = Math.hypot(q[0] - p[0], q[1] - p[1]) + 0.01;
+        t.deco.push(box(null, col, wd, th, len, (p[0] + q[0]) / 2, top, (p[1] + q[1]) / 2, { ry: Math.atan2(q[0] - p[0], q[1] - p[1]) }));
+      }
+      return;
+    }
     DIRS.forEach(([dx, dz], i) => {
-      if (!tiles[t.x + dx]?.[t.z + dz]?.road) return;
-      n++;
+      if (!conn.includes(i)) return;
       const horiz = i % 2 === 0, wd = avenue ? 0.03 : paved ? 0.05 : 0.22;
       if (avenue) {          // faixa dupla amarela + calçadas claras nas bordas
         for (const o of [-0.035, 0.035]) t.deco.push(box(null, col, horiz ? 0.5 : wd, th, horiz ? wd : 0.5, cx + dx * 0.25 + (horiz ? 0 : o), top, cz + dz * 0.25 + (horiz ? o : 0)));
@@ -146,9 +186,9 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     });
     if (avenue) {
       t.deco.push(box(null, col, 0.1, th, 0.1, cx, top, cz));
-      if ((t.x + t.z) % 2 === 0) {   // poste de luz
-        t.deco.push(cyl(null, '#6b6f78', 0.03, 0.34, 0.03, cx + 0.44, 0.04, cz + 0.44));
-        t.deco.push(box(null, '#fff1b0', 0.09, 0.04, 0.09, cx + 0.44, 0.38, cz + 0.44, { emi: 0.9 }));
+      if ((t.x + t.z) % 2 === 0 && !t.river) {   // poste de luz
+        t.deco.push(cyl(null, '#6b6f78', 0.03, 0.34, 0.03, cx + 0.44, 0.04 + yb, cz + 0.44));
+        t.deco.push(box(null, '#fff1b0', 0.09, 0.04, 0.09, cx + 0.44, 0.38 + yb, cz + 0.44, { emi: 0.9 }));
         t.deco.push(...lampPool(cx + 0.44, cz + 0.44, 1.3, t, 0.4));
       }
     } else if (!n) t.deco.push(box(null, col, 0.12, th, 0.12, cx, top, cz));
@@ -177,7 +217,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   const POLE_OFF = [];
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) POLE_OFF.push([dx, dz]);
   const key = t => t.x * SIZE + t.z;
-  const top = t => [t.x + 0.84, 0.62, t.z + 0.84];
+  const top = t => [t.x + 0.84, 0.62 + yOf(t.x, t.z), t.z + 0.84];
   // Ligações organizadas: um poste liga aos postes em linha reta (mesma fileira/coluna) a 1 ou 2 casas — no máximo 4 fios por poste.
   // Se um poste não tem nenhum vizinho em linha, liga ao mais próximo (até 2 casas, em diagonal) para não ficar isolado.
   const orthLinked = (a, b) => {
@@ -212,7 +252,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     if (!t.pole) return;
     for (const n of mine) {
       const a = top(t), b = top(n), L = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      const m = box(null, '#202020', 0.016, 0.016, L, (a[0] + b[0]) / 2, 0.61, (a[2] + b[2]) / 2);
+      const m = box(null, '#202020', 0.016, 0.016, L, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.01, (a[2] + b[2]) / 2);
       m.lookAt(new B.Vector3(b[0], b[1] - 0.01, b[2]));
       t.wires.push(m);
     }
@@ -221,11 +261,11 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     const t = tiles[x][z]; t.pole = on;
     t.poleMesh.forEach(m => m.dispose()); t.poleMesh.length = 0;
     if (on) {
-      const [px, , pz] = top(t);
-      t.poleMesh.push(cyl(null, '#6b4a2b', 0.06, 0.64, 0.06, px, 0, pz),
-        box(null, '#6b4a2b', 0.26, 0.03, 0.04, px, 0.56, pz),
-        box(null, '#d9d9d9', 0.04, 0.05, 0.04, px - 0.1, 0.6, pz), box(null, '#d9d9d9', 0.04, 0.05, 0.04, px + 0.1, 0.6, pz),
-        box(null, '#3b3d46', 0.14, 0.03, 0.05, px, 0.5, pz - 0.06), box(null, '#fff3c0', 0.07, 0.03, 0.05, px, 0.47, pz - 0.1, { emi: 0.25 }));
+      const [px, , pz] = top(t), yb = yOf(x, z);
+      t.poleMesh.push(cyl(null, '#6b4a2b', 0.06, 0.64, 0.06, px, yb, pz),
+        box(null, '#6b4a2b', 0.26, 0.03, 0.04, px, 0.56 + yb, pz),
+        box(null, '#d9d9d9', 0.04, 0.05, 0.04, px - 0.1, 0.6 + yb, pz), box(null, '#d9d9d9', 0.04, 0.05, 0.04, px + 0.1, 0.6 + yb, pz),
+        box(null, '#3b3d46', 0.14, 0.03, 0.05, px, 0.5 + yb, pz - 0.06), box(null, '#fff3c0', 0.07, 0.03, 0.05, px, 0.47 + yb, pz - 0.1, { emi: 0.25 }));
       t.poleMesh.push(...lampPool(px, pz - 0.1, 1.5, t, 0.5));
     }
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) { const n = tiles[x + dx]?.[z + dz]; if (n) calcPole(n); }
@@ -237,13 +277,13 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   const decoratePipe = t => {
     t.pdeco.forEach(d => d.dispose()); t.pdeco.length = 0;
     if (!t.pipe) return;
-    const cx = t.x + 0.5, cz = t.z + 0.5;
+    const cx = t.x + 0.5, cz = t.z + 0.5, yb = yOf(t.x, t.z);
     DIRS.forEach(([dx, dz], i) => {
       if (!tiles[t.x + dx]?.[t.z + dz]?.pipe) return;
       const h = i % 2 === 0;
-      t.pdeco.push(box(pipeRoot, '#3da5e0', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.05, cz + dz * 0.25, { emi: 0.5 }));
+      t.pdeco.push(box(pipeRoot, '#3da5e0', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.05 + yb, cz + dz * 0.25, { emi: 0.5 }));
     });
-    t.pdeco.push(box(pipeRoot, '#3da5e0', 0.14, 0.04, 0.14, cx, 0.05, cz, { emi: 0.5 }));
+    t.pdeco.push(box(pipeRoot, '#3da5e0', 0.14, 0.04, 0.14, cx, 0.05 + yb, cz, { emi: 0.5 }));
   };
   const setPipe = (x, z, on) => {
     const t = tiles[x][z]; t.pipe = on; decoratePipe(t);
@@ -252,19 +292,26 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   const decorateSewer = t => {   // esgoto: marrom, mais baixo que a água, no mesmo grupo dos canos
     t.qdeco.forEach(d => d.dispose()); t.qdeco.length = 0;
     if (!t.sewer) return;
-    const cx = t.x + 0.5, cz = t.z + 0.5;
+    const cx = t.x + 0.5, cz = t.z + 0.5, yb = yOf(t.x, t.z);
     DIRS.forEach(([dx, dz], i) => {
       if (!tiles[t.x + dx]?.[t.z + dz]?.sewer) return;
       const h = i % 2 === 0;
-      t.qdeco.push(box(pipeRoot, '#8a5a2b', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.03, cz + dz * 0.25, { emi: 0.4 }));
+      t.qdeco.push(box(pipeRoot, '#8a5a2b', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.03 + yb, cz + dz * 0.25, { emi: 0.4 }));
     });
-    t.qdeco.push(box(pipeRoot, '#8a5a2b', 0.14, 0.04, 0.14, cx, 0.03, cz, { emi: 0.4 }));
+    t.qdeco.push(box(pipeRoot, '#8a5a2b', 0.14, 0.04, 0.14, cx, 0.03 + yb, cz, { emi: 0.4 }));
   };
   const setSewer = (x, z, on) => {
     const t = tiles[x][z]; t.sewer = on; decorateSewer(t);
     for (const [dx, dz] of DIRS) { const n = tiles[x + dx]?.[z + dz]; if (n?.sewer) decorateSewer(n); }
   };
   const setPipesVisible = v => pipeRoot.setEnabled(v);
+
+  // aplaina um degrau do morro (o tile precisa estar vazio)
+  const setHeight = (x, z, h) => {
+    const t = tiles[x][z]; t.h = h;
+    if (t.g) { t.g.dispose(); t.g = null; t.kind = ''; setKind(t, baseKind(t)); }
+    if (t.pipe) setPipe(x, z, true); if (t.sewer) setSewer(x, z, true);
+  };
 
   // plano invisível para o mouse
   const pick = BABYLON.MeshBuilder.CreateGround('pick', { width: SIZE + 40, height: SIZE + 40 }, scene);
@@ -291,11 +338,11 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     for (const t of lakeTiles) setKind(t, baseKind(t));
   };
   // recolore o chão pela estação (os materiais são compartilhados: muda tudo de uma vez)
-  const setGround = (c1, c2) => { mat(KINDS.sand[0]).diffuseColor.copyFrom(c1); mat(KINDS.sand2[0]).diffuseColor.copyFrom(c2); };
+  const setGround = (c1, c2) => { mat(KINDS.sand[0]).diffuseColor.copyFrom(c1); mat(KINDS.sand2[0]).diffuseColor.copyFrom(c2); mat(KINDS.hill1[0]).diffuseColor.copyFrom(c1.scale(0.86)); mat(KINDS.hill2[0]).diffuseColor.copyFrom(c2.scale(0.74)); };
   const update = dt => {
     tt += dt;
     for (const f of foam) { const k = (Math.sin(tt * 1.1 + f.ph) + 1) / 2; f.m.position.x = f.x0 - 0.35 + k * 0.3; f.m.scaling.x = 0.12 + k * 0.1; }
   };
 
-  return { tiles, inB, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible };
+  return { tiles, inB, yOf, setHeight, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible };
 }

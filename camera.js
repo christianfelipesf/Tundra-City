@@ -19,6 +19,7 @@ export function setupCamera(scene, canvas, center = [SIZE / 2, SIZE / 2]) {
   const api = {
     target: cam.target,
     rotate(a) { t.yaw += a; },
+    focus(x, z) { t.tx = s.tx = x; t.tz = s.tz = z; },
     tilt(a) { t.pitch = clamp(t.pitch + a, 0.35, 1.3); },
     zoom(f) { t.dist = clamp(t.dist * f, 9, 170); },
     drag(dx, dy) { t.yaw -= dx * 0.008; t.pitch = clamp(t.pitch - dy * 0.006, 0.35, 1.3); s.yaw = t.yaw; s.pitch = t.pitch; },

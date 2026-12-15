@@ -449,7 +449,7 @@ const BUILD = {
 };
 
 // Cria a "visão" 3D de um prédio. Retorna controle com tick/setPowered/dispose.
-export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1]) {
+export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1], y0 = 0) {
   const [fw, fd] = fp, fs = Math.min(fw, fd), cx0 = tx + fw / 2, cz0 = tz + fd / 2;
   const f = frame(kind, seed);
   const height = BUILD[kind](f, level);
@@ -461,12 +461,12 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
   const inner = f.node;
   const node = new B.TransformNode('b' + kind);
   inner.parent = node; inner.rotation.y = rot * Math.PI / 2;
-  node.position.set(cx0, 0, cz0); node.scaling.set(fw, fs, fd);
+  node.position.set(cx0, y0, cz0); node.scaling.set(fw, fs, fd);
   let age = animate ? 0 : 1, lights;
   if (animate) node.scaling.y = 0.01 * fs;
   const smokes = f.smokes.map(sp => {
     const ps = new B.ParticleSystem('smoke', 50, node.getScene());
-    ps.particleTexture = softTexture(); ps.emitter = new B.Vector3(cx0 + sp.x * fw, sp.y * fs, cz0 + sp.z * fd);
+    ps.particleTexture = softTexture(); ps.emitter = new B.Vector3(cx0 + sp.x * fw, y0 + sp.y * fs, cz0 + sp.z * fd);
     ps.minEmitBox = new B.Vector3(-sp.w * fw, 0, 0); ps.maxEmitBox = new B.Vector3(sp.w * fw, 0, 0);
     ps.direction1 = new B.Vector3(0.15, 1, 0.05); ps.direction2 = new B.Vector3(0.35, 1, -0.05);
     ps.minEmitPower = 0.25; ps.maxEmitPower = 0.5; ps.emitRate = sp.rate;
@@ -478,7 +478,7 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
   });
   let flame = null, fumes = null;
   const makeFire = () => {
-    const sc = node.getScene(), pos = new B.Vector3(cx0, height * 0.55 * fs, cz0);
+    const sc = node.getScene(), pos = new B.Vector3(cx0, y0 + height * 0.55 * fs, cz0);
     flame = new B.ParticleSystem('flame', 90, sc);
     flame.particleTexture = softTexture(); flame.emitter = pos;
     flame.minEmitBox = new B.Vector3(-0.3, 0, -0.3); flame.maxEmitBox = new B.Vector3(0.3, 0.1, 0.3);
@@ -497,7 +497,7 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
     fumes.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
   };
   return {
-    node, height,
+    node, height: height * fs, y0,
     tick(dt) {
       if (age < 1) { age = Math.min(1, age + dt * 2.5); const k = age; node.scaling.y = fs * Math.max(0.01, 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) * (1 - k * 0.2)); }
       for (const a of f.anims) a(dt);

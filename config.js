@@ -165,6 +165,8 @@ export const TOOLS = [
     desc: 'Remove, por clique: prédio → poste → cano → zona → estrada. (Clique direito rápido também demole.)' },
   { id: 'erase_pole', cat: 'demolish', type: 'erase', only: 'pole', icon: '✂️', name: 'Remover fiação', cost: 0, unlock: 0,
     desc: 'Remove SÓ os postes/fios, sem mexer em mais nada.' },
+  { id: 'flatten', cat: 'demolish', type: 'terrain', icon: '⛏️', name: 'Aplainar morro', cost: 220, unlock: 0,
+    desc: 'Remove um degrau do morro (terraplanagem é cara: $220 por degrau, cada tile). O tile precisa estar vazio. Prédios grandes só cabem em terreno plano.' },
   { id: 'erase_pipe', cat: 'demolish', type: 'erase', only: 'pipe', icon: '🪠', name: 'Remover canos', cost: 0, unlock: 0,
     desc: 'Remove SÓ os canos, sem mexer em mais nada.' },
   { id: 'erase_sewer', cat: 'demolish', type: 'erase', only: 'sewer', icon: '🧹', name: 'Remover esgoto', cost: 0, unlock: 0,

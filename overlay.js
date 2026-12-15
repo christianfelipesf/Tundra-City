@@ -24,7 +24,7 @@ export function createOverlay() {
         cur[i]?.m.dispose(); cur[i] = null;
         if (!s) continue;
         const x = Math.floor(i / SIZE), z = i % SIZE;
-        const m = box(null, COLORS[layer][s], 0.94, 0.02, 0.94, x + 0.5, 0.045, z + 0.5, { alpha: s === 3 ? 0.62 : 0.4, emi: 0.8 });
+        const m = box(null, COLORS[layer][s], 0.94, 0.02, 0.94, x + 0.5, 0.045 + city.w.yOf(x, z), z + 0.5, { alpha: s === 3 ? 0.62 : 0.4, emi: 0.8 });
         cur[i] = { s, m };
       }
     },
