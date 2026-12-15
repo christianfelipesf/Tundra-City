@@ -104,7 +104,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <div class="panel stat" title="Felicidade média dos moradores">😊 <span id="happy">0%</span> <span class="bar"><i id="hbar"></i></span></div>
   <div class="panel stat" title="Energia usada / produzida">⚡ <span id="power">0/0 MW</span> <span class="bar"><i id="pbar"></i></span></div>
   <div class="panel stat" title="Água usada / produzida">💧 <span id="water">0/0</span> <span class="bar"><i id="wbar"></i></span></div>
-  <div class="panel stat"><span id="sky">☀️</span> <span id="clock">09:00</span> <small>· mês <span id="month">1</span></small></div>
+  <div class="panel stat"><span id="sky">☀️</span> <span id="clock">09:00</span> <small>· <span id="season">🌸</span> mês <span id="month">1</span></small></div>
   <div class="panel stat" title="Velocidade">
     <button data-sp="0">⏸</button><button data-sp="1" class="on">▶</button><button data-sp="2">⏩</button><button data-sp="4">⏭</button></div>
   <div class="panel stat" title="Imposto: mais imposto = mais dinheiro, menos felicidade">🏛️
@@ -128,7 +128,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
     <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
-    <button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
+    <button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
     <button id="tgltools" title="Câmera, mapas e salvar">🧰</button><button id="tglleft" title="Metas, demanda e pedidos">📋</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
@@ -151,7 +151,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <h1>🏙️ Tundra City</h1>
   Construa uma cidade — e prepare-se: <b>os moradores são exigentes</b> e a cidade dá trabalho.<br>
   <div id="savewrap" style="display:none;margin:8px 0"><button id="cont" style="margin:0 8px 0 0;font-size:14px">▶ Continuar jogo salvo</button><small id="continfo" style="opacity:.8"></small></div>
-  <div id="pickwrap"><b style="color:var(--acc)">Escolha o local:</b><div id="pick"></div><div id="bioinfo" style="font-size:13px;opacity:.9;min-height:34px"></div></div><br>
+  
   • <b>Estradas</b> são caras no começo (ficam mais baratas conforme a cidade cresce). Terra é barata, asfalto libera prédios maiores.<br>
   • <b>Energia</b>: a usina gera, a <b>fiação</b> 🔌 (postes) leva até os prédios. Prédio sem poste colado fica no escuro.<br>
   • <b>Água</b>: o <b>poço artesiano</b> ⛲ (a bomba usa energia!) manda água por <b>canos</b> 🚰 subterrâneos até os prédios.<br>

@@ -11,28 +11,18 @@ import { createOverlay } from './overlay.js';
 import { BIOMES, AREA, NCH } from './config.js';
 import { createPlots } from './plots.js';
 import { serialize, migrate, apply, AUTO_KEY } from './save.js';
+import { sfx, isMuted, setMuted, ambient } from './audio.js';
 import { initUI, updateUI, say, currentOverlay, sel } from './ui.js';
 
 const $ = s => document.querySelector(s);
 const canvas = document.getElementById('c');
-let started = false, chosen = localStorage.getItem('tundra.biome');
-if (!BIOMES[chosen]) chosen = 'coast';
+let started = false;
+const chosen = 'coast';
 
-// ----- tela inicial: escolha do local -----
-const pick = $('#pick');
-function showBio(id) {
-  chosen = id; localStorage.setItem('tundra.biome', id);
-  pick.querySelectorAll('.bio').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-  const b = BIOMES[id]; $('#bioinfo').textContent = b.blurb;
-}
-Object.values(BIOMES).forEach(b => {
-  const d = document.createElement('div'); d.className = 'bio'; d.dataset.id = b.id;
-  d.innerHTML = `<span class="ic">${b.icon}</span><b>${b.name}</b>`; d.onclick = () => showBio(b.id); pick.appendChild(d);
-});
-showBio(chosen);
+// ----- tela inicial: só existe o cenário costeiro (os outros estão arquivados em archive/) -----
 $('#again').onclick = () => location.reload();
 const launch = (biomeId, save) => {
-  started = true; $('#intro').style.display = 'none'; $('#pickwrap').style.display = 'none'; $('#savewrap').style.display = 'none';
+  started = true; $('#intro').style.display = 'none'; $('#savewrap').style.display = 'none';
   $('#go').textContent = 'Continuar'; start(biomeId, save);
 };
 $('#go').onclick = () => {
@@ -126,7 +116,7 @@ function start(biomeId, save) {
   initUI(city, cam);
   window.game = { city, cam, scene, world, vehicles, plots, serialize: () => serialize(city, biomeId) };
   cur = { city, biomeId };
-  let lastMonth = city.month;
+  let lastMonth = city.month, lastSeason = '', firstFrame = true;
   const autosave = () => { if (autoOn()) saveToBrowser(); };
 
   const overlay = createOverlay();
@@ -134,7 +124,12 @@ function start(biomeId, save) {
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     cam.update(dt);
+    const sid = city.season.id;
+    if (sid !== lastSeason) { lastSeason = sid; scenery.setSeason(sid, firstFrame); world.setFrozen(sid === 'winter'); }
+    firstFrame = false;
     scenery.update(cam.target, city.hour, dt);
+    world.setGround(...scenery.ground); world.update(dt);
+    ambient(dt, { night: city.night, season: sid });
     const ovl = currentOverlay();
     world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool));
     city.update(dt);
@@ -146,6 +141,8 @@ function start(biomeId, save) {
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
     if ((ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
   });
+  const snd = $('#snd'); const showSnd = () => { snd.textContent = isMuted() ? '🔇' : '🔊'; };
+  showSnd(); snd.onclick = () => { setMuted(!isMuted()); showSnd(); sfx('click'); };
   engine.runRenderLoop(() => scene.render());
   window.addEventListener('resize', () => engine.resize());
 }

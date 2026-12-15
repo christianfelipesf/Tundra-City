@@ -1,7 +1,8 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
-import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES,
+import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, seasonOf, SEASON_MODS,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, MAX_PLOTS,
   plotPrice, MAX_LEVEL, levelNeeded } from './config.js';
+import { sfx } from './audio.js';
 import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
 import { createView } from './buildings.js';
 
@@ -174,11 +175,13 @@ export class City {
     b.view.setActive(b.kind === 'factory' ? b.working : true);
     if (b.fire) b.view.setFire(true);
   }
+  get season() { return seasonOf(this.month); }
   def(b) { return TOOLS.find(t => t.kind === b.kind); }
   useOf(b) {   // consumo de energia (aquecimento pesa mais em biomas frios)
-    if (b.kind === 'house') return HOUSE.use[b.level] * this.mods.power;
-    if (b.kind === 'shop') return SHOP.use[b.level] * this.mods.power;
-    if (b.kind === 'factory') return FACTORY.use[b.level] * this.mods.power;
+    const sp = SEASON_MODS[this.season.id].power;   // inverno: aquecimento
+    if (b.kind === 'house') return HOUSE.use[b.level] * this.mods.power * sp;
+    if (b.kind === 'shop') return SHOP.use[b.level] * this.mods.power * sp;
+    if (b.kind === 'factory') return FACTORY.use[b.level] * this.mods.power * sp;
     return this.def(b)?.use || 0;
   }
   plantOut(b) {
@@ -188,9 +191,10 @@ export class City {
     return d.power;
   }
   waterOf(b) {
-    if (b.kind === 'house') return HOUSE.water[b.level];
-    if (b.kind === 'shop') return SHOP.water[b.level];
-    if (b.kind === 'factory') return FACTORY.water[b.level];
+    const sw = SEASON_MODS[this.season.id].water;   // verão: mais consumo de água
+    if (b.kind === 'house') return HOUSE.water[b.level] * sw;
+    if (b.kind === 'shop') return SHOP.water[b.level] * sw;
+    if (b.kind === 'factory') return FACTORY.water[b.level] * sw;
     return this.def(b)?.wuse || 0;
   }
 
@@ -215,6 +219,13 @@ export class City {
   }
   refreshLights() {
     for (const b of this.buildings) { b.view.setLights(this.night && b.working); }
+    const S = SIZE, T = this.w.tiles;   // postes e avenidas acendem à noite se a rede tiver usina
+    const lit = t => {
+      if (t.pole) return this.prodE[this.ec[t.x * S + t.z]] > 0;
+      for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) { const n = T[t.x + dx]?.[t.z + dz]; if (n?.pole && this.prodE[this.ec[n.x * S + n.z]] > 0) return true; }
+      return false;
+    };
+    this.w.refreshLamps(this.night, lit);
   }
 
   // ---------- simulação ----------
@@ -541,7 +552,7 @@ export class City {
     }
   }
   ignite(b) {
-    b.fire = { hp: 100, truck: false, fought: false };
+    b.fire = { hp: 100, truck: false, fought: false }; sfx('fire', 2); if (this.buildings.some(s => s.kind === 'fire' && s.working)) setTimeout(() => sfx('siren', 3), 600);
     b.view.setFire(true);
     this.say(`🔥 Incêndio em ${KIND_NAME[b.kind].toLowerCase()}! ${this.buildings.some(s => s.kind === 'fire' && s.working) ? 'Os bombeiros foram acionados.' : 'Não há bombeiros funcionando!'}`, 'bad');
     this.dispatchFire(b);
@@ -736,6 +747,7 @@ export class City {
   endMonth() {
     this.money += Math.round(this.income - this.expense);
     this.month++;
+    const se = this.season; if (seasonOf(this.month - 1) !== se) { this.say(`${se.icon} Chegou ${se.id === 'winter' ? 'o' : 'a'} ${se.name}! ${({ spring: 'Os dias ficam amenos.', summer: 'Calor: as casas gastam mais água.', autumn: 'Esfria um pouco: o consumo de energia sobe.', winter: 'Frio: o aquecimento pesa na energia e a beira do mar congela.' })[se.id]}`, ''); sfx('season', 3); }
     if (this.left >= 3) this.say(`👋 ${this.left} moradores se mudaram, insatisfeitos com a cidade.`, 'bad');
     this.left = 0;
     if (this.pop < 30 && this.money < 100 && this.grants < 1) {     // uma única ajuda do governo
@@ -776,7 +788,7 @@ export class City {
     this.lvl++; this.plotsVer++; this.money += m.reward;
     this.say(`🎉 Nível ${this.lvl}: ${m.name}! Prêmio de $${m.reward.toLocaleString('pt-BR')}.`, 'good');
     this.say('🔓 Liberado: ' + unlocksOf(this.lvl).join(' · '), 'good');
-    this.levelUpAt = this.time;
+    this.levelUpAt = this.time; sfx('levelup', 1);
   }
 
   // ---------- mapa de cobertura (onde a fiação/água chega) ----------
@@ -874,7 +886,7 @@ export class City {
         if (d?.power) L.push(`Produz ${Math.round(this.plantOut(b) * 10) / 10} MW`, b.powered ? '✅ Ligada à fiação' : '🔌 Sem fiação');
         if (d?.wsupply) L.push(`Produz ${d.wsupply} de água`, b.powered ? '✅ Bomba ligada' : '🔌 Bomba sem energia');
         if (!d?.power && !d?.wsupply && this.useOf(b)) L.push(b.powered ? `⚡ Usa ${Math.round(this.useOf(b) * 10) / 10} MW` : '🔌 Sem energia');
-        if (this.waterOf(b) && !d?.wsupply) L.push(b.watered ? `💧 Usa ${this.waterOf(b)} de água` : '🚱 Sem água');
+        if (this.waterOf(b) && !d?.wsupply) L.push(b.watered ? `💧 Usa ${Math.round(this.waterOf(b) * 10) / 10} de água` : '🚱 Sem água');
         if (b.kind !== 'park' && !d?.noRoad && !this.adjRoad(b.x, b.z)) L.push('🚧 Sem estrada');
       }
       return L.join('<br>');

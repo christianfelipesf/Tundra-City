@@ -5,6 +5,23 @@ export const SIZE = AREA * NCH;    // mundo SIZE x SIZE (108 x 108)
 export const STEP = 0.5;           // segundos por passo da simulação (a 1x)
 export const MONTH_STEPS = 30;     // passos por mês (15 s a 1x)
 export const START_MONEY = 5000;
+// costa a oeste: x < shoreAt(z) é mar
+export const shoreAt = z => 5 + 2.2 * Math.sin(z * 0.28 + 1) + 1.4 * Math.sin(z * 0.67 + 2);
+
+// ---------- Estações do ano (3 meses cada; o jogo começa na primavera) ----------
+export const SEASONS = [
+  { id: 'spring', name: 'Primavera', icon: '🌸' }, { id: 'summer', name: 'Verão', icon: '☀️' },
+  { id: 'autumn', name: 'Outono', icon: '🍂' }, { id: 'winter', name: 'Inverno', icon: '❄️' },
+];
+export const seasonOf = month => SEASONS[Math.floor(((month - 1) % 12) / 3)];
+// look = cores do chão, tom do mar e do céu · mods = efeitos no jogo (energia: aquecimento; água: calor)
+export const SEASON_LOOK = {
+  spring: { g1: '#9acb6a', g2: '#92c363', sea: [1, 1, 1], clear: [0.58, 0.8, 0.96], hi: 0.62, si: 0.9 },
+  summer: { g1: '#8fb465', g2: '#88ad5f', sea: [1, 1, 1], clear: [0.5, 0.78, 0.98], hi: 0.66, si: 1.0 },
+  autumn: { g1: '#c2a65a', g2: '#b99b50', sea: [0.9, 0.95, 1], clear: [0.72, 0.76, 0.84], hi: 0.58, si: 0.8 },
+  winter: { g1: '#e6eef4', g2: '#d8e4ed', sea: [0.78, 0.9, 1], clear: [0.7, 0.79, 0.9], hi: 0.52, si: 0.62 },
+};
+export const SEASON_MODS = { spring: { power: 1, water: 1 }, summer: { power: 1, water: 1.15 }, autumn: { power: 1.05, water: 1 }, winter: { power: 1.25, water: 1 } };
 export const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export const BANKRUPT = -2500;     // abaixo disso a cidade quebra (fim de jogo)
 
@@ -24,27 +41,6 @@ export const BIOMES = {
     c: { g1: '#8fb465', g2: '#88ad5f', beach: '#e6d8a6', water: '#2f7bc0', ice: '#b5d8ea', rock: '#8c877b', outer: '#86a95c', border: '#d8c89a',
       zoneR: '#c9df86', zoneC: '#8ccae8', zoneI: '#c9ab82', lot: '#c3b8a0', grass: '#6fae4a' },
     sky: { clear: [0.56, 0.79, 0.96], hemi: [1, 0.98, 0.92], ground: [0.52, 0.6, 0.48], hi: 0.62, sun: [1, 0.96, 0.86], si: 0.92 },
-  },
-  tundra: {
-    id: 'tundra', start: [1, 1], icon: '🌾', name: 'Tundra', blurb: 'Planície fria e ventosa, com lagos congelados. Aquecer custa mais energia.',
-    mods: { road: 1, power: 1.2, wind: 1.3, upkeep: 1.1 }, fog: 0.008,
-    c: { g1: '#a5a78b', g2: '#9d9f84', beach: '#b8b79c', water: '#4f86b8', ice: '#b5d8ea', rock: '#8a877f', outer: '#9a9c80', border: '#c7c2a8',
-      zoneR: '#bfd882', zoneC: '#8dbddb', zoneI: '#c6a67f', lot: '#bdb7a0', grass: '#76a44f' },
-    sky: { clear: [0.74, 0.8, 0.85], hemi: [0.92, 0.95, 1], ground: [0.5, 0.5, 0.45], hi: 0.6, sun: [1, 0.97, 0.9], si: 0.8 },
-  },
-  mountain: {
-    id: 'mountain', start: [1, 1], icon: '⛰️', name: 'Montanha', blurb: 'Vale entre montanhas: pouco espaço e estradas 30% mais caras, mas muito vento.',
-    mods: { road: 1.3, power: 1, wind: 1.6, upkeep: 1.05 }, fog: 0.007,
-    c: { g1: '#97a176', g2: '#909a70', beach: '#b4b293', water: '#3f86c8', ice: '#b5d8ea', rock: '#86817a', outer: '#8a946b', border: '#b8b296',
-      zoneR: '#c0d97f', zoneC: '#8ec3e0', zoneI: '#c8a880', lot: '#bab39b', grass: '#6aa148' },
-    sky: { clear: [0.6, 0.78, 0.93], hemi: [1, 0.97, 0.9], ground: [0.5, 0.55, 0.45], hi: 0.62, sun: [1, 0.95, 0.85], si: 0.88 },
-  },
-  snow: {
-    id: 'snow', start: [1, 1], icon: '❄️', name: 'Neve', blurb: 'Inverno rigoroso: aquecimento gasta 50% mais energia e a manutenção é mais cara. Nevasca constante.',
-    mods: { road: 1.15, power: 1.5, wind: 1.2, upkeep: 1.25 }, fog: 0.009,
-    c: { g1: '#dde6ee', g2: '#cfdbe6', beach: '#c7d5e1', water: '#4a85c0', ice: '#a9d2ea', rock: '#8e8a86', outer: '#dfe8f0', border: '#aebccb',
-      zoneR: '#a6d58a', zoneC: '#8bb9e3', zoneI: '#d3b48c', lot: '#cfcfd0', grass: '#7fb85c' },
-    sky: { clear: [0.72, 0.8, 0.9], hemi: [0.92, 0.96, 1], ground: [0.55, 0.62, 0.75], hi: 0.55, sun: [1, 0.97, 0.92], si: 0.62 },
   },
 };
 
