@@ -136,6 +136,7 @@ export function setupInput(scene, canvas, city, cam) {
   canvas.addEventListener('pointerdown', e => {
     canvas.focus();
     if (e.pointerType === 'touch') { e.preventDefault(); return touchDown(e); }
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}   // soltar o botão fora da janela também é percebido
     if (e.button === 0) {
       if (!sel.tool) { const t = tileAt(e.offsetX, e.offsetY); pin.tile = t && pin.tile && pin.tile[0] === t[0] && pin.tile[1] === t[1] ? null : t; return; }
       if (lineTool()) { const t0 = tileAt(e.offsetX, e.offsetY); if (t0) { drag = { a: t0, path: [t0] }; showPath(drag.path); } return; }
@@ -155,6 +156,9 @@ export function setupInput(scene, canvas, city, cam) {
   window.addEventListener('pointercancel', e => { if (e.pointerType === 'touch') touchUp(e); });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return touchMove(e);
+    if (rdown && !(e.buttons & 2)) rdown = null;       // botão solto fora da tela: não deixa a câmera "grudada" no mouse
+    if (mdown && !(e.buttons & 4)) mdown = false;
+    if (down && !(e.buttons & 1)) { down = false; last = null; if (drag) commitPath(); }
     if (rdown) { const dx = e.clientX - rdown.x, dy = e.clientY - rdown.y; rdown.x = e.clientX; rdown.y = e.clientY; rdown.moved += Math.abs(dx) + Math.abs(dy); cam.drag(dx, dy); return; }
     if (mdown) { cam.panDrag(e.movementX, e.movementY); return; }
     hover = tileAt(e.offsetX, e.offsetY);
@@ -162,6 +166,7 @@ export function setupInput(scene, canvas, city, cam) {
     if (down) act(hover);
   });
   canvas.addEventListener('pointerleave', () => { hover = null; });
+  window.addEventListener('blur', () => { rdown = null; mdown = false; down = false; last = null; if (drag) { drag = null; endPath(); } });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   // pré-visualização atualizada todo quadro

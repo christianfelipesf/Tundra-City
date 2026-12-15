@@ -103,3 +103,10 @@ Os preços sobem em degraus: cada melhoria custa várias vezes a anterior e, qua
 | Estádio · aeroporto | $120.000 · $1.500.000 | $1.100 · $6.000 |
 
 Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutenção e imposto, mais que o dobro do diesel (~$50); a usina a gás passa de $5.000/mês e a nuclear de $50.000/mês — falência na certa. Com 1.000 habitantes o gás cai para ~$900/mês e com 5.000 a nuclear para ~$10.000/mês. O limite de crédito do banco subiu para $4.000 + $40/hab. (+ $5.000 por nível de Prefeitura).
+
+## Gerenciamento e objetivo final
+- **📜 Leis municipais** (exigem a Prefeitura): coleta seletiva (−40% de lixo), economia de energia (−10% de consumo), incentivo à indústria (+30% nas fábricas, −2 de felicidade) e turismo (+15% nas lojas). Cada lei tem custo mensal.
+- **🎲 Eventos aleatórios**: boom econômico, temporada de turistas (verão), greve, verba federal, tempestade e multa ambiental.
+- **📊 Estatísticas**: gráficos de população e caixa por mês (entram no save).
+- **Objetivo final**: ✈️ aeroporto funcionando (8.000 habitantes, $900 mil, 150 MW, muita água) zera o jogo.
+- Tela inicial resumida; o mouse não "gruda" mais na câmera quando o botão é solto fora da janela.

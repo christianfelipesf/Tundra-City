@@ -1,4 +1,4 @@
-import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN } from './config.js';
+import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN, POLICIES } from './config.js';
 import { MARCOS, marcosDone } from './progress.js';
 
 const $ = s => document.querySelector(s);
@@ -70,6 +70,33 @@ export function initUI(city, cam) {
     $('#bk-log').innerHTML = city.ledger.length ? city.ledger.map(e => `<div><span style="opacity:.7">mês ${e.month}</span> · ${e.text} <b style="color:${e.amount >= 0 ? '#8fdc8f' : '#ff8a7a'}">${e.amount >= 0 ? '+' : '−'}$${Math.abs(e.amount).toLocaleString('pt-BR')}</b></div>`).join('') : '<i style="opacity:.6">Nada de especial ainda.</i>';
     $('#bk-info').innerHTML = `Dívida: <b>$${Math.round(city.debt).toLocaleString('pt-BR')}</b> · Limite de crédito: <b>$${city.creditLimit().toLocaleString('pt-BR')}</b><br>Juros: <b>${(city.interestRate() * 100).toFixed(1)}% ao mês</b> = $${Math.round(city.debt * city.interestRate()).toLocaleString('pt-BR')}/mês (descontado continuamente)<br><small>O limite cresce com a população e a Prefeitura. Os juros sobem com o endividamento. Se o caixa passar de −$2.500 a cidade quebra!</small>`;
   };
+  // leis municipais
+  const laws = $('#laws'), lwShow = () => {
+    const gov = city.buildings.some(b => b.kind === 'cityhall');
+    $('#lw-info').textContent = gov ? 'Cada lei custa por mês enquanto estiver valendo. Escolha com cuidado.' : '🔒 Construa a Prefeitura (aba Serviços) para decretar leis.';
+    $('#lw-list').innerHTML = POLICIES.map(p => `<div class="bk-row"><button data-law="${p.id}" style="min-width:150px;${city.pol(p.id) ? 'background:#3f7a3b' : ''}">${p.icon} ${p.name}: ${city.pol(p.id) ? 'LIGADA' : 'desligada'}</button><span style="font-size:12px;flex:1">${p.desc} <b>$${Math.round(p.cost(city.pop)).toLocaleString('pt-BR')}/mês</b></span></div>`).join('');
+    laws.querySelectorAll('[data-law]').forEach(b => { b.onclick = () => { const r = city.togglePolicy(b.dataset.law); if (!r.ok) say('⚠️ ' + r.reason, 'warn'); else sfx('place'); lwShow(); }; });
+  };
+  $('#lawsbtn').onclick = () => { lwShow(); laws.style.display = 'flex'; };
+  $('#lw-close').onclick = () => { laws.style.display = 'none'; };
+  // estatísticas
+  const stats = $('#stats'), chart = (id, arr, color, label) => {
+    const cv = $(id), g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+    g.fillStyle = '#fff9'; g.font = '12px sans-serif'; g.fillText(label, 8, 14);
+    if (arr.length < 2) { g.fillText('(aguarde alguns meses…)', 8, H / 2); return; }
+    const mn = Math.min(0, ...arr), mx = Math.max(1, ...arr), X = i => 8 + (W - 16) * i / (arr.length - 1), Y = v => H - 8 - (H - 30) * (v - mn) / (mx - mn || 1);
+    g.strokeStyle = '#fff3'; g.beginPath(); g.moveTo(8, Y(0)); g.lineTo(W - 8, Y(0)); g.stroke();
+    g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); arr.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
+    g.fillStyle = color; g.fillText(Math.round(arr[arr.length - 1]).toLocaleString('pt-BR'), W - 90, 14);
+  };
+  const stShow = () => {
+    const h = city.hist, n = v => '$' + Math.round(v).toLocaleString('pt-BR');
+    $('#st-info').innerHTML = `Habitantes: <b>${city.pop.toLocaleString('pt-BR')}</b> · Caixa: <b>${n(city.money)}</b> · Saldo mensal: <b>${n(city.income - city.expense)}</b>${city.fx ? `<br>${city.fx.text} (${city.fx.months} meses)` : ''}${city.won ? '<br>🏆 Jogo zerado!' : ''}`;
+    chart('#st-pop', h.map(e => e.pop), '#7fd1ff', 'População por mês'); chart('#st-money', h.map(e => e.money), '#8fdc8f', 'Dinheiro em caixa por mês');
+  };
+  $('#statsbtn').onclick = () => { stShow(); stats.style.display = 'flex'; };
+  $('#st-close').onclick = () => { stats.style.display = 'none'; };
+  setInterval(() => { if (stats.style.display === 'flex') stShow(); if (laws.style.display === 'flex') lwShow(); }, 1500);
   $('#bankbtn').onclick = () => { bkShow(); bank.style.display = 'flex'; };
   $('#bk-close').onclick = () => { bank.style.display = 'none'; };
   bank.querySelectorAll('[data-borrow]').forEach(b => { b.onclick = () => { const r = city.borrow(+b.dataset.borrow); if (!r.ok) say('⚠️ ' + r.reason, 'warn'); bkShow(); }; });
@@ -142,7 +169,7 @@ export function updateUI(city) {
   if ($('#left').style.top !== topPx) { $('#left').style.top = topPx; $('#side').style.top = topPx; }
   setText($('#money'), '$' + Math.floor(city.money).toLocaleString('pt-BR'));
   const net = Math.round(city.income - city.expense);
-  if (city.fin) { const f = city.fin, n = v => '$' + Math.round(v).toLocaleString('pt-BR'), tip = `Receita: ${n(f.inc)}/mês (entra continuamente)\nDescontado continuamente:\n • Ruas: ${n(f.roads)}/mês\n • Fiação, canos e esgoto: ${n(f.lines)}/mês\n • Manutenção dos prédios: ${n(f.bld)}/mês\n • Imposto de conservação das obras caras: ${n(f.assets)}/mês\n • Serviços públicos (por habitante): ${n(f.admin)}/mês${f.interest ? `\n • Juros do empréstimo: ${n(f.interest)}/mês` : ''}`; const p = $('#money').parentElement; if (p.title !== tip) p.title = tip; }
+  if (city.fin) { const f = city.fin, n = v => '$' + Math.round(v).toLocaleString('pt-BR'), tip = `Receita: ${n(f.inc)}/mês (entra continuamente)\nDescontado continuamente:\n • Ruas: ${n(f.roads)}/mês\n • Fiação, canos e esgoto: ${n(f.lines)}/mês\n • Manutenção dos prédios: ${n(f.bld)}/mês\n • Imposto de conservação das obras caras: ${n(f.assets)}/mês\n • Serviços públicos (por habitante): ${n(f.admin)}/mês${f.interest ? `\n • Juros do empréstimo: ${n(f.interest)}/mês` : ''}${f.laws ? `\n • Leis municipais: ${n(f.laws)}/mês` : ''}`; const p = $('#money').parentElement; if (p.title !== tip) p.title = tip; }
   const n = $('#net'); setText(n, `(${net >= 0 ? '+' : ''}${net}/mês)${city.debt ? ' · dívida $' + Math.round(city.debt).toLocaleString('pt-BR') : ''}`); n.style.color = net >= 0 ? '#8fdc8f' : '#ff8a7a';
   setText($('#pop'), city.pop.toLocaleString('pt-BR')); setText($('#rank'), city.rank);
   setText($('#happy'), Math.round(city.happy) + '%'); $('#hbar').style.width = city.happy + '%';

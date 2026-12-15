@@ -155,8 +155,8 @@ export const TOOLS = [
 
   { id: 'stadium', cat: 'services', type: 'bld', kind: 'stadium', fp: [4, 3], icon: '🏟️', name: 'Estádio de futebol', cost: 120000, unlock: 0, radius: 16, use: 25, wuse: 15, jobs: 60, upkeep: 1100, minPop: 1500,
     desc: 'Entretenimento num raio de 16 casas e renda de bilheteria (cresce com a população). Caríssimo: só compensa em cidade grande (a partir de 1.500 habitantes). Precisa de estrada, energia e água.' },
-  { id: 'airport', cat: 'services', type: 'bld', kind: 'airport', fp: [6, 4], icon: '✈️', name: 'Aeroporto', cost: 1500000, unlock: 0, use: 150, wuse: 80, jobs: 400, upkeep: 6000, minPop: 20000, noiseR: 9,
-    desc: 'O GRANDE OBJETIVO: uma cidade com aeroporto funcionando vira capital do país. Exige 20.000 habitantes, 150 MW, muita água e estrada; gera turismo, mas custa uma fortuna e faz barulho num raio de 9.' },
+  { id: 'airport', cat: 'services', type: 'bld', kind: 'airport', fp: [6, 4], icon: '✈️', name: 'Aeroporto', cost: 900000, unlock: 0, use: 150, wuse: 80, jobs: 400, upkeep: 6000, minPop: 8000, noiseR: 9,
+    desc: 'O GRANDE OBJETIVO: uma cidade com aeroporto funcionando vira capital do país. Exige 8.000 habitantes, 150 MW, muita água e estrada; gera turismo, mas custa uma fortuna e faz barulho num raio de 9.' },
 
   { id: 'dump', cat: 'trash', type: 'bld', kind: 'dump', fp: [2, 2], icon: '🗑️', name: 'Aterro sanitário', cost: 900, unlock: 30, radius: 5, use: 1, jobs: 3, upkeep: 18, fleet: 2, cap: 4000,
     desc: 'Recolhe o lixo de toda a cidade ligada a ele por estrada, não importa a distância: pode ficar longe das casas! Enche com o tempo. Cheira mal num raio de 5 (o círculo mostrado), então mantenha longe de moradias.' },
@@ -230,3 +230,20 @@ export const TIER_NAMES = {
   radio: ['Rádio comunitária', 'Emissora de rádio', 'Rede de rádio e TV'],
   stp: ['ETE primária', 'ETE secundária', 'ETE terciária (reuso)'],
 };
+
+// Leis municipais (exigem a Prefeitura): cada uma tem um custo mensal e muda a cidade.
+export const POLICIES = [
+  { id: 'recycle', icon: '♻️', name: 'Coleta seletiva', cost: pop => 60 + pop * 0.12, desc: 'Gera 40% menos lixo: aterro e incinerador duram muito mais.' },
+  { id: 'saving', icon: '💡', name: 'Economia de energia', cost: pop => 80 + pop * 0.15, desc: 'Campanha de consumo consciente: casas, lojas e fábricas gastam 10% menos energia.' },
+  { id: 'industry', icon: '🏭', name: 'Incentivo à indústria', cost: pop => 0, desc: 'Isenções para fábricas: elas rendem +30%, mas o povo reclama do barulho (−2 de felicidade).' },
+  { id: 'tourism', icon: '🏖️', name: 'Turismo costeiro', cost: pop => 100 + pop * 0.1, desc: 'Campanha de marketing: lojas rendem +15%.' },
+];
+// Eventos aleatórios (rolam no fim de alguns meses): bons e ruins, para a cidade nunca ficar parada.
+export const EVENTS = [
+  { id: 'boom', w: 3, text: '📈 Boom econômico! A arrecadação sobe 25% pelos próximos 3 meses.', mult: 1.25, months: 3 },
+  { id: 'tourists', w: 2, text: '🏖️ Temporada de turistas: o comércio rende mais (+20%) por 2 meses.', mult: 1.2, months: 2, season: 'summer' },
+  { id: 'strike', w: 2, text: '🚧 Greve geral: a arrecadação cai 25% por 2 meses.', mult: 0.75, months: 2, minPop: 300 },
+  { id: 'grant', w: 3, text: '🏛️ Verba federal liberada para a cidade!', money: pop => 300 + pop * 1.5 },
+  { id: 'storm', w: 2, text: '⛈️ Tempestade! Os reparos custaram caro.', money: pop => -(200 + pop * 1.2), minPop: 150 },
+  { id: 'fine', w: 1, text: '🌫️ Multa ambiental: a poluição da cidade chegou aos jornais.', money: pop => -(150 + pop * 0.8), minPop: 500, smog: true },
+];

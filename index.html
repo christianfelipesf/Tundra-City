@@ -41,7 +41,8 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 .toast.bad{border-left-color:#ff6a55}.toast.good{border-left-color:#6ccf7a}.toast.warn{border-left-color:#ffc14d}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 #intro{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
-#intro .box{max-width:560px;max-height:92vh;overflow:auto;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:22px 26px;line-height:1.5;font-size:14px}
+#intro .box{max-width:480px;max-height:92vh;display:flex;flex-direction:column;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.45;font-size:13px}
+#intro .ibody{overflow:auto;min-height:0;flex:1}#intro .lead{margin:0 0 6px}#intro .steps{margin:6px 0;padding-left:20px}#intro details{margin-top:6px;opacity:.9}#intro summary{cursor:pointer;color:var(--acc)}#intro .more{font-size:12px;margin-top:4px}#intro .ibtns{text-align:center;padding-top:8px}
 #intro h1{margin:0 0 6px;color:var(--acc)}#intro kbd{background:#0006;border:1px solid #fff3;border-radius:4px;padding:0 5px}
 #intro button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
@@ -53,7 +54,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 .sm-grp{display:flex;flex-direction:column;gap:6px;margin-top:12px}.sm-grp button{text-align:left;padding:8px 12px}.sm-grp button:disabled{opacity:.4;cursor:default}
 .sm-grp .danger{background:#5a2a22}.sm-chk{font-size:13px;display:flex;gap:6px;align-items:center}
 #over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}
-#bank{display:none;position:fixed;inset:0;background:#000b;z-index:12;align-items:center;justify-content:center}#bank .box{width:min(470px,94vw);background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.5}#bank h1{margin:0 0 6px;color:var(--acc);font-size:22px}.bk-row{margin:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#bank,#laws,#stats{display:none;position:fixed;inset:0;background:#000b;z-index:12;align-items:center;justify-content:center}#bank .box,#laws .box,#stats .box{width:min(470px,94vw);background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.5}#bank h1,#laws h1,#stats h1{margin:0 0 6px;color:var(--acc);font-size:22px}.bk-row{margin:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #win{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center}#win .box{max-width:440px;background:#1f2a1a;border:1px solid #f2c14e;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}#win h1{margin:0 0 8px;color:#f2c14e}#win button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
@@ -88,7 +89,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   .tool{flex:0 0 auto;width:68px;height:62px}.tool .k{display:none}
   #toasts{bottom:calc(148px + var(--sa));width:94vw}.toast{font-size:12px;padding:4px 9px}
   #pick{grid-template-columns:repeat(2,1fr)}
-  #intro .box{padding:16px;font-size:13px;margin:6px}
+  #intro .box{padding:14px;font-size:12.5px;margin:6px;max-height:94vh}
   #intro button{padding:12px 24px}
   .kbd-only{display:none}
 }
@@ -130,7 +131,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
     <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
-    <button id="bankbtn" title="Banco: empréstimos">🏦</button><button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
+    <button id="bankbtn" title="Banco: empréstimos">🏦</button><button id="lawsbtn" title="Leis municipais (exigem a Prefeitura)">📜</button><button id="statsbtn" title="Estatísticas da cidade">📊</button><button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
     <button id="tgltools" title="Câmera, mapas e salvar">🧰</button><button id="tglleft" title="Metas, demanda e pedidos">📋</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
@@ -140,6 +141,10 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <div id="fab"><button id="fi" title="Aproximar">＋</button><button id="fo" title="Afastar">－</button><button id="fl" title="Girar para a esquerda">⟲</button><button id="fr" title="Girar para a direita">⟳</button>
   <button id="fnav" title="Modo navegar: 1 dedo move o mapa mesmo com ferramenta">✋</button><button id="fdel" title="Demolir">🧨</button><button id="fx" title="Soltar ferramenta">✖</button></div>
 <div id="toasts"></div>
+<div id="laws"><div class="box"><h1>📜 Leis municipais</h1><div id="lw-info" style="font-size:12px;opacity:.85"></div><div id="lw-list"></div><button id="lw-close" style="margin-top:10px">Fechar</button></div></div>
+<div id="stats"><div class="box" style="width:min(560px,96vw)"><h1>📊 Estatísticas</h1><div id="st-info" style="font-size:12px"></div>
+  <canvas id="st-pop" width="520" height="110" style="width:100%;background:#0003;border-radius:8px;margin-top:6px"></canvas><canvas id="st-money" width="520" height="110" style="width:100%;background:#0003;border-radius:8px;margin-top:6px"></canvas>
+  <button id="st-close" style="margin-top:10px">Fechar</button></div></div>
 <div id="bank"><div class="box"><h1>🏦 Banco</h1><div id="bk-info"></div>
   <div class="bk-row"><b>Pegar empréstimo:</b> <button data-borrow="2000">$2 mil</button><button data-borrow="5000">$5 mil</button><button data-borrow="20000">$20 mil</button><button data-borrow="50000">$50 mil</button></div>
   <div class="bk-row"><b>Pagar dívida:</b> <button data-repay="2000">$2 mil</button><button data-repay="10000">$10 mil</button><button data-repay="all">Quitar tudo</button></div>
@@ -157,23 +162,28 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <div id="dock"><div id="items" class="panel"></div><div id="tabs" class="panel"></div></div>
 <div id="intro"><div class="box">
   <h1>🏙️ Tundra City</h1>
-  Construa uma cidade — e prepare-se: <b>os moradores são exigentes</b> e a cidade dá trabalho.<br>
-  <div id="savewrap" style="display:none;margin:8px 0"><button id="cont" style="margin:0 8px 0 0;font-size:14px">▶ Continuar jogo salvo</button><small id="continfo" style="opacity:.8"></small></div>
-  
-  • <b>Estradas</b> são caras no começo (ficam mais baratas conforme a cidade cresce). Terra é barata, asfalto libera prédios maiores.<br>
-  • <b>Energia</b>: a usina gera, a <b>fiação</b> 🔌 (postes) leva até os prédios. Prédio sem poste colado fica no escuro.<br>
-  • <b>Água</b>: o <b>poço artesiano</b> ⛲ (a bomba usa energia!) manda água por <b>canos</b> 🚰 subterrâneos até os prédios.<br>
-  • <b>Zonas</b> (residencial / comercial / industrial) viram prédios sozinhas, com estrada ao lado, fiação e canos.<br>
-  • <b>Indústria</b> e usina a carvão fazem barulho e fumaça: mantenha longe de casas e lojas!<br>
-  • <b>Serviços de verdade</b>: incêndios e assaltos acontecem; os bombeiros e a polícia saem dos quartéis e vão até o local. O <b>lixo</b> é recolhido por caminhões e levado ao aterro (que enche) ou à usina de incineração (que gera energia).<br>
-  • Os moradores pedem parques, lojas, empregos, clínica, escola, polícia, bombeiros, rádio, asfalto, ar limpo… Fique de olho nos balões e no painel de pedidos. Há ciclo de dia e noite.<br>
-  • <b>Áreas</b>: você começa só com uma área enorme do mundo. Compre as áreas vizinhas (aba 🗺️ Áreas) conforme a cidade cresce.<br>
-  • <b>Metas</b>: cumpra as metas do painel para subir de nível, ganhar prêmio e liberar construções, ruas e áreas.<br>
-  • <b>Zonas e prédios só nascem ao lado de ruas.</b> As ruas têm 3 níveis (terra, asfalto, avenida) e congestionam quando a cidade cresce — veja o mapa 🚦. Casas e lojas evoluem até arranha-céus nas áreas valorizadas.<br>
-  • <b>Salvar</b>: 💾 baixa seu progresso, 📂 carrega. O jogo também salva sozinho no navegador a cada mês; saves antigos são adaptados às atualizações.<br><br>
-  <div class="touch-help" style="margin:4px 0"><b>📱 No toque:</b> com uma ferramenta, arraste 1 dedo para pintar ruas/zonas/fios/canos (ou demolir); para prédios e compras, o fantasma aparece acima do dedo: ajuste arrastando e solte para confirmar · 2 dedos sempre navegam: pinça = zoom, girar os dedos = girar, arrastar = mover · botões à direita: ＋ － zoom, ⟲ ⟳ girar, ✋ modo navegar (1 dedo move o mapa), 🧨 demolir, ✖ soltar a ferramenta · 📋 abre metas, demanda e pedidos.</div>
-  <span class="kbd-only"><b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.</span><br>
-  <center><button id="go">Começar</button> <button id="opensaves" style="background:#3b3226">💾 Saves</button></center>
+  <div class="ibody">
+    <p class="lead">Construa uma cidade costeira do zero: ruas, energia ⚡, água 💧, zonas e serviços. Os moradores são exigentes e o dinheiro é curto. <b>Objetivo final: ✈️ o aeroporto.</b></p>
+    <div id="savewrap" style="display:none;margin:6px 0"><button id="cont" style="margin:0 8px 0 0;font-size:14px">▶ Continuar jogo salvo</button><small id="continfo" style="opacity:.8"></small></div>
+    <ol class="steps">
+      <li>Faça uma <b>estrada de terra</b> (arraste: ela dobra sozinha).</li>
+      <li>Ponha um <b>gerador a diesel</b> ⚡ e um <b>poço</b> ⛲ longe das casas.</li>
+      <li>Ligue tudo com <b>fiação</b> 🔌 e <b>canos</b> 🚰.</li>
+      <li>Pinte <b>zonas</b> ao lado da rua: os prédios nascem sozinhos.</li>
+      <li>Siga os <b>Marcos</b> e os pedidos dos moradores; construa a <b>Prefeitura</b> para liberar obras maiores.</li>
+    </ol>
+    <details><summary>Mais dicas e controles</summary>
+      <div class="more">
+        • Obras caras gastam <b>imposto todo mês</b>: no começo, só o básico. Se faltar dinheiro, o 🏦 banco empresta.<br>
+        • Indústria e usinas fazem fumaça e barulho: longe das casas. Há incêndios, crimes e lixo: bombeiros, polícia e aterro.<br>
+        • Ruas e usinas melhoram em degraus (cada nível custa muito mais). Rio: use pontes e torres de transmissão. Morros: aplainar custa caro.<br>
+        • O jogo salva sozinho no navegador (💾 para baixar/carregar arquivo).<br>
+        <div class="touch-help" style="margin:4px 0"><b>📱 Toque:</b> arraste 1 dedo com uma ferramenta para pintar; prédios aparecem acima do dedo (solte para confirmar) · 2 dedos: pinça = zoom, girar = girar, arrastar = mover · ✋ navegar · 📋 metas e pedidos.</div>
+        <span class="kbd-only"><b>Controles:</b> clique/arraste esquerdo constrói (Shift inverte a dobra) · clique direito rápido demole · botão direito arrastado (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira · <kbd>W A S D</kbd> move · roda = zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta · <kbd>Espaço</kbd> pausa.</span>
+      </div>
+    </details>
+  </div>
+  <div class="ibtns"><button id="go">Começar</button> <button id="opensaves" style="background:#3b3226">💾 Saves</button></div>
 </div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>window.BABYLON||document.write('<script src="https://cdn.jsdelivr.net/npm/babylonjs/babylon.js"><\/script>')</script>
