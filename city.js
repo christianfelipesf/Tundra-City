@@ -1,7 +1,7 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, seasonOf, SEASON_MODS,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
-  plotPrice, MAX_LEVEL } from './config.js';
+  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON } from './config.js';
 import { sfx } from './audio.js';
 import { MARCOS, marcosDone, rankOf } from './progress.js';
 import { createView } from './buildings.js';
@@ -738,7 +738,7 @@ export class City {
       if (t.pole) exp += TOOL.pole.upkeep * this.mods.upkeep;
       if (t.pipe) exp += TOOL.pipe.upkeep * this.mods.upkeep;
     }
-    this.income = inc; this.expense = exp;
+    this.income = inc * incomeMult(this.pop); this.expense = exp + this.pop * ADMIN_PER_PERSON;
   }
 
   endMonth() {
