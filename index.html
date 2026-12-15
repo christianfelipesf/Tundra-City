@@ -27,20 +27,27 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #side{position:fixed;top:64px;right:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 #side .grp{display:flex;gap:4px}
 #info{min-width:170px;font-size:13px;line-height:1.45;display:none}
-#bar{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;padding:6px 8px;max-width:calc(100vw - 16px)}
-.grp2{display:flex;gap:3px;padding-right:8px;border-right:1px solid var(--line)}
-.grp2:last-child{border:0;padding:0}
-.tool{position:relative;width:57px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:10px;line-height:1.05;text-align:center}
+#dock{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 16px)}
+#items{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:6px 8px}
+#tabs{display:flex;gap:4px;padding:4px 6px}
+.tab{display:flex;align-items:center;gap:5px;padding:5px 11px;font-size:13px}.tab .ic{font-size:17px}.tab.on{background:#b9812b;border-color:var(--acc)}.tab.lock{opacity:.45}
+.tool{position:relative;width:78px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;font-size:10px;line-height:1.05;text-align:center}
 .tool .ic{font-size:22px}.tool .ct{color:var(--acc);font-weight:700}.tool .k{position:absolute;top:2px;left:4px;font-size:9px;opacity:.55}
 .tool.lock{opacity:.4}.tool.poor .ct{color:#ff8a7a}
-#toasts{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(640px,94vw)}
+#toasts{position:fixed;bottom:140px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(640px,94vw)}
 .toast{background:#1d1812ee;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:6px 12px;font-size:14px;animation:in .25s;max-width:100%}
 .toast.bad{border-left-color:#ff6a55}.toast.good{border-left-color:#6ccf7a}.toast.warn{border-left-color:#ffc14d}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 #intro{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
-#intro .box{max-width:520px;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:22px 26px;line-height:1.5;font-size:14px}
+#intro .box{max-width:560px;max-height:92vh;overflow:auto;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:22px 26px;line-height:1.5;font-size:14px}
 #intro h1{margin:0 0 6px;color:var(--acc)}#intro kbd{background:#0006;border:1px solid #fff3;border-radius:4px;padding:0 5px}
 #intro button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
+#pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
+.bio{background:#33291d;border:2px solid #ffffff22;border-radius:10px;padding:8px 6px;text-align:center;cursor:pointer;font-size:12px;line-height:1.25}
+.bio b{display:block;font-size:14px;margin:2px 0}.bio .ic{font-size:28px}.bio.on{border-color:var(--acc);background:#4d3a1f}
+#over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}
+#over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
+#over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
 @media(max-width:800px){#left{width:200px}.tool{width:56px}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -79,18 +86,21 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <div id="pinbody"></div></div>
 </div>
 <div id="toasts"></div>
-<div id="bar" class="panel"></div>
+<div id="over"><div class="box"><h1>📉 Falência</h1><div id="overmsg">A cidade quebrou: as dívidas passaram do limite.</div><button id="again">Novo jogo</button></div></div>
+<div id="dock"><div id="items" class="panel"></div><div id="tabs" class="panel"></div></div>
 <div id="intro"><div class="box">
-  <h1>🏜️ Tundra City</h1>
-  Construa uma cidade no deserto — e prepare-se: <b>os moradores são exigentes</b>.<br><br>
+  <h1>🏙️ Tundra City</h1>
+  Construa uma cidade — e prepare-se: <b>os moradores são exigentes</b> e a cidade dá trabalho.<br>
+  <div id="pickwrap"><b style="color:var(--acc)">Escolha o local:</b><div id="pick"></div><div id="bioinfo" style="font-size:13px;opacity:.9;min-height:34px"></div></div><br>
   • <b>Estradas</b> são caras no começo (ficam mais baratas conforme a cidade cresce). Terra é barata, asfalto libera prédios maiores.<br>
   • <b>Energia</b>: a usina gera, a <b>fiação</b> 🔌 (postes) leva até os prédios. Prédio sem poste colado fica no escuro.<br>
   • <b>Água</b>: o <b>poço artesiano</b> ⛲ (a bomba usa energia!) manda água por <b>canos</b> 🚰 subterrâneos até os prédios.<br>
   • <b>Zonas</b> (residencial / comercial / industrial) viram prédios sozinhas, com estrada ao lado, fiação e canos.<br>
   • <b>Indústria</b> e usina a carvão fazem barulho e fumaça: mantenha longe de casas e lojas!<br>
-  • Os moradores pedem parques, lojas, empregos, clínica, escola, polícia, asfalto, ar limpo… Fique de olho nos balões e no painel de pedidos. Há ciclo de dia e noite.<br>
+  • <b>Serviços de verdade</b>: incêndios e assaltos acontecem; os bombeiros e a polícia saem dos quartéis e vão até o local. O <b>lixo</b> é recolhido por caminhões e levado ao aterro (que enche) ou à usina de incineração (que gera energia).<br>
+  • Os moradores pedem parques, lojas, empregos, clínica, escola, polícia, bombeiros, rádio, asfalto, ar limpo… Fique de olho nos balões e no painel de pedidos. Há ciclo de dia e noite.<br>
   • Novas construções são liberadas conforme a população cresce.<br><br>
-  <b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>1</kbd>–<kbd>9</kbd> escolhem ferramentas · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.<br>
+  <b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.<br>
   <center><button id="go">Começar</button></center>
 </div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>

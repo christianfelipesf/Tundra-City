@@ -186,6 +186,72 @@ const BUILD = {
     return 1.3;
   },
 
+  fire(f) {
+    const { node } = f;
+    box(node, '#cbb89a', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#cf4332', 0.84, 0.5, 0.58, 0, 0.03, 0.12);
+    box(node, '#a8321f', 0.88, 0.04, 0.62, 0, 0.53, 0.12);
+    for (const x of [-0.26, 0, 0.26]) box(node, '#f0f0ec', 0.2, 0.3, 0.02, x, 0.03, 0.412);
+    box(node, '#cf4332', 0.24, 0.8, 0.24, -0.3, 0.03, -0.3);
+    pyr(node, '#7a2217', 0.3, 0.2, 0.3, -0.3, 0.83, -0.3);
+    const a = sph(node, '#ff3030', 0.09, 0.09, 0.09, -0.3, 1.03, -0.3, { emi: 1 });
+    let t = 0; f.anims.push(dt => { t += dt; a.setEnabled(Math.sin(t * 7) > 0); });
+    box(node, '#f4d03f', 0.4, 0.07, 0.02, 0, 0.42, 0.412, { emi: 0.4 });
+    windows(f, 0.84, 0.58, [0.26]);
+    return 1.0;
+  },
+
+  radio(f) {
+    const { node } = f;
+    box(node, '#c4b79a', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#e6e1d4', 0.62, 0.3, 0.5, 0.1, 0.03, 0.2);
+    box(node, '#7d8794', 0.66, 0.04, 0.54, 0.1, 0.33, 0.2);
+    cyl(node, '#d8d8d8', 0.2, 0.06, 0.2, 0.28, 0.37, 0.2);
+    cone(node, '#e9e9e9', 0.2, 0.08, 0.2, 0.28, 0.43, 0.2);
+    // torre treliçada
+    for (const [x, z] of [[-0.3, -0.3], [-0.24, -0.3], [-0.3, -0.24], [-0.24, -0.24]]) cyl(node, '#c9402f', 0.03, 1.5, 0.03, x, 0.03, z);
+    for (let y = 0.2; y < 1.4; y += 0.28) box(node, '#e9e9e9', 0.12, 0.025, 0.12, -0.27, y, -0.27);
+    cyl(node, '#d8d8d8', 0.02, 0.35, 0.02, -0.27, 1.5, -0.27);
+    const bcn = sph(node, '#ff2a2a', 0.08, 0.08, 0.08, -0.27, 1.85, -0.27, { emi: 1 });
+    let t = 0; f.anims.push(dt => { t += dt; bcn.setEnabled(Math.sin(t * 3) > -0.3); });
+    windows(f, 0.62, 0.5, [0.16]);
+    return 1.9;
+  },
+
+  dump(f) {
+    const { node } = f;
+    box(node, '#9a8a62', 0.94, 0.03, 0.94, 0, 0, 0);
+    const mound = new B.TransformNode('mound'); mound.parent = node; mound.position.set(0, 0.03, -0.04);
+    sph(mound, '#6f6045', 0.8, 0.5, 0.7, 0, 0, 0);
+    const cols = ['#d9534f', '#e8c43d', '#4a90d9', '#e6e6e6', '#4aa86b', '#8a6a46'];
+    for (let i = 0; i < 14; i++) {
+      const a = f.r() * 6.28, d = f.r() * 0.3;
+      box(mound, cols[i % cols.length], 0.09, 0.06, 0.09, Math.cos(a) * d, 0.12 + f.r() * 0.14, Math.sin(a) * d * 0.8, { ry: a });
+    }
+    f.fill = mound;
+    box(node, '#59616d', 0.26, 0.2, 0.2, 0.3, 0.03, 0.34);
+    for (let x = -0.45; x <= 0.45; x += 0.15) box(node, '#6b6f77', 0.02, 0.16, 0.02, x, 0.03, 0.46);
+    box(node, '#6b6f77', 0.92, 0.015, 0.015, 0, 0.14, 0.46);
+    f.smokes.push({ x: 0, y: 0.3, z: -0.05, w: 0.25, rate: 1.5, size: 0.5 });
+    return 0.7;
+  },
+
+  burner(f) {
+    const { node } = f;
+    box(node, '#b0a38a', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#5d626b', 0.8, 0.55, 0.56, 0, 0.03, 0.18);
+    box(node, '#464a52', 0.84, 0.05, 0.6, 0, 0.58, 0.18);
+    box(node, '#ff8a2a', 0.28, 0.16, 0.02, -0.15, 0.2, 0.465, { emi: 1 });
+    cyl(node, '#8a4a3a', 0.2, 1.15, 0.2, 0.28, 0.03, -0.28);
+    cyl(node, '#e8e8e8', 0.205, 0.1, 0.205, 0.28, 0.65, -0.28);
+    cyl(node, '#2a2a2a', 0.22, 0.05, 0.22, 0.28, 1.18, -0.28);
+    box(node, '#c2893a', 0.5, 0.06, 0.06, 0, 0.5, -0.2);
+    cyl(node, '#aeb4bb', 0.3, 0.45, 0.3, -0.3, 0.03, -0.28);
+    f.smokes.push({ x: 0.28, y: 1.2, z: -0.28, w: 0.05, rate: 7, size: 1.1 });
+    windows(f, 0.8, 0.56, [0.38]);
+    return 1.3;
+  },
+
   park(f) {
     const { node, r } = f;
     box(node, '#86b050', 0.94, 0.04, 0.94, 0, 0, 0);
@@ -264,6 +330,26 @@ export function createView(kind, level, seed, tx, tz, animate = true) {
     ps.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
     ps.start(); return ps;
   });
+  let flame = null, fumes = null;
+  const makeFire = () => {
+    const sc = node.getScene(), pos = new B.Vector3(tx + 0.5, height * 0.55, tz + 0.5);
+    flame = new B.ParticleSystem('flame', 90, sc);
+    flame.particleTexture = softTexture(); flame.emitter = pos;
+    flame.minEmitBox = new B.Vector3(-0.3, 0, -0.3); flame.maxEmitBox = new B.Vector3(0.3, 0.1, 0.3);
+    flame.direction1 = new B.Vector3(-0.2, 1, -0.2); flame.direction2 = new B.Vector3(0.2, 1.4, 0.2);
+    flame.minEmitPower = 0.5; flame.maxEmitPower = 1.1; flame.emitRate = 70; flame.minLifeTime = 0.4; flame.maxLifeTime = 0.9;
+    flame.minSize = 0.2; flame.maxSize = 0.5;
+    flame.color1 = new B.Color4(1, 0.7, 0.15, 1); flame.color2 = new B.Color4(1, 0.35, 0.05, 1); flame.colorDead = new B.Color4(0.4, 0, 0, 0);
+    flame.blendMode = B.ParticleSystem.BLENDMODE_ONEONE;
+    fumes = new B.ParticleSystem('fumes', 50, sc);
+    fumes.particleTexture = softTexture(); fumes.emitter = pos.add(new B.Vector3(0, 0.3, 0));
+    fumes.minEmitBox = new B.Vector3(-0.2, 0, -0.2); fumes.maxEmitBox = new B.Vector3(0.2, 0, 0.2);
+    fumes.direction1 = new B.Vector3(0.2, 1, 0.1); fumes.direction2 = new B.Vector3(0.5, 1.2, -0.1);
+    fumes.minEmitPower = 0.4; fumes.maxEmitPower = 0.8; fumes.emitRate = 18; fumes.minLifeTime = 1.5; fumes.maxLifeTime = 2.8;
+    fumes.minSize = 0.3; fumes.maxSize = 0.8;
+    fumes.color1 = new B.Color4(0.1, 0.1, 0.1, 0.85); fumes.color2 = new B.Color4(0.2, 0.2, 0.2, 0.7); fumes.colorDead = new B.Color4(0.3, 0.3, 0.3, 0);
+    fumes.blendMode = B.ParticleSystem.BLENDMODE_STANDARD;
+  };
   return {
     node, height,
     tick(dt) {
@@ -274,6 +360,11 @@ export function createView(kind, level, seed, tx, tz, animate = true) {
     setLights(on) { if (lights === on) return; lights = on; f.lit.setEnabled(on); f.dark.setEnabled(!on); },
     // fumaça só quando a fábrica/usina está funcionando
     setActive(on) { for (const p of smokes) { if (on && !p.isStarted()) p.start(); else if (!on && p.isStarted()) p.stop(); } },
-    dispose() { smokes.forEach(p => p.dispose()); node.dispose(); },
+    setFire(on) {
+      if (on) { if (!flame) makeFire(); flame.start(); fumes.start(); }
+      else if (flame) { flame.stop(); fumes.stop(); }
+    },
+    setFill(k) { if (f.fill) f.fill.scaling.set(1, 0.35 + 0.9 * Math.min(1, k), 1); },
+    dispose() { smokes.forEach(p => p.dispose()); flame?.dispose(); fumes?.dispose(); node.dispose(); },
   };
 }
