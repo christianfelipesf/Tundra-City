@@ -39,28 +39,71 @@ $('#go').onclick = () => {
   $('#intro').style.display = 'none';
   if (!started) launch(chosen);
 };
-// ----- jogo salvo -----
+// ----- menu de saves -----
+const AUTO_ON = 'tundra.autosave';
+const autoOn = () => localStorage.getItem(AUTO_ON) !== '0';
+let cur = null, allowSave = true;           // cur = { city, biomeId } enquanto o jogo roda
 const readAuto = () => { try { return migrate(JSON.parse(localStorage.getItem(AUTO_KEY))); } catch { return null; } };
-const auto = readAuto();
-if (auto) {
-  $('#savewrap').style.display = 'block';
-  $('#continfo').textContent = `${BIOMES[auto.biome].name} · mês ${auto.month} · nível ${auto.lvl}`;
-  $('#cont').onclick = () => launch(auto.biome, auto);
+const fmt = d => `${BIOMES[d.biome].name} · mês ${d.month} · nível ${d.lvl}` + (d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString('pt-BR')}` : '');
+const saveToBrowser = () => {
+  if (!cur || !allowSave || cur.city.over || !cur.city.buildings.length) return false;
+  try { localStorage.setItem(AUTO_KEY, JSON.stringify(serialize(cur.city, cur.biomeId))); return true; } catch { return false; }
+};
+const sm = $('#savemenu');
+function refreshMenu() {
+  const a = readAuto();
+  $('#sm-cur').textContent = cur ? `Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · nível ${cur.city.lvl} · ${cur.city.pop} hab.` : 'Nenhum jogo em andamento.';
+  $('#sm-auto').textContent = a ? 'Save no navegador: ' + fmt(a) : 'Nenhum save no navegador.';
+  $('#sm-store').disabled = $('#sm-dl').disabled = !cur;
+  $('#sm-cont').disabled = $('#sm-del').disabled = !a;
+  $('#sm-autoon').checked = autoOn();
 }
-// carregar um arquivo (da tela inicial ou durante o jogo): guarda e recarrega a página já com o save
-const pending = sessionStorage.getItem('tundra.load');
-if (pending) { sessionStorage.removeItem('tundra.load'); try { const d = migrate(JSON.parse(pending)); if (d) setTimeout(() => launch(d.biome, d), 0); } catch (e) { console.warn('save inválido', e); } }
-const loadBtn = () => $('#file').click();
-$('#load').onclick = loadBtn;
+const openMenu = () => { refreshMenu(); sm.style.display = 'flex'; };
+$('#sm-close').onclick = () => { sm.style.display = 'none'; };
+$('#opensaves').onclick = openMenu; $('#save').onclick = openMenu;
+$('#sm-autoon').onchange = e => localStorage.setItem(AUTO_ON, e.target.checked ? '1' : '0');
+$('#sm-store').onclick = () => { say(saveToBrowser() ? '💾 Salvo no navegador.' : '⚠️ Ainda não há nada para salvar.', 'good'); refreshMenu(); };
+$('#sm-dl').onclick = () => {
+  const blob = new Blob([JSON.stringify(serialize(cur.city, cur.biomeId), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `tundra-city-mes${cur.city.month}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  say('💾 Arquivo baixado.', 'good');
+};
+// carregar: guarda o save e recarrega a página já com ele (vale para o save do navegador e para arquivos)
+const loadData = d => { allowSave = false; sessionStorage.setItem('tundra.load', JSON.stringify(d)); location.reload(); };
+$('#sm-cont').onclick = () => { const a = readAuto(); if (!a) return; if (cur) loadData(a); else { sm.style.display = 'none'; launch(a.biome, a); } };
+$('#sm-file').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = migrate(JSON.parse(await f.text()));
     if (!d) throw new Error('arquivo inválido');
-    sessionStorage.setItem('tundra.load', JSON.stringify(d)); location.reload();
+    if (cur) loadData(d); else { sm.style.display = 'none'; launch(d.biome, d); }
   } catch { say('⚠️ Esse arquivo não é um save válido do Tundra City.', 'bad'); }
   e.target.value = '';
 };
+$('#sm-del').onclick = () => {
+  if (!confirm('Apagar o save do navegador? Isso não pode ser desfeito (arquivos .json baixados não são afetados).')) return;
+  localStorage.removeItem(AUTO_KEY); refreshMenu(); say('🗑️ Save do navegador apagado.', 'good');
+};
+$('#sm-new').onclick = () => {
+  if (!confirm('Recomeçar do zero? O jogo atual será perdido, a menos que você tenha salvo.')) return;
+  allowSave = false; location.reload();     // volta à tela inicial (sem gravar por cima do save)
+};
+$('#sm-wipe').onclick = () => {
+  if (!confirm('Apagar TODOS os dados do jogo neste navegador (save e preferências) e recomeçar?')) return;
+  allowSave = false; for (const k of Object.keys(localStorage)) if (k.startsWith('tundra.')) localStorage.removeItem(k);
+  sessionStorage.clear(); location.reload();
+};
+window.addEventListener('beforeunload', () => { if (autoOn()) saveToBrowser(); });
+const autoInfo = readAuto();
+if (autoInfo) {
+  $('#savewrap').style.display = 'block';
+  $('#continfo').textContent = fmt(autoInfo);
+  $('#cont').onclick = () => launch(autoInfo.biome, autoInfo);
+}
+const pending = sessionStorage.getItem('tundra.load');
+if (pending) { sessionStorage.removeItem('tundra.load'); try { const d = migrate(JSON.parse(pending)); if (d) setTimeout(() => launch(d.biome, d), 0); } catch (e) { console.warn('save inválido', e); } }
 
 function start(biomeId, save) {
   const biome = BIOMES[biomeId];
@@ -80,15 +123,9 @@ function start(biomeId, save) {
   setupInput(scene, canvas, city, cam);
   initUI(city, cam);
   window.game = { city, cam, scene, world, vehicles, plots, serialize: () => serialize(city, biomeId) };
-  $('#save').onclick = () => {
-    const blob = new Blob([JSON.stringify(serialize(city, biomeId), null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `tundra-city-mes${city.month}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    say('💾 Progresso baixado.', 'good');
-  };
+  cur = { city, biomeId };
   let lastMonth = city.month;
-  const autosave = () => { try { if (city.buildings.length && !city.over) localStorage.setItem(AUTO_KEY, JSON.stringify(serialize(city, biomeId))); } catch {} };
-  window.addEventListener('beforeunload', autosave); // facilita depuração no console
+  const autosave = () => { if (autoOn()) saveToBrowser(); };
 
   const overlay = createOverlay();
   let ui = 0, ov = 0;
@@ -103,7 +140,7 @@ function start(biomeId, save) {
     cars.update(sdt, Math.min(40, Math.floor(city.pop / 10)));
     vehicles.update(sdt);
     if (city.month !== lastMonth) { lastMonth = city.month; autosave(); }
-    plots.update(sel.tool === 'buy');
+    plots.update(sel.tool === 'buy' ? 'buy' : null);
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
     if ((ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
   });

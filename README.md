@@ -61,7 +61,7 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 - **Zonas, lojas e casas só nascem ao lado de ruas.**
 - **Ruas em 3 níveis** (terra, asfalto, avenida). O trânsito congestiona conforme a cidade cresce (mapa 🚦, tecla `T`); melhorar a rua muda o visual.
 - **Evolução dos prédios** até arranha-céus (nível 5), conforme o *valor do terreno* (serviços, ruas boas, poluição e trânsito). Só em cidades enormes (800+ hab.) prédios altos valorizam a vizinhança.
-- **Salvar/carregar**: 💾 baixa um `.json`, 📂 carrega. Há também autosave no navegador (botão *Continuar* na tela inicial). Cada save tem um número de versão e é adaptado ao carregar (`migrate` em `save.js`), então atualizações do jogo não quebram o progresso.
+- **Salvar/carregar**: o botão 💾 abre o menu de saves (salvar no navegador, baixar/carregar `.json`, apagar o save, recomeçar). Há também autosave no navegador (botão *Continuar* na tela inicial). Cada save tem um número de versão e é adaptado ao carregar (`migrate` em `save.js`), então atualizações do jogo não quebram o progresso.
 
 ## Celular e tablet
 

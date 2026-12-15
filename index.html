@@ -47,6 +47,11 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
 .bio{background:#33291d;border:2px solid #ffffff22;border-radius:10px;padding:8px 6px;text-align:center;cursor:pointer;font-size:12px;line-height:1.25}
 .bio b{display:block;font-size:14px;margin:2px 0}.bio .ic{font-size:28px}.bio.on{border-color:var(--acc);background:#4d3a1f}
+#savemenu{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:11}
+#savemenu .box{width:min(440px,94vw);max-height:92vh;overflow:auto;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px}
+#savemenu h1{margin:0 0 6px;color:var(--acc);font-size:22px}.sm-info{font-size:13px;opacity:.85;margin:2px 0}
+.sm-grp{display:flex;flex-direction:column;gap:6px;margin-top:12px}.sm-grp button{text-align:left;padding:8px 12px}.sm-grp button:disabled{opacity:.4;cursor:default}
+.sm-grp .danger{background:#5a2a22}.sm-chk{font-size:13px;display:flex;gap:6px;align-items:center}
 #over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
@@ -118,7 +123,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
     <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
-    <button id="save" title="Baixar o progresso (arquivo .json)">💾</button><button id="load" title="Carregar um progresso salvo">📂</button><input id="file" type="file" accept=".json,application/json" style="display:none">
+    <button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><input id="file" type="file" accept=".json,application/json" style="display:none">
     <button id="tgltools" title="Câmera, mapas e salvar">🧰</button><button id="tglleft" title="Metas, demanda e pedidos">📋</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
@@ -127,6 +132,13 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 </div>
 <div id="toasts"></div>
 <div id="over"><div class="box"><h1>📉 Falência</h1><div id="overmsg">A cidade quebrou: as dívidas passaram do limite.</div><button id="again">Novo jogo</button></div></div>
+<div id="savemenu"><div class="box"><h1>💾 Saves</h1>
+  <div id="sm-cur" class="sm-info"></div><div id="sm-auto" class="sm-info"></div>
+  <div class="sm-grp"><h4>Salvar</h4><button id="sm-store">💽 Salvar no navegador agora</button><button id="sm-dl">⬇️ Baixar arquivo (.json)</button>
+    <label class="sm-chk"><input type="checkbox" id="sm-autoon"> Salvar sozinho a cada mês e ao sair</label></div>
+  <div class="sm-grp"><h4>Carregar</h4><button id="sm-cont">▶ Carregar o save do navegador</button><button id="sm-file">📂 Carregar arquivo…</button></div>
+  <div class="sm-grp"><h4>Resetar</h4><button id="sm-new">🔄 Novo jogo (recomeçar)</button><button id="sm-del" class="danger">🗑️ Apagar save do navegador</button><button id="sm-wipe" class="danger">⚠️ Apagar tudo e recomeçar</button></div>
+  <center><button id="sm-close" style="background:#b9812b;margin-top:8px">Fechar</button></center></div></div>
 <div id="dock"><div id="items" class="panel"></div><div id="tabs" class="panel"></div></div>
 <div id="intro"><div class="box">
   <h1>🏙️ Tundra City</h1>
@@ -146,7 +158,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   • <b>Salvar</b>: 💾 baixa seu progresso, 📂 carrega. O jogo também salva sozinho no navegador a cada mês; saves antigos são adaptados às atualizações.<br><br>
   <div class="touch-help" style="margin:4px 0"><b>📱 No toque:</b> 1 dedo constrói (ou arrasta o mapa, se nenhuma ferramenta estiver ativa; toque num lote para inspecionar) · 2 dedos: pinça dá zoom, girar os dedos gira a câmera, arrastar move o mapa · 📋 abre metas, demanda e pedidos · toque na ferramenta de novo para soltá-la.</div>
   <span class="kbd-only"><b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.</span><br>
-  <center><button id="go">Começar</button></center>
+  <center><button id="go">Começar</button> <button id="opensaves" style="background:#3b3226">💾 Saves</button></center>
 </div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>window.BABYLON||document.write('<script src="https://cdn.jsdelivr.net/npm/babylonjs/babylon.js"><\/script>')</script>
