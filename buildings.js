@@ -178,6 +178,28 @@ const BUILD = {
     return 0.7;
   },
 
+  nuclear(f) {
+    const { node } = f;
+    box(node, '#b8b8b0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#9aa0a8', 0.84, 0.3, 0.4, 0, 0.03, 0.28);
+    for (const x of [-0.2, 0.2]) {           // torres de resfriamento
+      cyl(node, '#d8d6d0', 0.34, 0.62, 0.34, x, 0.03, -0.2);
+      cyl(node, '#c8c6c0', 0.26, 0.16, 0.26, x, 0.65, -0.2);
+      f.smokes.push({ x, y: 0.85, z: -0.2, w: 0.05, rate: 5, size: 1.1 });
+    }
+    sph(node, '#e8e8e4', 0.3, 0.22, 0.3, 0, 0.33, 0.28); box(node, '#ffd23f', 0.12, 0.12, 0.02, 0, 0.12, 0.49, { emi: 0.6 });
+    return 0.9;
+  },
+
+  tower(f) {
+    const { node } = f;
+    box(node, '#c8c8c0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#9aa6b0', 0.5, 0.18, 0.5, 0, 0.03, 0.2); cyl(node, '#3da5e0', 0.38, 0.02, 0.38, 0, 0.21, 0.2, { emi: 0.4 });
+    for (const x of [-0.14, 0.14]) for (const z of [-0.34, -0.06]) cyl(node, '#8a929c', 0.04, 0.6, 0.04, x, 0.03, z);
+    cyl(node, '#d9dfe5', 0.42, 0.26, 0.42, 0, 0.63, -0.2); cone(node, '#7d8794', 0.44, 0.14, 0.44, 0, 0.89, -0.2);
+    return 1.0;
+  },
+
   factory(f, level) {
     const { node } = f;
     box(node, '#b0a38a', 0.94, 0.03, 0.94, 0, 0, 0);

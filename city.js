@@ -678,7 +678,7 @@ export class City {
     }
     cn.shop = this.buildings.filter(b => b.kind === 'shop' && b.working).length;
     cn.trashplant = (cn.dump || 0) + (cn.burner || 0);
-    cn.base = ((cn.coal || cn.wind || cn.solar) ? 1 : 0) + (cn.well ? 1 : 0);
+    cn.base = ((cn.coal || cn.wind || cn.solar || cn.nuclear) ? 1 : 0) + ((cn.well || cn.tower) ? 1 : 0);
     for (const col of this.w.tiles) for (const t of col) if (t.road) { cn.roads++; if (tierOf(t.road) >= 2) cn.paved++; if (t.road === 'avenue') cn.avenue++; }
     this.cnt = cn;
     this.happy = pop ? hs / pop : 75;
