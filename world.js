@@ -1,6 +1,6 @@
 // Grade do mapa: terreno, estradas (com faixas), zonas e lotes.
 import { SIZE, AREA, DIRS, shoreAt } from './config.js';
-import { box, cyl, cone, sph, mat } from './shapes.js';
+import { box, cyl, cone, sph, mat, softTexture } from './shapes.js';
 
 const B = BABYLON;
 
@@ -103,9 +103,18 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   }
 
   // poça de luz no chão sob os postes (só acesa à noite e com energia)
+  let poolSrc = null;   // disco suave de luz (textura radial), instanciado por poste
   const lampPool = (x, z, r, t) => {
-    const m = cyl(null, '#ffd98a', r, 0.012, r, x, 0.05, z, { emi: 1, alpha: 0.35 });
-    m.setEnabled(false); m.isLampPool = true; lamps.push({ m, t }); return m;
+    if (!poolSrc) {
+      poolSrc = B.MeshBuilder.CreateGround('pool', { width: 1, height: 1 }, scene);
+      const m = new B.StandardMaterial('poolm', scene);
+      m.diffuseTexture = softTexture(); m.diffuseTexture.hasAlpha = true; m.useAlphaFromDiffuseTexture = true;
+      m.emissiveColor = B.Color3.FromHexString('#ffcf70'); m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black();
+      m.disableLighting = true; m.alpha = 0.22; m.zOffset = -2; m.backFaceCulling = false;
+      poolSrc.material = m; poolSrc.isVisible = false; poolSrc.isPickable = false;
+    }
+    const m = poolSrc.createInstance('pool'); m.position.set(x, 0.045, z); m.scaling.set(r, 1, r);
+    m.isPickable = false; m.setEnabled(false); lamps.push({ m, t }); return m;
   };
   // faixas centrais conectando às estradas vizinhas
   const decorate = t => {
@@ -129,7 +138,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
       if ((t.x + t.z) % 2 === 0) {   // poste de luz
         t.deco.push(cyl(null, '#6b6f78', 0.03, 0.34, 0.03, cx + 0.44, 0.04, cz + 0.44));
         t.deco.push(box(null, '#fff1b0', 0.09, 0.04, 0.09, cx + 0.44, 0.38, cz + 0.44, { emi: 0.9 }));
-        t.deco.push(lampPool(cx + 0.44, cz + 0.44, 1.6, t));
+        t.deco.push(lampPool(cx + 0.44, cz + 0.44, 1.3, t));
       }
     } else if (!n) t.deco.push(box(null, col, 0.12, th, 0.12, cx, top, cz));
     else t.deco.push(box(null, col, paved ? 0.05 : 0.22, th, paved ? 0.05 : 0.22, cx, top, cz));
@@ -189,7 +198,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
         box(null, '#6b4a2b', 0.26, 0.03, 0.04, px, 0.56, pz),
         box(null, '#d9d9d9', 0.04, 0.05, 0.04, px - 0.1, 0.6, pz), box(null, '#d9d9d9', 0.04, 0.05, 0.04, px + 0.1, 0.6, pz),
         box(null, '#3b3d46', 0.14, 0.03, 0.05, px, 0.5, pz - 0.06), box(null, '#fff3c0', 0.07, 0.03, 0.05, px, 0.47, pz - 0.1, { emi: 0.25 }));
-      const pool = lampPool(px, pz - 0.1, 1.9, t); t.poleMesh.push(pool);
+      const pool = lampPool(px, pz - 0.1, 1.5, t); t.poleMesh.push(pool);
     }
     rebuildWires(t);
     for (const [dx, dz] of POLE_OFF) { const n = tiles[x + dx]?.[z + dz]; if (n) rebuildWires(n); }
