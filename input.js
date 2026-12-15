@@ -35,8 +35,46 @@ export function setupInput(scene, canvas, city, cam) {
     last = t; feedback(city.place(sel.tool, t[0], t[1]));
   };
 
+  // ----- toque (celular/tablet): 1 dedo constrói ou inspeciona/arrasta o mapa · 2 dedos: pinça = zoom, giro = girar, arrastar = mover -----
+  const touches = new Map();
+  let pend = null, g = null, tapMoved = 0;
+  const gdata = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, ang: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  const touchDown = e => {
+    canvas.setPointerCapture?.(e.pointerId);
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.offsetX, oy: e.offsetY });
+    if (touches.size === 1) {
+      tapMoved = 0; hover = null;
+      if (sel.tool) pend = setTimeout(() => { pend = null; if (touches.size === 1) { const t = touches.values().next().value; hover = tileAt(t.ox, t.oy); down = true; last = null; act(hover); } }, 90);
+    } else {      // segundo dedo: cancela qualquer construção e começa o gesto
+      clearTimeout(pend); pend = null; down = false; last = null; hover = null; g = gdata();
+    }
+  };
+  const touchMove = e => {
+    const t = touches.get(e.pointerId); if (!t) return;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    t.x = e.clientX; t.y = e.clientY; t.ox = e.offsetX; t.oy = e.offsetY;
+    if (touches.size >= 2) {
+      const n = gdata();
+      if (g) { cam.zoom(g.d / n.d); let da = n.ang - g.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; cam.rotate(-da); cam.panDrag(n.mx - g.mx, n.my - g.my); }
+      g = n; return;
+    }
+    tapMoved += Math.abs(dx) + Math.abs(dy);
+    if (sel.tool) { if (down) { hover = tileAt(t.ox, t.oy); act(hover); } else if (pend && tapMoved > 14) { clearTimeout(pend); pend = null; cam.panDrag(dx, dy); } else if (!pend) cam.panDrag(dx, dy); }
+    else if (tapMoved > 10) cam.panDrag(dx, dy);
+  };
+  const touchUp = e => {
+    if (!touches.has(e.pointerId)) return;
+    const t = touches.get(e.pointerId), single = touches.size === 1;
+    touches.delete(e.pointerId);
+    if (single && e.type === 'pointerup') {
+      if (pend) { clearTimeout(pend); pend = null; if (tapMoved < 14) act(tileAt(t.ox, t.oy)); }
+      else if (!sel.tool && tapMoved <= 10) { const tl = tileAt(t.ox, t.oy); pin.tile = tl && pin.tile && pin.tile[0] === tl[0] && pin.tile[1] === tl[1] ? null : tl; }
+    }
+    if (!touches.size) { clearTimeout(pend); pend = null; down = false; last = null; g = null; hover = null; } else g = touches.size >= 2 ? gdata() : null;
+  };
   canvas.addEventListener('pointerdown', e => {
     canvas.focus();
+    if (e.pointerType === 'touch') { e.preventDefault(); return touchDown(e); }
     if (e.button === 0) {
       if (!sel.tool) { const t = tileAt(e.offsetX, e.offsetY); pin.tile = t && pin.tile && pin.tile[0] === t[0] && pin.tile[1] === t[1] ? null : t; return; }
       down = true; last = null; act(tileAt(e.offsetX, e.offsetY));
@@ -45,13 +83,16 @@ export function setupInput(scene, canvas, city, cam) {
     else if (e.button === 1) { mdown = true; e.preventDefault(); }
   });
   window.addEventListener('pointerup', e => {
+    if (e.pointerType === 'touch') return touchUp(e);
     if (e.button === 0) { down = false; last = null; }
     else if (e.button === 2 && rdown) {
       if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) feedback(city.erase(t[0], t[1], quickLayer())); }
       rdown = null;
     } else if (e.button === 1) mdown = false;
   });
+  window.addEventListener('pointercancel', e => { if (e.pointerType === 'touch') touchUp(e); });
   canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return touchMove(e);
     if (rdown) { const dx = e.clientX - rdown.x, dy = e.clientY - rdown.y; rdown.x = e.clientX; rdown.y = e.clientY; rdown.moved += Math.abs(dx) + Math.abs(dy); cam.drag(dx, dy); return; }
     if (mdown) { cam.panDrag(e.movementX, e.movementY); return; }
     hover = tileAt(e.offsetX, e.offsetY);

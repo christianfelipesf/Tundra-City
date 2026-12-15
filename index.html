@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="pt-br"><head><meta charset="utf-8"><title>Tundra City</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1812"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#1d1812cc;--line:#ffffff22;--acc:#f5b85c;--txt:#f4ead8}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif;color:var(--txt);user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;background:#111;font-family:system-ui,sans-serif;color:var(--txt);user-select:none}
 #c{width:100%;height:100%;display:block;touch-action:none;outline:none}
 .panel{background:var(--bg);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 #top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
@@ -49,7 +50,41 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
-@media(max-width:800px){#left{width:200px}.tool{width:56px}}
+#tglleft,#tgltools{display:none}
+/* ===== celular / tablet ===== */
+@media(max-width:820px),(pointer:coarse){
+  :root{--sa:env(safe-area-inset-bottom,0px)}
+  .panel{padding:5px 8px;border-radius:9px}
+  #top{top:calc(4px + env(safe-area-inset-top,0px));left:4px;right:4px;gap:4px}
+  .stat{font-size:13px;gap:4px}.stat small,.stat .bar{display:none}
+  #top .stat button{padding:6px 10px}
+  button{min-height:34px}
+  #side{right:4px;max-width:176px}
+  #side .grp{flex-wrap:wrap;justify-content:flex-end;max-width:176px}
+  #side .grp button{width:38px;height:38px;padding:0;font-size:16px}
+  #tglleft,#tgltools{display:inline-block}
+  #side .grp button:not(#tglleft):not(#tgltools){display:none}
+  body.tb #side .grp button{display:inline-block}
+  #side .grp{max-width:176px}
+  #left{display:none;width:min(72vw,300px);left:4px;z-index:5;max-height:calc(100vh - 200px);background:#1d1812f2;border-radius:10px;padding:6px}
+  body.left #left{display:flex}
+  #info{display:none!important}
+  #pin{position:fixed!important;left:4px;right:auto;bottom:calc(150px + var(--sa));max-width:min(70vw,280px)!important;z-index:4}
+  #dock{bottom:calc(4px + var(--sa));width:calc(100vw - 8px);max-width:none}
+  #items{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;width:auto;max-width:100%;scrollbar-width:none;padding:5px}
+  #tabs{width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+  .tab{padding:6px 10px;flex:0 0 auto;font-size:12px}.tab span:not(.ic){display:none}.tab.on span:not(.ic){display:inline}
+  .tool{flex:0 0 auto;width:68px;height:62px}.tool .k{display:none}
+  #toasts{bottom:calc(148px + var(--sa));width:94vw}.toast{font-size:12px;padding:4px 9px}
+  #pick{grid-template-columns:repeat(2,1fr)}
+  #intro .box{padding:16px;font-size:13px;margin:6px}
+  #intro button{padding:12px 24px}
+  .kbd-only{display:none}
+}
+@media(max-height:480px) and (pointer:coarse){
+  #top{flex-wrap:nowrap;overflow-x:auto}#side .grp button{width:32px;height:32px;min-height:0;font-size:14px}#side,#side .grp{max-width:150px}.tool{height:54px}.tool .nm{display:none}
+  #toasts{bottom:calc(118px + var(--sa))}#pin{bottom:calc(120px + var(--sa))}
+}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top">
@@ -84,7 +119,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
     <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
     <button id="save" title="Baixar o progresso (arquivo .json)">💾</button><button id="load" title="Carregar um progresso salvo">📂</button><input id="file" type="file" accept=".json,application/json" style="display:none">
-    <button id="help" title="Ajuda">?</button></div>
+    <button id="tgltools" title="Câmera, mapas e salvar">🧰</button><button id="tglleft" title="Metas, demanda e pedidos">📋</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
     <div style="display:flex;justify-content:space-between;color:var(--acc);font-size:11px;text-transform:uppercase;letter-spacing:.06em"><span>📌 Inspecionando</span><span id="pinx" style="cursor:pointer">✕</span></div>
@@ -109,7 +144,8 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   • <b>Metas</b>: cumpra as metas do painel para subir de nível, ganhar prêmio e liberar construções, ruas e terrenos.<br>
   • <b>Zonas e prédios só nascem ao lado de ruas.</b> As ruas têm 3 níveis (terra, asfalto, avenida) e congestionam quando a cidade cresce — veja o mapa 🚦. Casas e lojas evoluem até arranha-céus nas áreas valorizadas.<br>
   • <b>Salvar</b>: 💾 baixa seu progresso, 📂 carrega. O jogo também salva sozinho no navegador a cada mês; saves antigos são adaptados às atualizações.<br><br>
-  <b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.<br>
+  <div class="touch-help" style="margin:4px 0"><b>📱 No toque:</b> 1 dedo constrói (ou arrasta o mapa, se nenhuma ferramenta estiver ativa; toque num lote para inspecionar) · 2 dedos: pinça dá zoom, girar os dedos gira a câmera, arrastar move o mapa · 📋 abre metas, demanda e pedidos · toque na ferramenta de novo para soltá-la.</div>
+  <span class="kbd-only"><b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.</span><br>
   <center><button id="go">Começar</button></center>
 </div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>

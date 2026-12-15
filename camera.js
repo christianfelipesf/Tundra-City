@@ -8,6 +8,7 @@ export function setupCamera(scene, canvas) {
   const cam = new B.ArcRotateCamera('cam', 0, 1, 30, new B.Vector3(SIZE / 2, 0, SIZE / 2), scene);
   cam.inputs.clear(); cam.minZ = 0.1; cam.maxZ = 500; cam.fov = 0.75;
   const s = { yaw: -Math.PI / 4, pitch: 0.95, dist: 32, tx: SIZE / 2, tz: SIZE / 2 };
+  if (canvas.clientHeight > canvas.clientWidth) s.dist = 62;   // celular em pé: afasta para caber o mapa
   const t = { ...s }; // alvos suavizados
   const keys = {};
   window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; });

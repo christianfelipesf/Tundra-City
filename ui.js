@@ -80,6 +80,8 @@ export function initUI(city, cam) {
   ov('#ovp', 'pole'); ov('#ovw', 'pipe'); ov('#ovt', 'traffic');
   const ovBtns = () => { $('#ovt').classList.toggle('on', opts.overlay === 'traffic'); };
   $('#ovt').addEventListener('click', ovBtns); $('#ovp').addEventListener('click', ovBtns); $('#ovw').addEventListener('click', ovBtns);
+  $('#tgltools').onclick = () => document.body.classList.toggle('tb');
+  $('#tglleft').onclick = () => document.body.classList.toggle('left');
   $('#pinx').onclick = () => { pin.tile = null; };
   $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
   $('#go').onclick = () => { $('#intro').style.display = 'none'; };
