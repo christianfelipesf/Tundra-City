@@ -58,7 +58,10 @@ function renderItems() {
     box.appendChild(b);
   });
 }
-function openCat(id) { ui.cat = ui.cat === id ? null : id; renderItems(); }
+function openCat(id) {
+  ui.cat = ui.cat === id ? null : id; renderItems();
+  sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on'));   // trocar de aba solta a ferramenta (e some o mapa de energia/água)
+}
 
 export function initUI(city, cam) {
   cityRef = city;
