@@ -98,36 +98,56 @@ export const TOOLS = [
 
   { id: 'pole', cat: 'power', type: 'line', layer: 'pole', icon: '🔌', name: 'Fiação elétrica', cost: 30, unlock: 0, upkeep: 0.7,
     desc: 'Poste + fio. Liga usinas aos prédios: um prédio recebe energia se houver poste colado nele. Os postes se ligam a até 2 casas de distância.' },
-  { id: 'coal', cat: 'power', type: 'bld', kind: 'coal', icon: '🏭', name: 'Usina a carvão', cost: 800, unlock: 0, power: 30, jobs: 6, upkeep: 35, radius: 7, noRoad: true,
-    desc: '+30 MW. Barata, mas solta fumaça num raio de 7 casas. Ligue-a com fiação.' },
-  { id: 'wind', cat: 'power', type: 'bld', kind: 'wind', icon: '🌬️', name: 'Usina eólica', cost: 600, unlock: 120, power: 12, jobs: 2, upkeep: 8, noRoad: true,
-    desc: '+12 MW limpos (rende mais em locais ventosos). Ligue-a com fiação.' },
-  { id: 'solar', cat: 'power', type: 'bld', kind: 'solar', icon: '☀️', name: 'Usina solar', cost: 1600, unlock: 450, power: 22, jobs: 2, upkeep: 10, noRoad: true,
-    desc: '+22 MW limpos e baratos de manter. Ligue-a com fiação.' },
 
-  { id: 'nuclear', cat: 'power', type: 'bld', kind: 'nuclear', icon: '☢️', name: 'Usina nuclear', cost: 30000, unlock: 6500, power: 300, jobs: 40, upkeep: 600, noRoad: true,
-    desc: '+300 MW limpos, sem fumaça. Caríssima, mas é o que sustenta uma metrópole. Ligue-a com fiação.' },
+  { id: 'diesel', cat: 'power', type: 'bld', kind: 'diesel', icon: '🛢️', name: 'Gerador a diesel', cost: 400, unlock: 0, power: 5, jobs: 2, upkeep: 32, smog: 3, noRoad: true,
+    desc: '+5 MW. Barato de comprar, mas o diesel é caro: serve para dar a partida. Faz barulho e fumaça num raio de 3. Ligue-o com fiação.' },
+  { id: 'coal', cat: 'power', type: 'bld', kind: 'coal', icon: '🏭', name: 'Usina a carvão', cost: 1500, unlock: 0, power: 30, jobs: 6, upkeep: 60, smog: 7, radius: 7, noRoad: true,
+    desc: '+30 MW. Combustível barato, mas solta fumaça num raio de 7 casas. Ligue-a com fiação.' },
+  { id: 'wind', cat: 'power', type: 'bld', kind: 'wind', icon: '🌬️', name: 'Usina eólica', cost: 900, unlock: 0, power: 10, jobs: 2, upkeep: 10, noRoad: true,
+    desc: '+10 MW limpos (rende mais em locais ventosos, como a costa). Sem combustível, mas pouca potência. Ligue-a com fiação.' },
+  { id: 'solar', cat: 'power', type: 'bld', kind: 'solar', icon: '☀️', name: 'Usina solar', cost: 2400, unlock: 0, power: 18, jobs: 2, upkeep: 15, noRoad: true,
+    desc: '+18 MW limpos, mas só de dia: à noite não gera nada. Ligue-a com fiação.' },
+  { id: 'gas', cat: 'power', type: 'bld', kind: 'gas', icon: '🔥', name: 'Termelétrica a gás', cost: 9000, unlock: 0, power: 90, jobs: 14, upkeep: 420, smog: 3, noRoad: true,
+    desc: '+90 MW (ciclo combinado). Mais limpa que o carvão (fumaça num raio de 3), mas o gás natural é caro. Ligue-a com fiação.' },
+  { id: 'hydro', cat: 'power', type: 'bld', kind: 'hydro', icon: '🌊', name: 'Hidrelétrica', cost: 22000, unlock: 0, power: 140, jobs: 20, upkeep: 260, needsWater: true, noRoad: true,
+    desc: '+140 MW limpos e baratos de operar, mas só podem ser construídas junto à água (mar ou lago, até 2 casas). Muito caras para construir.' },
+  { id: 'nuclear', cat: 'power', type: 'bld', kind: 'nuclear', icon: '☢️', name: 'Usina nuclear', cost: 55000, unlock: 0, power: 380, jobs: 45, upkeep: 1500, noRoad: true,
+    desc: '+380 MW limpos e constantes. Caríssima de construir e de operar: só compensa em cidade grande.' },
+
 
   { id: 'pipe', cat: 'water', type: 'line', layer: 'pipe', icon: '🚰', name: 'Encanamento', cost: 20, unlock: 0, upkeep: 0.4,
     desc: 'Cano subterrâneo. Leva água do poço aos prédios: um prédio recebe água se houver cano colado nele.' },
+  { id: 'sewer', cat: 'water', type: 'line', layer: 'sewer', icon: '🟤', name: 'Rede de esgoto', cost: 25, unlock: 0, upkeep: 0.5,
+    desc: 'Cano de esgoto subterrâneo (marrom). Leva o esgoto dos prédios até a estação de tratamento: prédio ligado à rede e à estação não reclama de esgoto.' },
+  { id: 'stp', cat: 'water', type: 'bld', kind: 'stp', icon: '♻️', name: 'Estação de tratamento de esgoto', cost: 4200, unlock: 0, sewcap: 70, use: 6, jobs: 5, upkeep: 130, smog: 3,
+    desc: 'Trata o esgoto da rede ligada a ela (70 de água usada). Cheira mal num raio de 3. Cresce com a cidade, mas fica mais cara de manter. Precisa de estrada e energia.' },
   { id: 'well', cat: 'water', type: 'bld', kind: 'well', icon: '⛲', name: 'Poço artesiano', cost: 650, unlock: 0, wsupply: 40, use: 3, jobs: 2, upkeep: 14, noRoad: true,
-    desc: '+40 de água. A bomba usa 3 MW: ligue-a na fiação. Leve a água com canos.' },
+    desc: '+40 de água. A bomba usa 3 MW: ligue-a na fiação. Leve a água com canos. Bom para começar.' },
+  { id: 'intake', cat: 'water', type: 'bld', kind: 'intake', icon: '🚰', name: 'Captação de água', cost: 3500, unlock: 0, wsupply: 120, use: 8, jobs: 5, upkeep: 90, needsWater: true, noRoad: true,
+    desc: '+120 de água captada do mar ou de um lago (precisa ficar junto à água, até 2 casas). A bomba usa 8 MW.' },
+  { id: 'tower', cat: 'water', type: 'bld', kind: 'tower', icon: '🗼', name: 'Estação de tratamento de água', cost: 14000, unlock: 0, wsupply: 320, use: 25, jobs: 14, upkeep: 350, noRoad: true,
+    desc: '+320 de água tratada. Usa 25 MW: ligue-a na fiação e leve a água com canos.' },
+  { id: 'desal', cat: 'water', type: 'bld', kind: 'desal', icon: '🧂', name: 'Dessalinizadora', cost: 30000, unlock: 0, wsupply: 700, use: 50, jobs: 20, upkeep: 800, needsWater: true, noRoad: true,
+    desc: '+700 de água do mar. Caríssima e gasta muita energia (50 MW), mas resolve uma metrópole. Precisa ficar junto ao mar.' },
 
-  { id: 'tower', cat: 'water', type: 'bld', kind: 'tower', icon: '🗼', name: 'Estação de tratamento', cost: 9000, unlock: 4000, wsupply: 320, use: 20, jobs: 12, upkeep: 180, noRoad: true,
-    desc: '+320 de água tratada. A bomba usa 20 MW: ligue-a na fiação. Leve a água com canos.' },
 
   { id: 'park', cat: 'services', type: 'bld', kind: 'park', icon: '🌳', name: 'Parque', cost: 150, unlock: 60, radius: 6, upkeep: 8, noRoad: true,
     desc: 'Atende moradores num raio de 6 casas.' },
-  { id: 'fire', cat: 'services', type: 'bld', kind: 'fire', icon: '🚒', name: 'Bombeiros', cost: 1000, unlock: 100, radius: 10, use: 4, wuse: 2, jobs: 6, upkeep: 45, fleet: 2,
-    desc: 'Quando um prédio pega fogo, o caminhão sai daqui e vai apagar. Sem bombeiro, o prédio queima até desabar e o fogo se espalha. Precisa de estrada, energia e água.' },
+  { id: 'fire', cat: 'services', type: 'bld', kind: 'fire', icon: '🚒', name: 'Posto de bombeiros', cost: 1000, unlock: 100, radius: 10, use: 4, wuse: 2, jobs: 6, upkeep: 45, fleet: 2,
+    desc: 'Quando um prédio pega fogo, o caminhão sai daqui e vai apagar. Sem bombeiro, o prédio queima até desabar e o fogo se espalha. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).' },
   { id: 'police', cat: 'services', type: 'bld', kind: 'police', icon: '👮', name: 'Delegacia', cost: 1100, unlock: 150, radius: 9, use: 4, wuse: 1, jobs: 5, upkeep: 45, fleet: 2,
-    desc: 'Reduz crimes e manda viaturas ao local de assaltos. Sem polícia, assaltos duram mais e dão prejuízo. Precisa de estrada, energia e água.' },
-  { id: 'clinic', cat: 'services', type: 'bld', kind: 'clinic', icon: '🏥', name: 'Clínica', cost: 900, unlock: 200, radius: 9, use: 5, wuse: 2, jobs: 5, upkeep: 45,
-    desc: 'Saúde num raio de 9 casas. Precisa de estrada, energia e água.' },
+    desc: 'Reduz crimes e manda viaturas ao local de assaltos. Sem polícia, assaltos duram mais e dão prejuízo. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).' },
+  { id: 'clinic', cat: 'services', type: 'bld', kind: 'clinic', icon: '🏥', name: 'Posto de saúde', cost: 900, unlock: 200, radius: 9, use: 5, wuse: 2, jobs: 5, upkeep: 45,
+    desc: 'Saúde num raio de 9 casas. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).' },
   { id: 'school', cat: 'services', type: 'bld', kind: 'school', icon: '🎓', name: 'Escola', cost: 1100, unlock: 300, radius: 9, use: 5, wuse: 2, jobs: 6, upkeep: 50,
-    desc: 'Educação num raio de 9 casas. Precisa de estrada, energia e água.' },
-  { id: 'radio', cat: 'services', type: 'bld', kind: 'radio', icon: '📻', name: 'Estação de rádio', cost: 900, unlock: 350, radius: 12, use: 4, jobs: 4, upkeep: 30,
-    desc: 'Entretenimento e informação num raio de 12 casas: moradores mais felizes e menos risco de incêndio e crime na região.' },
+    desc: 'Educação num raio de 9 casas. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).' },
+  { id: 'radio', cat: 'services', type: 'bld', kind: 'radio', icon: '📻', name: 'Rádio comunitária', cost: 900, unlock: 350, radius: 12, use: 4, jobs: 4, upkeep: 30,
+    desc: 'Entretenimento e informação num raio de 12 casas: moradores mais felizes e menos risco de incêndio e crime na região. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).' },
+
+  { id: 'stadium', cat: 'services', type: 'bld', kind: 'stadium', icon: '🏟️', name: 'Estádio de futebol', cost: 28000, unlock: 0, radius: 16, use: 25, wuse: 15, jobs: 60, upkeep: 900, minPop: 1500,
+    desc: 'Entretenimento num raio de 16 casas e renda de bilheteria (cresce com a população). Caríssimo: só compensa em cidade grande (a partir de 1.500 habitantes). Precisa de estrada, energia e água.' },
+  { id: 'airport', cat: 'services', type: 'bld', kind: 'airport', icon: '✈️', name: 'Aeroporto', cost: 180000, unlock: 0, use: 150, wuse: 80, jobs: 400, upkeep: 5000, minPop: 20000, noiseR: 9,
+    desc: 'O GRANDE OBJETIVO: uma cidade com aeroporto funcionando vira capital do país. Exige 20.000 habitantes, 150 MW, muita água e estrada; gera turismo, mas custa uma fortuna e faz barulho num raio de 9.' },
 
   { id: 'dump', cat: 'trash', type: 'bld', kind: 'dump', icon: '🗑️', name: 'Aterro sanitário', cost: 500, unlock: 30, radius: 5, use: 1, jobs: 3, upkeep: 15, fleet: 2, cap: 4000,
     desc: 'Recolhe o lixo de toda a cidade ligada a ele por estrada, não importa a distância: pode ficar longe das casas! Enche com o tempo. Cheira mal num raio de 5 (o círculo mostrado), então mantenha longe de moradias.' },
@@ -140,11 +160,14 @@ export const TOOLS = [
     desc: 'Remove SÓ os postes/fios, sem mexer em mais nada.' },
   { id: 'erase_pipe', cat: 'demolish', type: 'erase', only: 'pipe', icon: '🪠', name: 'Remover canos', cost: 0, unlock: 0,
     desc: 'Remove SÓ os canos, sem mexer em mais nada.' },
+  { id: 'erase_sewer', cat: 'demolish', type: 'erase', only: 'sewer', icon: '🧹', name: 'Remover esgoto', cost: 0, unlock: 0,
+    desc: 'Remove SÓ os canos de esgoto, sem mexer em mais nada.' },
 ];
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const KIND_NAME = { house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
   well: 'Poço artesiano', park: 'Parque', clinic: 'Clínica', school: 'Escola', police: 'Delegacia', fire: 'Bombeiros', radio: 'Estação de rádio',
-  dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento' };
+  dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento de água',
+  diesel: 'Gerador a diesel', gas: 'Termelétrica a gás', hydro: 'Hidrelétrica', intake: 'Captação de água', desal: 'Dessalinizadora', stp: 'Estação de esgoto', stadium: 'Estádio', airport: 'Aeroporto' };
 export const BLOCK_NAME = { water: 'água', ice: 'lago congelado', rock: 'rocha', tree: 'floresta' };
 
 // Necessidades dos moradores. pen = queda de felicidade; from = população a partir da qual passam a exigir.
@@ -152,6 +175,7 @@ export const NEEDS = {
   noroad: { icon: '🚧', pen: 50, from: 0, text: 'sem acesso por estrada', quotes: ['Nossa rua sumiu! Como a gente sai de casa?'] },
   power:  { icon: '⚡', pen: 40, from: 0, text: 'sem energia (falta fiação)', quotes: ['Estamos sem energia elétrica! Passem a fiação até aqui!', 'Apagão! Falta fio ou falta usina!'] },
   water:  { icon: '💧', pen: 40, from: 0, text: 'sem água (faltam canos)', quotes: ['A torneira secou! Queremos água encanada!', 'Sem água não dá. Passem os canos do poço até aqui!'] },
+  sewer:  { icon: '🚽', pen: 16, from: 60, text: 'sem rede de esgoto', quotes: ['Esgoto a céu aberto na rua! Queremos rede de esgoto e tratamento.', 'O cheiro de esgoto é insuportável. Cadê a rede?'] },
   smog:   { icon: '😷', pen: 24, from: 0, text: 'fumaça e cheiro', quotes: ['Essa fumaça e esse cheiro estão nos matando! Afastem a indústria, a usina e o lixão.', 'Não aguentamos mais o ar poluído!'] },
   noise:  { icon: '🔊', pen: 18, from: 0, text: 'barulho da indústria', quotes: ['Esse barulho de fábrica não deixa ninguém dormir!', 'Quem foi o gênio que pôs uma fábrica do lado das casas?'] },
   trash:  { icon: '🗑️', pen: 18, from: 30, text: 'lixo acumulado', quotes: ['O lixo está se acumulando na porta! Cadê o caminhão?', 'Cheiro de lixo por toda parte! Precisamos de coleta!'] },
@@ -166,6 +190,19 @@ export const NEEDS = {
   school: { icon: '🎓', pen: 12, from: 300, text: 'sem escola por perto', quotes: ['Nossos filhos precisam de uma escola!'] },
   radio:  { icon: '📻', pen: 8, from: 350, text: 'sem rádio na região', quotes: ['Aqui não pega nem rádio! Queremos uma estação!', 'Que tédio... falta uma estação de rádio pra animar a cidade.'] },
 };
-export const NEED_ORDER = ['noroad', 'power', 'water', 'smog', 'noise', 'trash', 'traffic', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
+export const NEED_ORDER = ['noroad', 'power', 'water', 'sewer', 'smog', 'noise', 'trash', 'traffic', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
 export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵' };
 
+
+// ---------- Serviços que evoluem com a cidade ----------
+// Quando a população passa de TIER_POP, o prédio é modernizado (paga-se uma parte do preço): alcance, empregos e veículos crescem — e a manutenção também.
+export const TIER_POP = [0, 2500, 15000];
+export const TIER_MULT = { radius: [1, 1.35, 1.8], jobs: [1, 2, 4], upkeep: [1, 1.8, 3.2], fleet: [1, 2, 3], cap: [1, 2.5, 5], cost: [0, 0.8, 2.0] };
+export const TIER_NAMES = {
+  fire: ['Posto de bombeiros', 'Quartel de bombeiros', 'Central de bombeiros'],
+  police: ['Delegacia', 'Distrito policial', 'Batalhão de polícia'],
+  clinic: ['Posto de saúde', 'Clínica', 'Hospital regional'],
+  school: ['Escola', 'Colégio', 'Universidade'],
+  radio: ['Rádio comunitária', 'Emissora de rádio', 'Rede de rádio e TV'],
+  stp: ['ETE primária', 'ETE secundária', 'ETE terciária (reuso)'],
+};

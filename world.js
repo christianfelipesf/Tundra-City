@@ -73,7 +73,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   for (let x = 0; x < SIZE; x++) {
     tiles[x] = [];
     for (let z = 0; z < SIZE; z++) {
-      const t = { x, z, block: blockOf(x, z), beach: false, wet: false, lake: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], sdeco: [], pole: false, pipe: false, poleMesh: [], wires: [], pdeco: [] };
+      const t = { x, z, block: blockOf(x, z), beach: false, wet: false, lake: false, road: null, zone: null, lot: null, b: null, g: null, kind: '', deco: [], sdeco: [], pole: false, pipe: false, sewer: false, poleMesh: [], wires: [], pdeco: [], qdeco: [] };
       const sh = shoreAt(z);
       t.lake = t.block === 'water' && x >= sh - 1.8;   // água rasa da beira (congela no inverno)
       t.beach = !t.block && x < sh + 2.4; t.wet = t.beach && x < sh + 0.9;
@@ -232,6 +232,21 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     const t = tiles[x][z]; t.pipe = on; decoratePipe(t);
     for (const [dx, dz] of DIRS) { const n = tiles[x + dx]?.[z + dz]; if (n?.pipe) decoratePipe(n); }
   };
+  const decorateSewer = t => {   // esgoto: marrom, mais baixo que a água, no mesmo grupo dos canos
+    t.qdeco.forEach(d => d.dispose()); t.qdeco.length = 0;
+    if (!t.sewer) return;
+    const cx = t.x + 0.5, cz = t.z + 0.5;
+    DIRS.forEach(([dx, dz], i) => {
+      if (!tiles[t.x + dx]?.[t.z + dz]?.sewer) return;
+      const h = i % 2 === 0;
+      t.qdeco.push(box(pipeRoot, '#8a5a2b', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.03, cz + dz * 0.25, { emi: 0.4 }));
+    });
+    t.qdeco.push(box(pipeRoot, '#8a5a2b', 0.14, 0.04, 0.14, cx, 0.03, cz, { emi: 0.4 }));
+  };
+  const setSewer = (x, z, on) => {
+    const t = tiles[x][z]; t.sewer = on; decorateSewer(t);
+    for (const [dx, dz] of DIRS) { const n = tiles[x + dx]?.[z + dz]; if (n?.sewer) decorateSewer(n); }
+  };
   const setPipesVisible = v => pipeRoot.setEnabled(v);
 
   // plano invisível para o mouse
@@ -265,5 +280,5 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     for (const f of foam) { const k = (Math.sin(tt * 1.1 + f.ph) + 1) / 2; f.m.position.x = f.x0 - 0.35 + k * 0.3; f.m.scaling.x = 0.12 + k * 0.1; }
   };
 
-  return { tiles, inB, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, setPipe, setPipesVisible };
+  return { tiles, inB, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, setPipe, setSewer, setPipesVisible };
 }

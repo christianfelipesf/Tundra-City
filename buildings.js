@@ -200,6 +200,84 @@ const BUILD = {
     return 1.0;
   },
 
+  diesel(f) {
+    const { node } = f;
+    box(node, '#b8b8b0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#3d6f4a', 0.6, 0.3, 0.4, 0, 0.03, 0.1); box(node, '#2e3a2f', 0.6, 0.05, 0.42, 0, 0.33, 0.1);
+    cyl(node, '#d9822b', 0.3, 0.3, 0.3, 0.2, 0.03, -0.3, { rz: Math.PI / 2 });
+    cyl(node, '#444', 0.06, 0.5, 0.06, -0.22, 0.33, 0.1);
+    f.smokes.push({ x: -0.22, y: 0.85, z: 0.1, w: 0.02, rate: 5, size: 0.7 });
+    return 0.6;
+  },
+
+  gas(f) {
+    const { node } = f;
+    box(node, '#b8b8b0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#9ab0c4', 0.84, 0.3, 0.36, 0, 0.03, 0.3);
+    cyl(node, '#e8e6df', 0.34, 0.46, 0.34, -0.22, 0.03, -0.18); cyl(node, '#e8e6df', 0.34, 0.46, 0.34, 0.22, 0.03, -0.18);
+    cyl(node, '#c44', 0.1, 0.7, 0.1, 0, 0.03, -0.18);
+    f.smokes.push({ x: 0, y: 0.76, z: -0.18, w: 0.02, rate: 3, size: 0.7 });
+    return 0.8;
+  },
+
+  hydro(f) {
+    const { node } = f;
+    box(node, '#a8a8a0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#b8b8b0', 0.9, 0.5, 0.24, 0, 0.03, -0.3);                 // barragem
+    box(node, '#3da5e0', 0.9, 0.3, 0.36, 0, 0.03, -0.62 + 0.62, { emi: 0.3, alpha: 0.9 });
+    box(node, '#8a8d94', 0.5, 0.26, 0.3, 0, 0.03, 0.22); pyr(node, '#6d7078', 0.56, 0.12, 0.34, 0, 0.29, 0.22);
+    for (const x of [-0.3, 0, 0.3]) box(node, '#2f6fb5', 0.1, 0.2, 0.02, x, 0.1, -0.17, { emi: 0.4 });
+    return 0.55;
+  },
+
+  intake(f) {
+    const { node } = f;
+    box(node, '#c8c8c0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#9aa6b0', 0.4, 0.28, 0.4, 0, 0.03, 0.2); cyl(node, '#3da5e0', 0.5, 0.05, 0.5, 0, 0.03, -0.25, { emi: 0.4 });
+    cyl(node, '#59616d', 0.08, 0.5, 0.08, 0.28, 0.03, -0.1, { rz: Math.PI / 2 });
+    return 0.35;
+  },
+
+  desal(f) {
+    const { node } = f;
+    box(node, '#c8c8c0', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#e6eef4', 0.8, 0.3, 0.4, 0, 0.03, 0.25);
+    for (const x of [-0.25, 0, 0.25]) cyl(node, '#3da5e0', 0.2, 0.45, 0.2, x, 0.03, -0.22, { emi: 0.25 });
+    box(node, '#59616d', 0.8, 0.04, 0.06, 0, 0.5, -0.22);
+    return 0.55;
+  },
+
+  stp(f) {
+    const { node } = f;
+    box(node, '#b8a88c', 0.94, 0.03, 0.94, 0, 0, 0);
+    for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22]]) { cyl(node, '#7d8a74', 0.38, 0.1, 0.38, x, 0.03, z); cyl(node, '#6a8b4f', 0.32, 0.02, 0.32, x, 0.13, z); }
+    box(node, '#8a8d94', 0.7, 0.22, 0.28, 0, 0.03, 0.28); cyl(node, '#8a5a2b', 0.12, 0.3, 0.12, -0.3, 0.25, 0.28);
+    return 0.5;
+  },
+
+  stadium(f) {
+    const { node } = f;
+    box(node, '#b8c4b0', 0.98, 0.03, 0.98, 0, 0, 0);
+    box(node, '#4aa04a', 0.5, 0.02, 0.34, 0, 0.03, 0); box(node, '#ffffff', 0.5, 0.025, 0.01, 0, 0.03, 0); box(node, '#ffffff', 0.01, 0.025, 0.34, 0, 0.03, 0);
+    box(node, '#d9d6cc', 0.94, 0.26, 0.14, 0, 0.03, 0.42); box(node, '#d9d6cc', 0.94, 0.26, 0.14, 0, 0.03, -0.42);
+    box(node, '#d9d6cc', 0.14, 0.26, 0.7, 0.4, 0.03, 0); box(node, '#d9d6cc', 0.14, 0.26, 0.7, -0.4, 0.03, 0);
+    box(node, '#c9402f', 0.94, 0.05, 0.16, 0, 0.29, 0.42); box(node, '#c9402f', 0.94, 0.05, 0.16, 0, 0.29, -0.42);
+    for (const [x, z] of [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]]) { cyl(node, '#8a8d94', 0.03, 0.5, 0.03, x, 0.03, z); box(node, '#fff6c0', 0.08, 0.06, 0.08, x, 0.5, z, { emi: 0.9 }); }
+    return 0.55;
+  },
+
+  airport(f) {
+    const { node } = f;
+    box(node, '#a8b0a0', 0.98, 0.03, 0.98, 0, 0, 0);
+    box(node, '#4a4d55', 0.18, 0.02, 0.96, -0.28, 0.03, 0); box(node, '#f2f2f2', 0.02, 0.025, 0.8, -0.28, 0.03, 0);
+    box(node, '#cfd8e0', 0.36, 0.2, 0.5, 0.2, 0.03, 0.1); box(node, '#6fb6e0', 0.38, 0.06, 0.52, 0.2, 0.14, 0.1, { emi: 0.4 });
+    cyl(node, '#d9d9d9', 0.08, 0.5, 0.08, 0.38, 0.03, -0.36); box(node, '#6fb6e0', 0.18, 0.1, 0.18, 0.38, 0.53, -0.36, { emi: 0.5 });
+    const plane = new B.TransformNode('plane'); plane.parent = node; plane.position.set(-0.28, 0.06, 0);
+    box(plane, '#f4f4f4', 0.05, 0.04, 0.22, 0, 0, 0); box(plane, '#f4f4f4', 0.26, 0.015, 0.06, 0, 0.01, 0.02); box(plane, '#2f6fb5', 0.05, 0.08, 0.02, 0, 0.02, -0.1);
+    let t = 0; f.anims.push(dt => { t += dt * 0.5; plane.position.z = ((t % 2) - 1) * 0.4; });
+    return 0.6;
+  },
+
   factory(f, level) {
     const { node } = f;
     box(node, '#b0a38a', 0.94, 0.03, 0.94, 0, 0, 0);
@@ -363,6 +441,10 @@ const BUILD = {
 export function createView(kind, level, seed, tx, tz, animate = true) {
   const f = frame(kind, seed);
   const height = BUILD[kind](f, level);
+  if (level > 1 && ['fire', 'police', 'clinic', 'school', 'radio', 'stp'].includes(kind)) {     // serviço modernizado: anexo e antena
+    box(f.node, '#d9dde3', 0.3, 0.12 * level, 0.3, 0.32, 0.03, -0.32); box(f.node, '#6fb6e0', 0.32, 0.04, 0.32, 0.32, 0.03 + 0.12 * level, -0.32, { emi: 0.3 });
+    if (level > 2) { cyl(f.node, '#8a8d94', 0.03, 0.5, 0.03, -0.34, 0.03, -0.34); box(f.node, '#ff5a4a', 0.06, 0.05, 0.06, -0.34, 0.53, -0.34, { emi: 0.9 }); }
+  }
   const rot = (kind === 'house' || kind === 'shop') ? Math.floor(f.r() * 4) : 0;
   const inner = f.node;
   const node = new B.TransformNode('b' + kind);

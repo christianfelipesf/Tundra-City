@@ -22,7 +22,7 @@ export function setupInput(scene, canvas, city, cam) {
     return x >= 0 && z >= 0 && x < SIZE && z < SIZE ? [x, z] : null;
   };
   // com fiação/cano selecionados, o clique direito demole só aquela camada
-  const quickLayer = () => ({ pole: 'pole', erase_pole: 'pole', pipe: 'pipe', erase_pipe: 'pipe' })[sel.tool];
+  const quickLayer = () => ({ pole: 'pole', erase_pole: 'pole', pipe: 'pipe', erase_pipe: 'pipe', sewer: 'sewer', erase_sewer: 'sewer' })[sel.tool];
   let lastMsg = '', lastAt = 0;
   const feedback = r => {
     if (r.ok && !r.silent) { sfx(sel.tool === 'buy' ? 'coin' : String(sel.tool).startsWith('erase') || !sel.tool ? 'erase' : 'place'); return; }

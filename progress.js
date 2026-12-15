@@ -35,6 +35,8 @@ export const MARCOS = [
   cnt('factory3', 'Ter 3 fábricas', 'factory', 3, 4000),
   pop(4000, 12000), cnt('school4', 'Ter 4 escolas', 'school', 4, 6000), cnt('clinic3', 'Ter 3 clínicas', 'clinic', 3, 6000),
   areas(5, 10000),
+  cnt('stp1', 'Ter uma estação de tratamento de esgoto', 'stp', 1, 3000),
+  cnt('stadium1', 'Construir o estádio de futebol', 'stadium', 1, 20000),
   cnt('tower1', 'Ter uma estação de tratamento de água', 'tower', 1, 8000),
   cnt('nuclear1', 'Ter uma usina nuclear', 'nuclear', 1, 15000),
   pop(6500, 20000), areas(6, 15000),
@@ -45,6 +47,7 @@ export const MARCOS = [
   areas(8, 40000), pop(22000, 90000),
   pop(32000, 130000), areas(9, 70000),
   pop(45000, 200000), pop(60000, 300000),
+  cnt('airport', '✈️ Construir o aeroporto (objetivo final: zera o jogo)', 'airport', 1, 200000),
 ];
 
 export const marcosDone = (c, n = 4) => MARCOS.filter(q => !c.claimed.has(q.id)).slice(0, n).map(q => ({ text: q.text, reward: q.reward, ok: q.test(c), prog: q.prog(c) }));
