@@ -304,9 +304,13 @@ export class City {
     const T = this.w.tiles;
     for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) {
       if (!T[x][z][layer] || c[x * SIZE + z] >= 0) continue;
-      const st = [[x, z]]; c[x * SIZE + z] = n;
+      const st = [[x, z]]; c[x * SIZE + z] = n; const n2 = n;
       while (st.length) {
         const [cx, cz] = st.pop();
+        if (layer === 'pole') {          // fiação: ligações organizadas (ver world.js)
+          for (const n of this.w.poleNeighbors(T[cx][cz])) { const k = n.x * SIZE + n.z; if (c[k] < 0) { c[k] = n2; st.push([n.x, n.z]); } }
+          continue;
+        }
         for (const [dx, dz] of offs) {
           const nx = cx + dx, nz = cz + dz;
           if (nx >= 0 && nz >= 0 && nx < SIZE && nz < SIZE && T[nx][nz][layer] && c[nx * SIZE + nz] < 0) { c[nx * SIZE + nz] = n; st.push([nx, nz]); }
