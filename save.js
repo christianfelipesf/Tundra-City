@@ -3,7 +3,7 @@
 // não quebram o progresso de ninguém.
 import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, CHUNK } from './config.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const AUTO_KEY = 'tundra.auto';
 const GAME = 'tundra-city';
 const num = (v, d, a = -Infinity, b = Infinity) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
@@ -11,18 +11,19 @@ const AUTO_KINDS = new Set(['house', 'shop', 'factory']);
 const BLD_KINDS = new Set(TOOLS.filter(t => t.type === 'bld').map(t => t.kind));
 
 export function serialize(city, biomeId) {
-  const roads = [], zones = [], poles = [], pipes = [];
+  const roads = [], zones = [], poles = [], pipes = [], sewers = [];
   for (const col of city.w.tiles) for (const t of col) {
     if (t.road) roads.push([t.x, t.z, t.road]);
     if (t.zone) zones.push([t.x, t.z, t.zone]);
     if (t.pole) poles.push([t.x, t.z]);
     if (t.pipe) pipes.push([t.x, t.z]);
+    if (t.sewer) sewers.push([t.x, t.z]);
   }
   return {
     game: GAME, v: SAVE_VERSION, savedAt: new Date().toISOString(), biome: biomeId,
     money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax,
     claimed: [...city.claimed],
-    grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes,
+    grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes, sewers, won: city.won,
     buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock) })),
   };
 }
@@ -35,13 +36,13 @@ export function migrate(raw) {
   d.biome = BIOMES[d.biome] ? d.biome : 'coast';
   d.money = num(d.money, 3000); d.month = Math.max(1, Math.floor(num(d.month, 1))); d.stepN = Math.max(0, Math.floor(num(d.stepN, 0)));
   d.hour = num(d.hour, 9, 0, 24) % 24; d.tax = Math.round(num(d.tax, 9, 3, 20)); d.grants = num(d.grants, 0); d.burned = num(d.burned, 0);
-  for (const k of ['roads', 'zones', 'poles', 'pipes', 'buildings']) d[k] = Array.isArray(d[k]) ? d[k] : [];
+  for (const k of ['roads', 'zones', 'poles', 'pipes', 'sewers', 'buildings']) d[k] = Array.isArray(d[k]) ? d[k] : [];
   // v1 (antes dos terrenos): não existia "owned" → compra todos os terrenos que têm algo construído
   // v1–v3 (mapa único 36×36): o mapa antigo vira a área inicial do mundo novo, então desloca tudo para lá
   const [sa, sb] = BIOMES[d.biome].start;
   if (v < 4) {
     const ox = sa * CHUNK, oz = sb * CHUNK;
-    for (const k of ['roads', 'zones', 'poles', 'pipes']) d[k] = d[k].map(e => (Array.isArray(e) ? [e[0] + ox, e[1] + oz, ...e.slice(2)] : e));
+    for (const k of ['roads', 'zones', 'poles', 'pipes', 'sewers']) d[k] = d[k].map(e => (Array.isArray(e) ? [e[0] + ox, e[1] + oz, ...e.slice(2)] : e));
     d.buildings = d.buildings.map(b => (b ? { ...b, x: b.x + ox, z: b.z + oz } : b));
     d.owned = null;
   }
@@ -67,6 +68,8 @@ export function apply(city, d) {
   for (const [x, z, k] of d.zones) if (ok(x, z) && ['res', 'com', 'ind'].includes(k) && !T[x][z].road) w.setZone(x, z, k);
   for (const [x, z] of d.poles) if (ok(x, z)) w.setPole(x, z, true);
   for (const [x, z] of d.pipes) if (ok(x, z)) w.setPipe(x, z, true);
+  for (const [x, z] of d.sewers) if (ok(x, z)) w.setSewer(x, z, true);
+  city.won = !!d.won;
   for (const e of d.buildings) {
     if (!e || !ok(e.x, e.z) || T[e.x][e.z].b) continue;
     const auto = AUTO_KINDS.has(e.k);

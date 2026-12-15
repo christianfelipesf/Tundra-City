@@ -10,8 +10,9 @@ export function currentOverlay() {
   if (opts.overlay) return opts.overlay;
   const t = sel.tool;
   if (['dirt', 'paved', 'avenue'].includes(t)) return 'traffic';
-  if (['pole', 'coal', 'wind', 'solar', 'nuclear', 'burner', 'erase_pole'].includes(t)) return 'pole';
-  if (['pipe', 'well', 'tower', 'erase_pipe'].includes(t)) return 'pipe';
+  if (['pole', 'diesel', 'coal', 'wind', 'solar', 'gas', 'hydro', 'nuclear', 'burner', 'erase_pole'].includes(t)) return 'pole';
+  if (['pipe', 'well', 'intake', 'tower', 'desal', 'erase_pipe'].includes(t)) return 'pipe';
+  if (['sewer', 'stp', 'erase_sewer'].includes(t)) return 'sewer';
   return null;
 }
 const cache = new Map();

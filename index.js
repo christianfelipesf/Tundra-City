@@ -141,6 +141,7 @@ function start(biomeId, save) {
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
     if ((ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
   });
+  $('#winok').onclick = () => { $('#win').style.display = 'none'; };
   const snd = $('#snd'); const showSnd = () => { snd.textContent = isMuted() ? '🔇' : '🔊'; };
   showSnd(); snd.onclick = () => { setMuted(!isMuted()); showSnd(); sfx('click'); };
   engine.runRenderLoop(() => scene.render());

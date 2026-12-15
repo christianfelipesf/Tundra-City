@@ -5,6 +5,7 @@ import { box } from './shapes.js';
 const COLORS = {
   pole: { 1: '#ffe14a', 2: '#9aa0a8', 3: '#ff3b30' },
   pipe: { 1: '#38b6ff', 2: '#9aa0a8', 3: '#ff3b30' },
+  sewer: { 1: '#b07a3a', 2: '#9aa0a8', 3: '#ff3b30' },
   traffic: { 1: '#46d36b', 2: '#ffd23d', 3: '#ff3b30' },
 };
 
