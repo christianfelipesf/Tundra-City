@@ -1,9 +1,9 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, seasonOf, SEASON_MODS,
-  INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, MAX_PLOTS,
-  plotPrice, MAX_LEVEL, levelNeeded } from './config.js';
+  INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
+  plotPrice, MAX_LEVEL } from './config.js';
 import { sfx } from './audio.js';
-import { MILESTONES, MAX_LVL, goalsOf, unlocksOf } from './progress.js';
+import { MARCOS, marcosDone, rankOf } from './progress.js';
 import { createView } from './buildings.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -32,7 +32,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.left = 0; this.lvl = 1; this.rank = MILESTONES[0].name; this.lastGrant = -99;
+    this.left = 0; this.claimed = new Set(); this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -66,9 +66,8 @@ export class City {
     if (this.owned[ci]) return 'own';
     if (!this.plotAdjacent(ci)) return 'far';
     if (!this.freeTiles(ci)) return 'empty';
-    return this.ownedCount() >= MAX_PLOTS[this.lvl - 1] ? 'cap' : 'buy';
+    return 'buy';
   }
-  locked(t) { return this.lvl < levelNeeded(t.unlock); }
   adjTier(x, z) { let m = 0; for (const [dx, dz] of DIRS) m = Math.max(m, tierOf(this.w.tiles[x + dx]?.[z + dz]?.road)); return m; }
   adjRoad(x, z) { return DIRS.some(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.road); }
   adjPaved(x, z) { return this.adjTier(x, z) >= 2; }
@@ -77,13 +76,11 @@ export class City {
     const t = this.w.tiles[x]?.[z], d = TOOL[id];
     if (!t || !d) return { ok: false, reason: '' };
     if (d.type === 'erase') { const any = d.only ? t[d.only] : (t.b || t.pole || t.pipe || t.zone || t.road); return { ok: !!any, silent: !any, reason: '' }; }
-    if (this.locked(d)) return { ok: false, reason: `Bloqueado: precisa do nível ${levelNeeded(d.unlock)} da cidade (veja as Metas).` };
     if (d.type === 'buy') {
       const ci = chunkOf(x, z), st = this.plotState(ci);
       if (st === 'own') return { ok: false, silent: true, reason: '' };
       if (st === 'far') return { ok: false, reason: 'Só dá para comprar áreas coladas na sua região.' };
       if (st === 'empty') return { ok: false, reason: 'Essa área é só água/pedra: não dá para construir.' };
-      if (st === 'cap') return { ok: false, reason: `Limite de ${MAX_PLOTS[this.lvl - 1]} ${MAX_PLOTS[this.lvl - 1] > 1 ? 'áreas' : 'área'} neste nível. Cumpra as metas para subir de nível.` };
       const cost = this.plotCost(ci);
       return this.money < cost ? { ok: false, reason: `Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
     }
@@ -244,7 +241,7 @@ export class City {
     this.stepCrime();
     this.stepGarbage();
     this.computeStats();
-    this.checkLevel();
+    if (this.stepN % 4 === 0) this.checkLevel();
     this.grow();
     this.computeFinance();
     this.refreshLights();
@@ -440,8 +437,8 @@ export class City {
         const tier = this.adjTier(b.x, b.z), lv = this.land[i];
         if (b.level === 1 && b.happy >= 70 && pop >= 80) this.setLevel(b, 2);
         else if (b.level === 2 && b.happy >= 80 && pop >= 300 && c.park[i] && c.shop[i] && c.fire[i] && lv >= 55) this.setLevel(b, 3);
-        else if (b.level === 3 && tier >= 3 && b.happy >= 76 && pop >= 700 && this.lvl >= 6 && lv >= 66) this.setLevel(b, 4);
-        else if (b.level === 4 && tier >= 3 && b.happy >= 78 && pop >= 1400 && this.lvl >= 7 && lv >= 76) this.setLevel(b, 5);
+        else if (b.level === 3 && tier >= 3 && b.happy >= 76 && pop >= 700 && lv >= 66) this.setLevel(b, 4);
+        else if (b.level === 4 && tier >= 3 && b.happy >= 78 && pop >= 1400 && lv >= 76) this.setLevel(b, 5);
       }
     }
     this.left += left;
@@ -467,8 +464,8 @@ export class City {
         const tier = this.adjTier(b.x, b.z), lv = this.land[b.x * SIZE + b.z];
         if (b.level === 1 && this.pop >= 100) this.setLevel(b, 2);
         else if (b.level === 2 && this.pop >= 350) this.setLevel(b, 3);
-        else if (b.level === 3 && tier >= 3 && this.pop >= 800 && this.lvl >= 6 && lv >= 62) this.setLevel(b, 4);
-        else if (b.level === 4 && tier >= 3 && this.pop >= 1500 && this.lvl >= 7 && lv >= 72) this.setLevel(b, 5);
+        else if (b.level === 3 && tier >= 3 && this.pop >= 800 && lv >= 62) this.setLevel(b, 4);
+        else if (b.level === 4 && tier >= 3 && this.pop >= 1500 && lv >= 72) this.setLevel(b, 5);
       }
     }
   }
@@ -533,7 +530,7 @@ export class City {
 
   // ---------- incêndios ----------
   stepFires() {
-    if (this.stepN < 240 || this.locked(TOOL.fire)) return;   // só pega fogo depois que dá para ter bombeiros
+    if (this.stepN < 240 || this.pop < 100) return;   // só pega fogo depois que dá para ter bombeiros
     for (const b of this.buildings) {
       if (b.fire || b.kind === 'park' || b.kind === 'wind' || b.kind === 'solar') continue;
       const i = b.x * SIZE + b.z;
@@ -575,7 +572,7 @@ export class City {
 
   // ---------- crime ----------
   stepCrime() {
-    if (this.pop < 40 || this.stepN < 300 || this.locked(TOOL.police)) return;   // só há crime depois que dá para ter polícia
+    if (this.pop < 40 || this.stepN < 300 || this.pop < 150) return;   // só há crime depois que dá para ter polícia
     for (const b of this.buildings) {
       if (b.kind !== 'house' && b.kind !== 'shop') continue;
       const i = b.x * SIZE + b.z;
@@ -677,7 +674,7 @@ export class City {
       if (b.kind === 'shop' && b.working) cn.maxShop = Math.max(cn.maxShop, b.level);
     }
     cn.shop = this.buildings.filter(b => b.kind === 'shop' && b.working).length;
-    cn.trashplant = (cn.dump || 0) + (cn.burner || 0);
+    cn.trashplant = (cn.dump || 0) + (cn.burner || 0); cn.clean = (cn.wind || 0) + (cn.solar || 0);
     cn.base = ((cn.coal || cn.wind || cn.solar || cn.nuclear) ? 1 : 0) + ((cn.well || cn.tower) ? 1 : 0);
     for (const col of this.w.tiles) for (const t of col) if (t.road) { cn.roads++; if (tierOf(t.road) >= 2) cn.paved++; if (t.road === 'avenue') cn.avenue++; }
     this.cnt = cn;
@@ -697,12 +694,12 @@ export class City {
     if (pop >= 20 && !shops) cd = Math.max(cd, 0.5);
     if (pop >= 30 && !factories) id = Math.max(id, 0.4);
     if (pop >= 40) { cd = Math.max(cd, shops < houseCap / 6 ? 0.2 : -1); id = Math.max(id, factories < houseCap / 16 ? 0.2 : -1); }   // sempre cabe mais um pouco
-    this.comDemand = !this.locked(TOOL.com) ? clamp(cd, -1, 1) : 0;
-    this.indDemand = !this.locked(TOOL.ind) ? clamp(id, -1, 1) : 0;
+    this.comDemand = clamp(cd, -1, 1);
+    this.indDemand = this.pop >= 20 ? clamp(id, -1, 1) : 0;
     const cnt = {};
     for (const b of this.buildings) if (b.kind === 'house') for (const k of b.needs) cnt[k] = (cnt[k] || 0) + 1;
     this.requests = NEED_ORDER.filter(k => cnt[k]).map(k => ({ key: k, n: cnt[k] })).sort((a, b) => b.n - a.n);
-    this.rank = MILESTONES[this.lvl - 1].name;
+    this.rank = rankOf(this.pop);
   }
 
   grow() {
@@ -780,15 +777,15 @@ export class City {
   }
 
   // sobe de nível quando todas as metas do nível atual forem cumpridas
+  // marcos: cada objetivo cumprido paga o prêmio uma única vez
   checkLevel() {
-    if (this.lvl >= MAX_LVL) return;
-    const goals = goalsOf(this);
-    if (!goals.length || !goals.every(q => q.ok)) return;
-    const m = MILESTONES[this.lvl];
-    this.lvl++; this.plotsVer++; this.money += m.reward;
-    this.say(`🎉 Nível ${this.lvl}: ${m.name}! Prêmio de $${m.reward.toLocaleString('pt-BR')}.`, 'good');
-    this.say('🔓 Liberado: ' + unlocksOf(this.lvl).join(' · '), 'good');
-    this.levelUpAt = this.time; sfx('levelup', 1);
+    for (const q of MARCOS) {
+      if (this.claimed.has(q.id) || !q.test(this)) continue;
+      if (this.legacy) { this.claimed.add(q.id); continue; }   // save antigo: marcos que já valiam entram sem pagar de novo
+      this.claimed.add(q.id); this.money += q.reward;
+      this.say(`🏁 Marco cumprido: ${q.text}! Prêmio de $${q.reward.toLocaleString('pt-BR')}.`, 'good'); sfx('levelup', 1);
+    }
+    this.legacy = false;
   }
 
   // ---------- mapa de cobertura (onde a fiação/água chega) ----------
@@ -860,10 +857,10 @@ export class City {
     if (this.pop >= 10 && this.powerMade && this.powerUsed >= this.powerMade) return `⚠️ Energia no limite (${this.powerUsed}/${this.powerMade} MW): nenhuma zona nova cresce. Construa outra usina!`;
     if (this.pop >= 10 && this.waterMade && this.waterUsed >= this.waterMade) return `⚠️ Água no limite (${this.waterUsed}/${this.waterMade}): nenhuma zona nova cresce. Construa outro poço!`;
     if (this.pop < 15) return 'Aguarde os primeiros moradores. Prédio sem fiação ou sem cano não funciona!';
-    if (!zc && !this.locked(TOOL.com)) return '7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.';
+    if (!zc) return '7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.';
     if (this.stepN > 200 && this.pop >= 30 && !bs.some(b => b.kind === 'dump' || b.kind === 'burner')) return '🗑️ O lixo está acumulando! Construa um 🗑️ Aterro sanitário (aba Lixo) ao lado de uma estrada.';
-    const open = goalsOf(this).find(q => !q.ok);
-    return open ? `🎯 Meta para o nível ${this.lvl + 1}: ${open.text} (${open.prog[0]}/${open.prog[1]}). Veja o painel de Metas.` : 'Tudo desbloqueado! Mantenha o povo exigente feliz. 😉';
+    const open = marcosDone(this, 1)[0];
+    return open ? `🎯 Marco: ${open.text} (${open.prog[0]}/${open.prog[1]}) — prêmio $${open.reward.toLocaleString('pt-BR')}. Veja o painel de Marcos.` : 'Todos os marcos cumpridos! Mantenha o povo exigente feliz. 😉';
   }
 
   describe(x, z) {

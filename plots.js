@@ -11,7 +11,7 @@ export function createPlots(scene, city) {
   return {
     update(mode) {   // mode: null | 'build' | 'buy'
       const active = mode === 'buy';
-      const key = `${city.plotsVer}.${city.lvl}.${mode}`;
+      const key = `${city.plotsVer}.${mode}`;
       if (key === ver) return; ver = key;
       meshes.forEach(m => m.dispose()); meshes = [];
       const own = (a, b) => a >= 0 && b >= 0 && a < NCH && b < NCH && city.owned[a * NCH + b];
