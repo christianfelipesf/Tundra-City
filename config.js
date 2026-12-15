@@ -47,13 +47,32 @@ export const BIOMES = {
 };
 
 // Dados dos prédios que nascem sozinhos nas zonas (índice = nível)
-export const HOUSE = { cap: [0, 4, 10, 24], use: [0, 1, 2, 4], water: [0, 1, 2, 4] };
-export const SHOP = { cap: [0, 10, 26, 55], jobs: [0, 5, 13, 30], use: [0, 2, 4, 8], water: [0, 1, 2, 3], income: [0, 32, 95, 230] };
+export const HOUSE = { cap: [0, 4, 10, 24, 60, 130], use: [0, 1, 2, 4, 8, 15], water: [0, 1, 2, 4, 7, 12] };
+export const SHOP = { cap: [0, 10, 26, 55, 110, 200], jobs: [0, 5, 13, 30, 60, 110], use: [0, 2, 4, 8, 14, 24], water: [0, 1, 2, 3, 5, 8], income: [0, 32, 95, 230, 450, 800] };
 export const FACTORY = { jobs: [0, 8, 20, 40], use: [0, 3, 6, 10], water: [0, 2, 4, 6], income: [0, 52, 150, 340] };
 export const INCOME_PER_PERSON = 3.0;
+export const MAX_LEVEL = { house: 5, shop: 5, factory: 3 };
+
+// ---------- Ruas: 3 níveis ----------
+export const ROAD_TIER = { dirt: 1, paved: 2, avenue: 3 };
+export const ROAD_NAME = { dirt: 'Estrada de terra', paved: 'Asfalto', avenue: 'Avenida' };
+export const ROAD_CAP = { dirt: 7, paved: 18, avenue: 46 };   // viagens que a rua aguenta antes de congestionar
+
+// ---------- Terrenos (lotes) à venda ----------
+export const CHUNK = 6;                       // cada terreno é um quadrado CHUNK x CHUNK
+export const NCH = SIZE / CHUNK;              // terrenos por lado
+export const START_CHUNKS = [[2, 2], [2, 3], [3, 2], [3, 3]];   // centro do mapa
+export const MAX_PLOTS = [6, 8, 11, 15, 20, 25, 30, 36];       // terrenos permitidos em cada nível da cidade
+export const plotPrice = n => Math.round((300 + 90 * (n - 4) + 6 * (n - 4) ** 2) / 10) * 10;
+
+// População mínima de cada nível da cidade (metas em progress.js). Níveis 1..8
+export const LEVEL_POP = [0, 30, 100, 250, 500, 900, 1500, 2500];
+// nível da cidade necessário para uma ferramenta (pela população antiga de desbloqueio)
+export const levelNeeded = unlock => { const i = LEVEL_POP.findIndex(p => p >= unlock); return i < 0 ? LEVEL_POP.length : i + 1; };
 
 // ---------- Categorias do menu de construção ----------
 export const CATS = [
+  { id: 'land', icon: '🗺️', name: 'Terrenos' },
   { id: 'roads', icon: '🛣️', name: 'Ruas' },
   { id: 'zones', icon: '🏘️', name: 'Zonas' },
   { id: 'power', icon: '⚡', name: 'Energia' },
@@ -66,14 +85,18 @@ export const CATS = [
 // unlock = população necessária · power = MW produzidos · use = MW consumidos · wsupply/wuse = água
 // radius = alcance · fleet = veículos do prédio (bombeiro/polícia/lixo)
 export const TOOLS = [
+  { id: 'buy', cat: 'land', type: 'buy', icon: '🗺️', name: 'Comprar terreno', cost: 0, unlock: 0,
+    desc: 'Compra o terreno ao lado da área que você já tem (6×6 casas). O preço sobe a cada compra e o limite aumenta com o nível da cidade.' },
   { id: 'dirt', cat: 'roads', type: 'road', road: 'dirt', icon: '🟫', name: 'Estrada de terra', cost: 10, unlock: 0, upkeep: 0.5,
     desc: 'Barata, mas levanta poeira e limita os prédios ao nível 1.' },
-  { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 30, unlock: 40, upkeep: 1.5,
-    desc: 'Cara. Libera prédios de nível 2 e 3, deixa o povo feliz e os veículos andam mais rápido. Pode ser colocado sobre a terra.' },
+  { id: 'paved', cat: 'roads', type: 'road', road: 'paved', icon: '🛣️', name: 'Asfalto', cost: 30, unlock: 30, upkeep: 1.5,
+    desc: 'Cara. Libera prédios de nível 2 e 3 (a avenida libera 4 e 5), deixa o povo feliz e os veículos andam mais rápido. Pode ser colocado sobre a terra.' },
+  { id: 'avenue', cat: 'roads', type: 'road', road: 'avenue', icon: '🛤️', name: 'Avenida', cost: 90, unlock: 450, upkeep: 4,
+    desc: 'Rua larga com canteiro central e postes de luz: aguenta 2,5× mais trânsito que o asfalto. Libera prédios de nível 4 e 5 (arranha-céus). Pode ser colocada sobre terra ou asfalto.' },
 
   { id: 'res', cat: 'zones', type: 'zone', zone: 'res', icon: '🏠', name: 'Zona residencial', cost: 20, unlock: 0,
     desc: 'Casas nascem devagar ao lado de uma estrada, com fiação e canos por perto.' },
-  { id: 'com', cat: 'zones', type: 'zone', zone: 'com', icon: '🏪', name: 'Zona comercial', cost: 35, unlock: 15,
+  { id: 'com', cat: 'zones', type: 'zone', zone: 'com', icon: '🏪', name: 'Zona comercial', cost: 35, unlock: 0,
     desc: 'Lojas dão empregos e atendem os moradores próximos.' },
   { id: 'ind', cat: 'zones', type: 'zone', zone: 'ind', icon: '🏗️', name: 'Zona industrial', cost: 45, unlock: 20, radius: 6,
     desc: 'Fábricas: muitos empregos e dinheiro, mas barulho e cheiro num raio de 6 casas. Mantenha longe de casas e lojas! Pegam fogo mais fácil.' },
@@ -133,6 +156,7 @@ export const NEEDS = {
   trash:  { icon: '🗑️', pen: 18, from: 30, text: 'lixo acumulado', quotes: ['O lixo está se acumulando na porta! Cadê o caminhão?', 'Cheiro de lixo por toda parte! Precisamos de coleta!'] },
   fire:   { icon: '🚒', pen: 12, from: 100, text: 'sem bombeiros por perto', quotes: ['Se pegar fogo aqui, quem vai apagar? Queremos bombeiros!', 'Precisamos de um quartel de bombeiros!'] },
   police: { icon: '👮', pen: 14, from: 150, text: 'sem policiamento', quotes: ['Está perigoso! Queremos uma delegacia.', 'Roubaram minha loja... cadê a polícia?'] },
+  traffic:{ icon: '🚦', pen: 14, from: 120, text: 'trânsito congestionado', quotes: ['Essa rua está parada! Precisamos de uma via maior.', 'Trânsito o dia inteiro! Alarguem a rua.'] },
   job:    { icon: '💼', pen: 16, from: 30, text: 'desempregados', quotes: ['Não tem emprego pra ninguém! Construam comércio ou indústria.', 'Estamos desempregados!'] },
   shop:   { icon: '🏪', pen: 14, from: 25, text: 'sem comércio por perto', quotes: ['Queremos um comércio perto de casa!', 'Onde faço compras? Zona comercial já!'] },
   park:   { icon: '🌳', pen: 16, from: 60, text: 'sem parque por perto', quotes: ['Queremos um parque para as crianças!', 'Cadê o parque? Precisamos de área verde!'] },
@@ -141,7 +165,7 @@ export const NEEDS = {
   school: { icon: '🎓', pen: 12, from: 300, text: 'sem escola por perto', quotes: ['Nossos filhos precisam de uma escola!'] },
   radio:  { icon: '📻', pen: 8, from: 350, text: 'sem rádio na região', quotes: ['Aqui não pega nem rádio! Queremos uma estação!', 'Que tédio... falta uma estação de rádio pra animar a cidade.'] },
 };
-export const NEED_ORDER = ['noroad', 'power', 'water', 'smog', 'noise', 'trash', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
+export const NEED_ORDER = ['noroad', 'power', 'water', 'smog', 'noise', 'trash', 'traffic', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
 export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵' };
 
 export const RANKS = [[0, 'Acampamento'], [30, 'Vilarejo'], [100, 'Vila'], [300, 'Cidade pequena'], [600, 'Cidade'], [1000, 'Metrópole']];

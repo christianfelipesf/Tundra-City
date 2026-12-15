@@ -40,7 +40,7 @@ export function createVehicles(world) {
         else { v.o.onReturn?.(); v.node.dispose(); list.splice(n, 1); }
         continue;
       }
-      const sp = (roadAt(b[0], b[1]) === 'paved' ? 3.4 : 2.0) * (v.o.kind === 'trash' ? 0.85 : 1.15);
+      const sp = ({ avenue: 4.2, paved: 3.4 }[roadAt(b[0], b[1])] || 2.0) * (v.o.kind === 'trash' ? 0.85 : 1.15);
       v.k += dt * sp;
       if (v.k >= 1) { v.i++; v.k = 0; continue; }
       const dx = b[0] - a[0], dz = b[1] - a[1], lane = 0.13;

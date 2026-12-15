@@ -51,6 +51,24 @@ const BUILD = {
       windows(f, 0.7, 0.62, [0.32, 0.58]);
       return 0.95;
     }
+    if (level >= 4) {
+      const tall = level === 5, H = tall ? 3.9 : 2.5, col = tall ? '#9fc4d8' : pick(['#d9c9ad', '#cdd3d8', '#e2c8b4'], r);
+      box(node, '#8f9296', 0.9, 0.06, 0.9, 0, 0.0, 0);
+      box(node, col, tall ? 0.62 : 0.78, H, tall ? 0.56 : 0.66, 0, 0.05, 0, { emi: tall ? 0.1 : 0 });
+      box(node, '#7d838c', tall ? 0.66 : 0.82, 0.07, tall ? 0.6 : 0.7, 0, 0.05 + H, 0);
+      if (tall) {
+        box(node, '#aab8c2', 0.4, 0.5, 0.36, 0, 0.12 + H, 0);
+        cyl(node, '#777', 0.025, 0.55, 0.025, 0, 0.62 + H, 0);
+        sph(node, '#ff4040', 0.07, 0.07, 0.07, 0, 1.18 + H, 0, { emi: 1 });
+      } else {
+        box(node, '#8c8f96', 0.24, 0.14, 0.24, 0.18, 0.12 + H, 0.1);
+        box(node, '#5e8f5a', 0.3, 0.05, 0.22, -0.2, 0.12 + H, -0.1);
+      }
+      const rows = []; for (let y = 0.22; y < H - 0.05; y += 0.22) rows.push(y);
+      windows(f, tall ? 0.62 : 0.78, tall ? 0.56 : 0.66, rows);
+      box(node, '#3b4a5a', 0.22, 0.2, 0.02, 0, 0.05, (tall ? 0.56 : 0.66) / 2 + 0.01);
+      return H + (tall ? 1.2 : 0.3);
+    }
     box(node, wall, 0.7, 1.4, 0.62, 0, 0.03, 0);
     box(node, '#b9a07a', 0.76, 0.05, 0.68, 0, 1.43, 0);
     box(node, '#9a9ca4', 0.46, 0.18, 0.4, 0, 1.48, 0);
@@ -84,6 +102,18 @@ const BUILD = {
       box(f.lit, LIT, 0.55, 0.12, 0.02, 0, 0.1, 0.342, { emi: 0.9 });
       box(f.dark, DARK, 0.55, 0.12, 0.02, 0, 0.1, 0.342);
       return 1.0;
+    }
+    if (level >= 4) {
+      const tall = level === 5, H = tall ? 4.4 : 2.9;
+      box(node, '#7b8793', 0.92, 0.06, 0.92, 0, 0, 0);
+      box(node, tall ? '#4d86b4' : '#6fa8d4', 0.8, H, 0.7, 0, 0.05, 0, { emi: 0.2 });
+      box(node, '#dfe9f0', 0.84, 0.06, 0.74, 0, 0.05 + H, 0);
+      if (tall) { box(node, '#c9d6de', 0.5, 0.4, 0.4, 0, 0.11 + H, 0); cyl(node, '#888', 0.03, 0.7, 0.03, 0.1, 0.5 + H, 0); sph(node, '#ff4040', 0.08, 0.08, 0.08, 0.1, 1.2 + H, 0, { emi: 1 }); }
+      else box(node, awn, 0.7, 0.2, 0.06, 0, 0.12 + H, 0.3, { emi: 0.6 });
+      box(node, awn, 0.78, 0.16, 0.06, 0, 0.3, 0.37, { emi: 0.5 });
+      const rows = []; for (let y = 0.5; y < H - 0.05; y += 0.24) rows.push(y);
+      windows(f, 0.8, 0.7, rows); awning(0.4, 0.2);
+      return H + (tall ? 1.3 : 0.4);
     }
     box(node, '#6fa8d4', 0.8, 1.3, 0.7, 0, 0.03, 0, { emi: 0.15 });
     box(node, '#dfe9f0', 0.84, 0.05, 0.74, 0, 1.33, 0);

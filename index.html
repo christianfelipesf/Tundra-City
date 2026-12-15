@@ -16,7 +16,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:syste
 button{font:inherit;color:inherit;background:#3b3226;border:1px solid #ffffff2a;border-radius:7px;padding:4px 9px;cursor:pointer}
 button:hover{background:#51442f}
 button.on{background:#b9812b;border-color:var(--acc)}
-#left{position:fixed;top:64px;left:8px;width:250px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#left{position:fixed;top:64px;left:8px;width:250px;max-height:calc(100vh - 150px);overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.goal{display:flex;justify-content:space-between;gap:6px;font-size:13px;margin:3px 0}.goal.ok{opacity:.65}.goal small{white-space:nowrap;opacity:.8}
 #left>*{pointer-events:auto}
 h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc)}
 .row{display:flex;align-items:center;gap:6px;font-size:13px;margin:3px 0}
@@ -53,6 +54,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <canvas id="c"></canvas>
 <div id="top">
   <div class="panel stat" title="Dinheiro">💰 <span id="money">0</span> <small id="net"></small></div>
+  <div class="panel stat" title="Terrenos comprados / limite do nível atual"><span id="plots">🗺️ 4/6</span></div>
   <div class="panel stat" title="População">👥 <span id="pop">0</span> <small id="rank"></small></div>
   <div class="panel stat" title="Felicidade média dos moradores">😊 <span id="happy">0%</span> <span class="bar"><i id="hbar"></i></span></div>
   <div class="panel stat" title="Energia usada / produzida">⚡ <span id="power">0/0 MW</span> <span class="bar"><i id="pbar"></i></span></div>
@@ -65,6 +67,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 </div>
 <div id="left">
   <div class="panel"><h4>Objetivo</h4><div id="hint"></div></div>
+  <div class="panel" id="goals"><h4 id="lvname">Nível 1</h4><div id="goalbody"></div></div>
   <div class="panel"><h4>Demanda</h4>
     <div class="row">🏠 <span class="bar"><i id="dres"></i></span></div>
     <div class="row">🏪 <span class="bar"><i id="dcom"></i></span></div>
@@ -79,7 +82,9 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="rl" title="Girar câmera (Q)">⟲</button><button id="rr" title="Girar câmera (E)">⟳</button>
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
-    <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="help" title="Ajuda">?</button></div>
+    <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
+    <button id="save" title="Baixar o progresso (arquivo .json)">💾</button><button id="load" title="Carregar um progresso salvo">📂</button><input id="file" type="file" accept=".json,application/json" style="display:none">
+    <button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
     <div style="display:flex;justify-content:space-between;color:var(--acc);font-size:11px;text-transform:uppercase;letter-spacing:.06em"><span>📌 Inspecionando</span><span id="pinx" style="cursor:pointer">✕</span></div>
@@ -91,6 +96,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <div id="intro"><div class="box">
   <h1>🏙️ Tundra City</h1>
   Construa uma cidade — e prepare-se: <b>os moradores são exigentes</b> e a cidade dá trabalho.<br>
+  <div id="savewrap" style="display:none;margin:8px 0"><button id="cont" style="margin:0 8px 0 0;font-size:14px">▶ Continuar jogo salvo</button><small id="continfo" style="opacity:.8"></small></div>
   <div id="pickwrap"><b style="color:var(--acc)">Escolha o local:</b><div id="pick"></div><div id="bioinfo" style="font-size:13px;opacity:.9;min-height:34px"></div></div><br>
   • <b>Estradas</b> são caras no começo (ficam mais baratas conforme a cidade cresce). Terra é barata, asfalto libera prédios maiores.<br>
   • <b>Energia</b>: a usina gera, a <b>fiação</b> 🔌 (postes) leva até os prédios. Prédio sem poste colado fica no escuro.<br>
@@ -99,7 +105,10 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   • <b>Indústria</b> e usina a carvão fazem barulho e fumaça: mantenha longe de casas e lojas!<br>
   • <b>Serviços de verdade</b>: incêndios e assaltos acontecem; os bombeiros e a polícia saem dos quartéis e vão até o local. O <b>lixo</b> é recolhido por caminhões e levado ao aterro (que enche) ou à usina de incineração (que gera energia).<br>
   • Os moradores pedem parques, lojas, empregos, clínica, escola, polícia, bombeiros, rádio, asfalto, ar limpo… Fique de olho nos balões e no painel de pedidos. Há ciclo de dia e noite.<br>
-  • Novas construções são liberadas conforme a população cresce.<br><br>
+  • <b>Terrenos</b>: você começa só com o centro do mapa. Compre os terrenos vizinhos (aba 🗺️ Terrenos) conforme a cidade cresce.<br>
+  • <b>Metas</b>: cumpra as metas do painel para subir de nível, ganhar prêmio e liberar construções, ruas e terrenos.<br>
+  • <b>Zonas e prédios só nascem ao lado de ruas.</b> As ruas têm 3 níveis (terra, asfalto, avenida) e congestionam quando a cidade cresce — veja o mapa 🚦. Casas e lojas evoluem até arranha-céus nas áreas valorizadas.<br>
+  • <b>Salvar</b>: 💾 baixa seu progresso, 📂 carrega. O jogo também salva sozinho no navegador a cada mês; saves antigos são adaptados às atualizações.<br><br>
   <b>Controles:</b> clique/arraste esquerdo constrói · clique direito rápido demole · arraste com botão direito (ou <kbd>Q</kbd>/<kbd>E</kbd>) gira a câmera · <kbd>W A S D</kbd> move · roda do mouse dá zoom · <kbd>R</kbd>/<kbd>F</kbd> inclina · <kbd>Tab</kbd> troca a seção do menu · <kbd>1</kbd>–<kbd>9</kbd> escolhem o item · <kbd>Esc</kbd> solta a ferramenta · <kbd>Espaço</kbd> pausa.<br>
   <center><button id="go">Começar</button></center>
 </div></div>
