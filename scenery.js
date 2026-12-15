@@ -20,7 +20,10 @@ export function createScenery(scene, biome) {
 
   // chão infinito
   const g = B.MeshBuilder.CreateGround('outer', { width: 500, height: 500 }, scene);
-  g.position.set(SIZE / 2, -0.12, SIZE / 2); g.material = std(biome.c.outer); g.isPickable = false;
+  g.position.set(biome.id === 'coast' ? 250 : SIZE / 2, -0.012, SIZE / 2);   // na costa o chão começa em x=0 (a oeste é mar)
+    // na mesma altura do topo dos tiles, sem degrau na divisa do mapa
+  const avg = (a, b) => '#' + [1, 3, 5].map(i => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
+  g.material = std(avg(biome.c.g1, biome.c.g2));   // mesma cor do chão da cidade g.isPickable = false;
 
   // mar (costa): plano grande a oeste, com brilho do sol
   let sea = null;
