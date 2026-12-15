@@ -178,6 +178,17 @@ const BUILD = {
     return 0.7;
   },
 
+  cityhall(f) {
+    const { node } = f;
+    box(node, '#cfc8b4', 0.96, 0.03, 0.96, 0, 0, 0);
+    box(node, '#ece4d0', 0.78, 0.3, 0.5, 0, 0.03, 0.1);
+    for (let i = -2; i <= 2; i++) cyl(node, '#fffaf0', 0.06, 0.26, 0.06, i * 0.15, 0.03, 0.38);
+    pyr(node, '#b8603f', 0.86, 0.14, 0.62, 0, 0.33, 0.14);
+    box(node, '#ece4d0', 0.22, 0.2, 0.22, 0, 0.47, 0.1); pyr(node, '#4a6fa5', 0.26, 0.12, 0.26, 0, 0.67, 0.1);
+    cyl(node, '#8a8d94', 0.02, 0.3, 0.02, 0.36, 0.03, -0.32); box(node, '#e8553d', 0.14, 0.08, 0.01, 0.43, 0.25, -0.32);
+    return 0.8;
+  },
+
   nuclear(f) {
     const { node } = f;
     box(node, '#b8b8b0', 0.94, 0.03, 0.94, 0, 0, 0);
@@ -441,7 +452,7 @@ const BUILD = {
 export function createView(kind, level, seed, tx, tz, animate = true) {
   const f = frame(kind, seed);
   const height = BUILD[kind](f, level);
-  if (level > 1 && ['fire', 'police', 'clinic', 'school', 'radio', 'stp'].includes(kind)) {     // serviço modernizado: anexo e antena
+  if (level > 1 && ['fire', 'police', 'clinic', 'school', 'radio', 'stp', 'cityhall'].includes(kind)) {     // serviço modernizado: anexo e antena
     box(f.node, '#d9dde3', 0.3, 0.12 * level, 0.3, 0.32, 0.03, -0.32); box(f.node, '#6fb6e0', 0.32, 0.04, 0.32, 0.32, 0.03 + 0.12 * level, -0.32, { emi: 0.3 });
     if (level > 2) { cyl(f.node, '#8a8d94', 0.03, 0.5, 0.03, -0.34, 0.03, -0.34); box(f.node, '#ff5a4a', 0.06, 0.05, 0.06, -0.34, 0.53, -0.34, { emi: 0.9 }); }
   }

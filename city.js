@@ -69,6 +69,16 @@ export class City {
     if (!this.freeTiles(ci)) return 'empty';
     return 'buy';
   }
+  // pré-requisitos de uma ferramenta: devolve o que falta (texto) ou null
+  lockReason(d) {
+    if (!d.req) return null;
+    const miss = [];
+    for (const [kind, tier] of d.req) {
+      if (this.buildings.some(b => b.kind === kind && b.level >= tier)) continue;
+      miss.push(tier > 1 && TIER_NAMES[kind] ? TIER_NAMES[kind][tier - 1] : KIND_NAME[kind]);
+    }
+    return miss.length ? miss.join(' + ') : null;
+  }
   nearWater(x, z) { for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (this.w.tiles[x + dx]?.[z + dz]?.block === 'water') return true; return false; }
   adjTier(x, z) { let m = 0; for (const [dx, dz] of DIRS) m = Math.max(m, tierOf(this.w.tiles[x + dx]?.[z + dz]?.road)); return m; }
   adjRoad(x, z) { return DIRS.some(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.road); }
@@ -78,6 +88,9 @@ export class City {
     const t = this.w.tiles[x]?.[z], d = TOOL[id];
     if (!t || !d) return { ok: false, reason: '' };
     if (d.type === 'erase') { const any = d.only ? t[d.only] : (t.b || t.pole || t.pipe || t.sewer || t.zone || t.road); return { ok: !!any, silent: !any, reason: '' }; }
+    const lr = this.lockReason(d);
+    if (lr) return { ok: false, reason: `🔒 ${d.name} exige: ${lr}. Construa antes.` };
+    if (d.unique && this.buildings.some(b => b.kind === d.kind)) return { ok: false, reason: `${d.name}: a cidade só pode ter uma.` };
     if (d.type === 'buy') {
       const ci = chunkOf(x, z), st = this.plotState(ci);
       if (st === 'own') return { ok: false, silent: true, reason: '' };
@@ -783,7 +796,8 @@ export class City {
       if (t.pipe) { const v = TOOL.pipe.upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.sewer) { const v = TOOL.sewer.upkeep * this.mods.upkeep; exp += v; lines += v; }
     }
-    this.income = inc * incomeMult(this.pop); this.expense = exp + this.pop * ADMIN_PER_PERSON;
+    const gov = this.buildings.find(b => b.kind === 'cityhall' && b.working);
+    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1); this.expense = exp + this.pop * ADMIN_PER_PERSON;
     this.fin = { inc: this.income, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON };
   }
 
@@ -912,7 +926,7 @@ export class City {
       if (t.road) roads++; if (t.zone === 'res') zr++; if (t.zone === 'com') zc++; if (t.pole) poles++; if (t.pipe) pipes++;
     }
     if (!roads) return '1) Escolha 🟫 Estrada de terra e arraste para desenhar uma rua. Estrada é cara no começo!';
-    if (!bs.some(b => this.def(b)?.power && b.kind !== 'burner')) return '2) Construa um 🛢️ Gerador a diesel (barato) ou uma 🏭 Usina a carvão, longe de onde ficarão as casas (soltam fumaça).';
+    if (!bs.some(b => this.def(b)?.power && b.kind !== 'burner')) return '2) Construa um 🛢️ Gerador a diesel (barato), longe de onde ficarão as casas (solta fumaça). Usinas maiores exigem a Prefeitura.';
     if (!bs.some(b => this.def(b)?.wsupply)) return '3) Construa um ⛲ Poço artesiano. A bomba precisa de energia.';
     if (!poles) return '4) Passe 🔌 Fiação da usina até o poço e até onde ficarão as casas.';
     if (!pipes) return '5) Passe 🚰 Canos do poço até onde ficarão as casas.';
@@ -920,6 +934,7 @@ export class City {
     if (this.pop >= 10 && this.powerMade && this.powerUsed >= this.powerMade) return `⚠️ Energia no limite (${this.powerUsed}/${this.powerMade} MW): nenhuma zona nova cresce. Construa outra usina!`;
     if (this.pop >= 10 && this.waterMade && this.waterUsed >= this.waterMade) return `⚠️ Água no limite (${this.waterUsed}/${this.waterMade}): nenhuma zona nova cresce. Construa outro poço!`;
     if (this.pop < 15) return 'Aguarde os primeiros moradores. Prédio sem fiação ou sem cano não funciona!';
+    if (this.pop >= 30 && !has('cityhall')) return '🏛️ Construa a Prefeitura (aba Serviços): sem ela não dá para comprar áreas, polícia, bombeiros, escola... Ela também melhora a arrecadação.';
     if (!zc) return '7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.';
     if (this.stepN > 200 && this.pop >= 30 && !bs.some(b => b.kind === 'dump' || b.kind === 'burner')) return '🗑️ O lixo está acumulando! Construa um 🗑️ Aterro sanitário (aba Lixo) ao lado de uma estrada.';
     const open = marcosDone(this, 1)[0];
