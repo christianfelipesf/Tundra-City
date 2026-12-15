@@ -14,7 +14,7 @@ Abra http://localhost:8000/index.html (módulos ES não funcionam via `file://`)
 
 - **Estradas**: de terra (barata, limita prédios ao nível 1, levanta poeira) ou asfalto (caro, libera níveis 2 e 3).
   No começo toda estrada custa **3×**; o preço cai até 1× conforme a população cresce.
-- **Energia (como no Cities: Skylines)**: a usina só gera. Quem leva a energia é a **fiação** 🔌 (postes e fios): prédio com poste colado nele recebe energia; os postes se ligam a até 2 casas de distância. Trocar de aba do menu solta a ferramenta e esconde as sobreposições (rede, água, esgoto).
+- **Energia (como no Cities: Skylines)**: a usina só gera. Quem leva a energia é a **fiação** 🔌 (postes e fios): prédio com poste colado nele recebe energia; os postes se ligam a até 2 casas de distância, em linha reta (máx. 4 fios por poste). Trocar de aba do menu solta a ferramenta e esconde as sobreposições (rede, água, esgoto).
   Se o consumo passa da produção, dá apagão (serviços têm prioridade, depois lojas/fábricas, depois casas). Carvão solta fumaça num raio de 7 casas; eólica e solar são limpas.
 - **Água**: o **poço artesiano** ⛲ produz água, mas a bomba precisa de energia. Os **canos** 🚰 (subterrâneos, aparecem com a ferramenta/botão 🚰) levam a água: prédio com cano colado recebe.
   Sem água ou sem fiação o prédio não funciona (casas não enchem, lojas e fábricas não dão emprego nem imposto).
