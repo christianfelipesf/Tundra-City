@@ -88,3 +88,18 @@ Interface responsiva e controles de toque: 1 dedo constrói/arrasta (ou move o m
 - **Rio e pontes**: um rio corta o mapa de leste a oeste, ao sul da área inicial. Ruas sobre a água viram ponte (preço 4×, manutenção 3×). Hidrelétrica, captação e dessalinizadora ficam junto à água.
 - **Morros**: terrenos com 1 a 3 degraus de altura. Dá para construir ruas, zonas, fiação e prédios pequenos em cima (valorizam o terreno); prédios grandes exigem terreno plano. A ferramenta ⛏️ Aplainar (aba Demolir) remove um degrau por $220 × altura atual, só em tile vazio.
 - **Torres de transmissão** 🗼 (aba Energia, $220): ligam-se à torre mais próxima em linha reta ou diagonal até 10 casas e a postes encostados nelas. São a forma de atravessar o rio e cruzar a cidade; ao arrastar, põem uma torre a cada 6 casas. Canos e esgoto atravessam o rio apenas por cima de pontes.
+
+## Tabela de preços (equilíbrio da economia)
+Os preços sobem em degraus: cada melhoria custa várias vezes a anterior e, quanto mais cara a obra para o tamanho da cidade, mais imposto de conservação ela paga (capacidade = $4.000 + $150 por habitante; taxa de 0,3% a ~12% do preço por mês).
+
+| Item | Preço | Manutenção/mês |
+|---|---|---|
+| Rua de terra / asfalto / avenida (por casa) | $20 / $350 / $4.000 | $1 / $9 / $45 |
+| Fiação / torre / cano / esgoto | $35 / $600 / $25 / $30 | $0,8 / $8 / $0,5 / $0,6 |
+| Diesel · eólica · carvão · solar | $600 (16 MW) · $3.500 (14) · $9.000 (40) · $14.000 (24) | $45 · $14 · $110 · $20 |
+| Gás · hidrelétrica · nuclear | $38.000 (110 MW) · $110.000 (180) · $420.000 (480) | $520 · $300 · $1.700 |
+| Poço · captação · ETA · dessalinizadora · ETE | $900 · $5.500 · $24.000 · $70.000 · $7.000 | $16 · $110 · $400 · $900 · $150 |
+| Prefeitura · bombeiros · delegacia · posto de saúde · escola | $3.000 · $1.600 · $1.800 · $1.500 · $2.000 | $90 · $55 · $55 · $55 · $60 |
+| Estádio · aeroporto | $120.000 · $1.500.000 | $1.100 · $6.000 |
+
+Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutenção e imposto, mais que o dobro do diesel (~$50); a usina a gás passa de $5.000/mês e a nuclear de $50.000/mês — falência na certa. Com 1.000 habitantes o gás cai para ~$900/mês e com 5.000 a nuclear para ~$10.000/mês. O limite de crédito do banco subiu para $4.000 + $40/hab. (+ $5.000 por nível de Prefeitura).
