@@ -18,7 +18,7 @@ export function createShowcase(cam, city) {
     cut = { x: p.x, z: p.z, yaw: Math.atan2(p.z - cen[1], p.x - cen[0]) + rnd(-0.8, 0.8),   // câmera por fora, olhando para dentro da cidade
        pitch: wide ? rnd(0.55, 0.75) : rnd(0.42, 0.7), dist: wide ? rnd(19, 25) : rnd(11, 19),
       vx: rnd(-0.14, 0.14), vz: rnd(-0.14, 0.14), dyaw: (Math.random() < 0.5 ? -1 : 1) * rnd(0.012, 0.03), ddist: rnd(-0.18, 0.12) };
-    city.hour = HOURS[Math.floor(Math.random() * HOURS.length)];
+    cut.t0 = performance.now(); city.hour = HOURS[Math.floor(Math.random() * HOURS.length)];
   };
   return {
     update(dt) {
@@ -27,8 +27,9 @@ export function createShowcase(cam, city) {
       else if (phase === 'out') { timer -= dt; if (timer <= 0) { newCut(); t = 0; phase = 'in'; fade.style.opacity = 0; timer = 1.2; } }
       else if (phase === 'in') { timer -= dt; if (timer <= 0) phase = 'run'; }
       if (!cut) { newCut(); t = 0; phase = 'run'; fade.style.opacity = 0; }
-      cut.x += cut.vx * dt; cut.z += cut.vz * dt; cut.yaw += cut.dyaw * dt; cut.dist = Math.max(9, cut.dist + cut.ddist * dt);
-      cam.setView({ x: cut.x, z: cut.z, yaw: cut.yaw, pitch: cut.pitch, dist: cut.dist });
+      // movimento calculado pelo relógio (e não somando dt): se um quadro atrasar, a câmera continua no lugar certo, sem soluços
+      const e = (performance.now() - cut.t0) / 1000;
+      cam.setView({ x: cut.x + cut.vx * e, z: cut.z + cut.vz * e, yaw: cut.yaw + cut.dyaw * e, pitch: cut.pitch, dist: Math.max(9, cut.dist + cut.ddist * e) });
     },
   };
 }
