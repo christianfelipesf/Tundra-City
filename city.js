@@ -1,7 +1,7 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, RES_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
-  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate, FESTS, NAMES, ROAD_WEAR } from './config.js';
+  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate, WEATHER, FESTS, NAMES, ROAD_WEAR } from './config.js';
 import { sfx } from './audio.js';
 import { MARCOS, marcosDone, rankOf } from './progress.js';
 import { createView } from './buildings.js';
@@ -33,7 +33,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.policies = new Set(); this.fx = null; this.fest = null; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.fest = null; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -47,6 +47,7 @@ export class City {
       const have = t?.road ? TOOL[t.road].cost : 0;        // melhorar uma rua só paga a diferença
       return Math.round(Math.max(0, d.cost - have) * m * (t?.river ? 4 : 1));      // ponte: 4× o preço
     }
+    if (d.type === 'filter') return t?.b ? Math.max(150, Math.round((this.def(t.b)?.cost || 800) * 0.15)) : d.cost;
     if (d.type === 'roadmod') {
       if (d.mod === 'repair') return t?.road ? Math.round(TOOL[t.road].cost * 0.25 * this.mods.road * (t.river ? 2 : 1)) : d.cost;
       return d.cost;
@@ -126,6 +127,9 @@ export class City {
     if (d.type === 'road') {
       if (t.zone || t.b || t.lot) return { ok: false, reason: 'Tile ocupado. Demolir primeiro.' };
       if (tierOf(t.road) >= tierOf(d.road)) return { ok: false, silent: true, reason: '' };
+    } else if (d.type === 'filter') {
+      if (!t.b || !this.smokes(t.b)) return { ok: false, reason: 'O filtro vai em usina, fábrica, lixão ou incinerador (clique no prédio).' };
+      if (t.b.filter) return { ok: false, silent: true, reason: '' };
     } else if (d.type === 'roadmod') {
       if (!t.road) return { ok: false, reason: `${d.name}: só dá para colocar sobre uma rua.` };
       if (d.mod === 'repair') { if (!t.worn) return { ok: false, silent: true, reason: '' }; }
@@ -175,6 +179,7 @@ export class City {
       return r;
     }
     if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log('Terraplanagem', -r.cost); }
+    else if (d.type === 'filter') { t.b.filter = true; this.computeCover(); this.say('🌿 Filtro instalado: a chaminé solta bem menos fumaça.', 'good'); }
     else if (d.type === 'roadmod') { if (d.mod === 'repair') { t.age = 0; this.w.setMod(x, z, 'worn', false); } else this.w.setMod(x, z, d.mod, true); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
     else if (d.type === 'line') this.setLine(d.layer, x, z, true, d.pylon);
@@ -297,11 +302,12 @@ export class City {
   radiusOf(b) { return (this.def(b).radius || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'radius') : 1); }
   jobsOf(b) { return (this.def(b)?.jobs || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'jobs') : 1); }
   fleetOf(b) { return (this.def(b).fleet || 1) * (TIER_NAMES[b.kind] ? this.tm(b, 'fleet') : 1); }
-  upkeepOf(b) { return (this.def(b).upkeep || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'upkeep') : 1); }
+  smokes(b) { return !!(this.def(b)?.smog || b.kind === 'factory' || b.kind === 'dump' || b.kind === 'burner'); }
+  upkeepOf(b) { return (b.filter ? 4 : 0) + (this.def(b).upkeep || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'upkeep') : 1); }
   nameOf(b) { return TIER_NAMES[b.kind]?.[(b.level || 1) - 1] || KIND_NAME[b.kind]; }
   def(b) { return TOOLS.find(t => t.kind === b.kind); }
   useOf(b) {   // consumo de energia (aquecimento pesa mais em biomas frios)
-    const sp = SEASON_MODS[this.season.id].power * (this.policies.has('saving') ? 0.9 : 1) * (this.fest?.power || 1);   // inverno: aquecimento
+    const sp = SEASON_MODS[this.season.id].power * (this.policies.has('saving') ? 0.9 : 1) * (this.fest?.power || 1) * (this.weather ? WEATHER[this.weather.kind].power || 1 : 1);   // inverno: aquecimento
     if (b.kind === 'house') return HOUSE.use[b.level] * this.mods.power * sp;
     if (b.kind === 'shop') return SHOP.use[b.level] * this.mods.power * sp;
     if (b.kind === 'factory') return FACTORY.use[b.level] * this.mods.power * sp;
@@ -315,7 +321,7 @@ export class City {
     return d.power;
   }
   waterOf(b) {
-    const sw = SEASON_MODS[this.season.id].water;   // verão: mais consumo de água
+    const sw = SEASON_MODS[this.season.id].water * (this.weather ? WEATHER[this.weather.kind].wuse || 1 : 1);   // verão: mais consumo de água
     if (b.kind === 'house') return HOUSE.water[b.level] * sw;
     if (b.kind === 'shop') return SHOP.water[b.level] * sw;
     if (b.kind === 'factory') return FACTORY.water[b.level] * sw;
@@ -445,7 +451,7 @@ export class City {
     for (const b of this.buildings) {
       b.wa = this.attachB(b, 'pipe');
       const d = this.def(b), u = this.waterOf(b);
-      if (d?.wsupply) { if (b.powered && b.wa.length) { sup[b.wa[0]] += d.wsupply; made += d.wsupply; } b.watered = true; }
+      if (d?.wsupply) { if (b.powered && b.wa.length) { const ws = d.wsupply * (this.weather ? WEATHER[this.weather.kind].water || 1 : 1); sup[b.wa[0]] += ws; made += ws; } b.watered = true; }
       else if (u > 0) { cons.push(b); used += u; }
       else b.watered = true;
     }
@@ -495,17 +501,20 @@ export class City {
         for (let z = Math.max(0, cz - r); z <= Math.min(SIZE - 1, cz + r); z++)
           if ((x - cx) ** 2 + (z - cz) ** 2 <= r2) g[x * SIZE + z] = 1;
     };
+    let sm = 0;
+    const smogAt = (b, r) => { const f = b.filter ? 0.4 : 1; sm += (r / 4) * (b.filter ? 0.3 : 1); stamp(this.cover.smog, b.x, b.z, Math.max(1, Math.round(r * f))); };
     for (const b of this.buildings) {
       if (b.kind === 'shop') { if (b.working) stamp(this.cover.shop, b.x, b.z, 7); continue; }
       const dd = this.def(b);
-      if (dd?.smog) { stamp(this.cover.smog, b.x, b.z, dd.smog); continue; }
+      if (dd?.smog) { smogAt(b, dd.smog); continue; }
       if (dd?.noiseR) { stamp(this.cover.noise, b.x, b.z, dd.noiseR); }
-      if (b.kind === 'dump') { stamp(this.cover.smog, b.x, b.z, 5); continue; }
-      if (b.kind === 'burner') { stamp(this.cover.smog, b.x, b.z, 4); continue; }
-      if (b.kind === 'factory') { stamp(this.cover.noise, b.x, b.z, 6); stamp(this.cover.smog, b.x, b.z, 5); continue; }
+      if (b.kind === 'dump') { smogAt(b, 5); continue; }
+      if (b.kind === 'burner') { smogAt(b, 4); continue; }
+      if (b.kind === 'factory') { stamp(this.cover.noise, b.x, b.z, 6); smogAt(b, 5); continue; }
       const ck = dd?.cov || b.kind;
       if (this.cover[ck] && b.working) stamp(this.cover[ck], b.x, b.z, this.radiusOf(b));
     }
+    this.smogK = Math.min(1, sm / 16);
   }
 
   // ícone sobre o prédio: eventos (fogo/crime) têm prioridade sobre as necessidades
@@ -517,6 +526,7 @@ export class City {
     if (b.kind === 'factory') return FACTORY.jobs[b.level] * 0.5;
     return (this.def(b)?.jobs || 0) * 0.3;
   }
+  weatherCap() { return this.weather ? WEATHER[this.weather.kind].cap || 1 : 1; }
   hourTraffic() { const h = this.hour; return (h >= 7 && h < 9) || (h >= 17 && h < 19) ? 1.5 : (h < 5 || h >= 22) ? 0.4 : 1; }
   hourShop() { const h = this.hour; return h >= 18 && h < 22 ? 1.15 : h < 9 ? 0.85 : 1; }
   computeTraffic() {
@@ -564,7 +574,7 @@ export class City {
   setIcon(b, key) { this.icons.set(b, b.fire ? 'fire_now' : b.crime ? 'crime' : key); }
 
   evalHouses() {
-    const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4 + (this.policies.has('industry') ? 2 : 0);
+    const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4 + (this.weather ? WEATHER[this.weather.kind].happy || 0 : 0) + (this.policies.has('industry') ? 2 : 0);
     let left = 0;
     for (const b of this.buildings) {
       if (b.kind !== 'house') continue;
@@ -914,6 +924,16 @@ export class City {
     this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin, laws, ern };
   }
 
+  // ---------- clima ----------
+  rollWeather() {
+    if (this.weather && --this.weather.months <= 0) { this.say('⛅ O tempo firmou.', ''); this.weather = null; }
+    if (this.weather || Math.random() > 0.22) return;
+    const s = this.season.id;
+    const kinds = s === 'winter' ? ['snowstorm'] : s === 'summer' ? ['heat', 'drought', 'rain'] : ['rain'];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    this.weather = { kind, months: kind === 'rain' ? 1 : 2 };
+    this.say(WEATHER[kind].text, kind === 'rain' ? 'good' : 'bad');
+  }
   // ---------- datas e festas ----------
   rollFest() {
     const f = FESTS[((this.month - 1) % 12) + 1];
@@ -966,7 +986,7 @@ export class City {
     this.hist.push({ m: this.month, pop: this.pop, money: Math.round(this.money), net: Math.round(this.income - this.expense) }); if (this.hist.length > 240) this.hist.shift();
     if (!this.buildings.some(b => b.kind === 'cityhall') && this.policies.size) this.policies.clear();
     this.rollEvent();
-    this.rollFest(); this.ageRoads(); this.rollNamed();
+    this.rollWeather(); this.rollFest(); this.ageRoads(); this.rollNamed();
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
     if (this.money < 0) this.say(`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
   }
@@ -1114,6 +1134,7 @@ export class City {
         if (d?.earn) L.push(b.working ? `⛏️ Produção: $${Math.round(d.earn * this.earnMod(b))}/mês` : '⚠️ Parado: falta energia/água');
         if (d?.cost >= ASSET_MIN) L.push(`🏛️ Imposto de conservação: $${Math.round(this.assetTaxOf(d.cost)).toLocaleString('pt-BR')}/mês (cresce quanto mais cara a obra for para o tamanho da cidade)`);
         if (d?.fleet) L.push(`Veículos: ${this.fleetOf(b) - b.busy}/${this.fleetOf(b)} disponíveis`);
+        if (this.smokes(b)) L.push(b.filter ? '🌿 Filtro de chaminé instalado (−60% de poluição)' : '🏭 Solta fumaça — dá para instalar 🌿 Filtro (aba Lixo)');
         if (TIER_NAMES[b.kind]) L.push(`🏗️ Porte ${b.level}/3 — evolui com a cidade (alcance ${Math.round(this.radiusOf(b))}, manutenção $${Math.round(this.upkeepOf(b))}/mês)`);
         if (d?.sewcap) L.push(`Trata ${Math.round(d.sewcap * this.tm(b, 'cap'))} de esgoto`, b.powered ? '✅ Funcionando' : '🔌 Sem energia');
         if (b.kind === 'airport') L.push(b.working ? '✈️ Funcionando: a cidade é a capital do país!' : '⚠️ Precisa de energia e água para operar');

@@ -62,6 +62,12 @@ export const MAX_LEVEL = { house: 5, shop: 5, factory: 3 };
 
 // ---------- Ruas: 3 níveis ----------
 export const ROAD_WEAR = { dirt: 8, paved: 24, avenue: 48 };   // meses até a rua ficar gasta
+export const WEATHER = {
+  rain: { icon: '🌧️', name: 'Chuva', water: 1.3, text: '🌧️ Chuva forte: poços e captações rendem 30% mais água de graça.' },
+  drought: { icon: '🏜️', name: 'Seca', water: 0.6, text: '🏜️ Seca: os poços rendem só 60% da água. Guarde água ou construa captações maiores.' },
+  snowstorm: { icon: '🌨️', name: 'Nevasca', cap: 0.7, power: 1.15, text: '🌨️ Nevasca: as ruas travam (−30% de capacidade) e o aquecimento gasta +15% de energia.' },
+  heat: { icon: '🥵', name: 'Onda de calor', power: 1.15, wuse: 1.1, happy: 3, text: '🥵 Onda de calor: mais energia (+15%) e água (+10%) e moradores incomodados.' },
+};
 export const FESTS = {
   2: { id: 'carnaval', icon: '🎭', name: 'Carnaval', shop: 1.25, trips: 1.3, trash: 1.5, text: '🎭 É Carnaval! Lojas faturam mais, mas o trânsito e o lixo aumentam.' },
   7: { id: 'verao', icon: '🎡', name: 'Festival de verão', shop: 1.15, trips: 1.15, trash: 1.2, minPop: 300, text: '🎡 Festival de verão na cidade: as lojas vendem mais.' },
@@ -110,6 +116,8 @@ export const TOOLS = [
     desc: 'Faixa de pedestres: as casas ao lado ficam mais felizes e as crianças andam seguras até a escola.' },
   { id: 'repair', cat: 'roads', type: 'roadmod', mod: 'repair', icon: '🧰', name: 'Reparar rua', cost: 50, unlock: 0, upkeep: 0,
     desc: 'Conserta rua gasta (buracos): custa 25% do preço da rua. Terra gasta em ~8 meses, asfalto em ~2 anos, avenida em ~4. Arraste para consertar várias.' },
+  { id: 'filter', cat: 'trash', type: 'filter', icon: '🌿', name: 'Filtro de chaminé', cost: 150, unlock: 150, upkeep: 0,
+    desc: 'Melhoria para usinas, fábricas, lixões e incineradores: custa 15% do prédio, reduz o raio e a nuvem de poluição em 60%. Clique no prédio.' },
   { id: 'busstop', cat: 'services', type: 'bld', kind: 'busstop', icon: '🚌', name: 'Ponto de ônibus', cost: 300, unlock: 80, radius: 8, cov: 'bus', upkeep: 6,
     desc: 'Quem mora e trabalha por perto vai de ônibus: −25% de viagens de carro num raio de 8 casas.' },
 
