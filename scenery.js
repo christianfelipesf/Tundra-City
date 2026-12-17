@@ -163,8 +163,8 @@ export function createScenery(scene, biome) {
     ground,     // [cor1, cor2] atuais do chão (o index passa ao mundo)
     setSmog(k, wet) { smogK += (k - smogK) * 0.05; wetK += ((wet ? 1 : 0) - wetK) * 0.05; },
     setSeason(id, snap = false) { if (id !== season) { season = id; tuneParticles(); } if (snap) fresh = true; },
-    update(p, hour = 9, dt = 0.016) {
-      t += dt;
+    update(p, hour = 9, dt = 0.016, adt = dt) {   // dt: tempo real (cores); adt: tempo do jogo (animações)
+      t += adt;
       const L = SEASON_LOOK[season], k = fresh ? 1 : Math.min(1, dt * 0.9); fresh = false;
       B.Color3.LerpToRef(cur.g1, C3(L.g1), k, cur.g1); B.Color3.LerpToRef(cur.g2, C3(L.g2), k, cur.g2);
       col.set((cur.g1.r + cur.g2.r) / 2, (cur.g1.g + cur.g2.g) / 2, (cur.g1.b + cur.g2.b) / 2); gm.diffuseColor.copyFrom(col);
@@ -201,10 +201,10 @@ export function createScenery(scene, biome) {
       for (const b of movers) {
         const w = Math.sin(t * 1.5 + b.ph);
         if (b.along === 'z') {
-          b.z += b.sp * dt * b.dir; if (b.z > b.max) b.z = b.min; else if (b.z < b.min) b.z = b.max;
+          b.z += b.sp * adt * b.dir; if (b.z > b.max) b.z = b.min; else if (b.z < b.min) b.z = b.max;
           b.node.position.set(b.fixed, -0.04 + w * 0.015, b.z); b.node.rotation.y = b.dir > 0 ? 0 : Math.PI; b.node.rotation.z = w * 0.015;
         } else {
-          b.x += b.sp * dt * 0.6; if (b.x > b.max) b.x = b.min;
+          b.x += b.sp * adt * 0.6; if (b.x > b.max) b.x = b.min;
           b.node.position.set(b.x, -0.05 + w * 0.04, b.z); b.node.rotation.y = Math.PI / 2; b.node.rotation.z = Math.sin(t * 1.2 + b.ph) * 0.05;
         }
       }

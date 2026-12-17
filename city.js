@@ -417,7 +417,8 @@ export class City {
       let guard = 0;
       while (this.acc >= STEP && guard++ < 8) { this.acc -= STEP; this.step(); }
     }
-    for (const b of this.buildings) b.view.tick(dt);
+    const adt = dt * this.speed;   // animações dos prédios seguem o relógio do jogo
+    for (const b of this.buildings) b.view.tick(adt, dt);
     this.icons.tick(this.time);
   }
   refreshLights() {
