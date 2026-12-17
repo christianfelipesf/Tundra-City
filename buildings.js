@@ -601,9 +601,9 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
   };
   return {
     node, height: height * fs, y0,
-    tick(dt) {
+    tick(adt, dt = adt) {   // dt: tempo real (pop-in); adt: relógio do jogo (animações)
       if (age < 1) { age = Math.min(1, age + dt * 2.5); const k = age; node.scaling.y = fs * Math.max(0.01, 1 - Math.pow(1 - k, 3) * Math.cos(k * 9) * (1 - k * 0.2)); }
-      for (const a of f.anims) a(dt);
+      for (const a of f.anims) a(adt);
     },
     // luzes das janelas: acesas só à noite e com o prédio funcionando
     setLights(on) { if (lights === on) return; lights = on; f.lit.setEnabled(on); f.dark.setEnabled(!on); },

@@ -165,6 +165,7 @@ function start(biomeId, save, opts = {}) {
 
   const overlay = createOverlay();
   let ui = 0, ov = 0;
+  const PS_BASE = { smoke: 0.01, flame: 0.01, fumes: 0.01, amb: 0.01, weather: 0.02 };
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     cam.update(dt);
@@ -174,14 +175,15 @@ function start(biomeId, save, opts = {}) {
     firstFrame = false;
     scenery.setSmog(city.smogK, !!city.weather && ['rain', 'snowstorm'].includes(city.weather.kind));
     weather.update(settings.weather && !opts.menu ? city.weather?.kind : null, cam.target, scene.activeCamera.radius * Math.sin(scene.activeCamera.beta), scene.activeCamera.alpha);   // fundo do menu: sem chuva/neve
-    scenery.update(cam.target, city.hour, dt);
-    world.setGround(...scenery.ground); world.update(dt);
+    const sdt = city.speed ? dt * city.speed : 0;   // relógio do jogo: 0 pausado, ×1/×2/×4
+    scenery.update(cam.target, city.hour, dt, sdt);
+    world.setGround(...scenery.ground); world.update(sdt);
+    for (const p of scene.particleSystems) { const b = PS_BASE[p.name]; if (b) p.updateSpeed = b * city.speed; }
     ambient(dt, { night: city.night, season: sid });
     const ovl = currentOverlay();
     world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool), ovl === 'pipe' || ovl === 'sewer' || ['erase', 'erase_sewer'].includes(sel.tool));
     world.setNight(nightLevel(city.hour));
     if (!show) city.update(dt);                  // fundo do menu: sem simulação (só a vida na rua), para não travar
-    const sdt = city.speed ? dt * city.speed : 0;
     cars.update(sdt, settings.cars ? Math.min(40, Math.floor(city.pop / 10)) : 0);
     vehicles.update(sdt);
     pTime += sdt; people.update(sdt, settings.people ? Math.min(30, Math.floor(city.pop / 12)) : 0, city.hour, pTime);
