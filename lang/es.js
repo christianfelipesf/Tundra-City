@@ -622,5 +622,7 @@ export default {
  "casa reclama": "casa se queja",
  "lago congelado": "lago helado",
  "lixo acumulado": "basura acumulada",
- "sem policiamento": "sin vigilancia"
+ "sem policiamento": "sin vigilancia",
+ "Emissário de esgoto": "Emisario de aguas residuales",
+ "Joga o esgoto direto no mar ou num lago, sem tratar: não precisa de Prefeitura nem de energia e dá conta de 40 de água usada. Cheira mal num raio de 4 e suja a orla. Solução barata para o começo: depois troque por uma estação de tratamento.": "Vierte las aguas residuales directamente al mar o a un lago, sin tratar: no necesita Ayuntamiento ni energía y da abasto para 40 de agua usada. Huele mal en un radio de 4 y ensucia la orilla. Solución barata para el comienzo: luego cámbialo por una planta de tratamiento."
 };

@@ -258,6 +258,14 @@ const BUILD = {
     return 0.55;
   },
 
+  outfall(f) {
+    const { node } = f;
+    box(node, '#b8a88c', 0.94, 0.03, 0.94, 0, 0, 0);
+    box(node, '#9aa0a8', 0.5, 0.2, 0.3, 0.05, 0.03, 0); cyl(node, '#6f757d', 0.22, 0.34, 0.22, -0.3, 0.1, 0, { rz: Math.PI / 2 });
+    box(node, '#8a5a2b', 0.22, 0.02, 0.3, -0.5, 0.01, 0, { alpha: 0.7 });
+    cyl(node, '#7a5a30', 0.14, 0.3, 0.14, 0.25, 0.23, -0.25);
+    return 0.4;
+  },
   stp(f) {
     const { node } = f;
     box(node, '#b8a88c', 0.94, 0.03, 0.94, 0, 0, 0);

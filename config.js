@@ -169,6 +169,8 @@ export const TOOLS = [
     desc: Tr("Cano de esgoto subterrâneo (marrom). Leva o esgoto dos prédios até a estação de tratamento: prédio ligado à rede e à estação não reclama de esgoto.") },
   { id: 'stp', cat: 'water', type: 'bld', kind: 'stp', fp: [2, 2], icon: '♻️', name: Tr("Estação de tratamento de esgoto"), cost: 7000, unlock: 0, sewcap: 100, use: 6, jobs: 5, upkeep: 150, smog: 3,
     desc: Tr("Trata o esgoto da rede ligada a ela (100 de água usada). Cheira mal num raio de 3. Cresce com a cidade, mas fica mais cara de manter. Precisa de estrada e energia.") },
+  { id: 'outfall', cat: 'water', type: 'bld', kind: 'outfall', icon: '🌊', name: Tr("Emissário de esgoto"), cost: 1800, unlock: 0, sewcap: 40, noPower: true, needsWater: true, smog: 4, upkeep: 12, noRoad: true,
+    desc: Tr("Joga o esgoto direto no mar ou num lago, sem tratar: não precisa de Prefeitura nem de energia e dá conta de 40 de água usada. Cheira mal num raio de 4 e suja a orla. Solução barata para o começo: depois troque por uma estação de tratamento.") },
   { id: 'well', cat: 'water', type: 'bld', kind: 'well', icon: '⛲', name: Tr("Poço artesiano"), cost: 900, unlock: 0, wsupply: 40, use: 3, jobs: 2, upkeep: 16, noRoad: true,
     desc: Tr("+40 de água. A bomba usa 3 MW: ligue-a na fiação. Leve a água com canos. Bom para começar.") },
   { id: 'intake', cat: 'water', type: 'bld', kind: 'intake', fp: [2, 1], icon: '🚰', name: Tr("Captação de água"), cost: 5500, unlock: 0, wsupply: 140, use: 8, jobs: 5, upkeep: 110, needsWater: true, noRoad: true,
@@ -237,7 +239,7 @@ const REQS = {
 TOOLS.forEach(t => { if (REQS[t.id]) t.req = REQS[t.id]; });
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const RES_NAME = { forest: Tr("floresta (árvores)"), stone: 'rochas', ore: Tr("uma jazida de minério"), fish: 'cardumes' };
-export const KIND_NAME = { busstop: Tr("Ponto de ônibus"), sawmill: Tr("Serraria"), quarry: Tr("Pedreira"), mine: Tr("Mina"), fishport: Tr("Porto pesqueiro"), farm: Tr("Fazenda"), greenhouse: Tr("Estufa"), plaza: Tr("Praça"), fair: Tr("Feira livre"), kiosk: Tr("Quiosque de praia"), lookout: Tr("Mirante"), house: Tr("Casa"), shop: Tr("Loja"), factory: Tr("Fábrica"), coal: Tr("Usina a carvão"), wind: Tr("Usina eólica"), solar: Tr("Usina solar"),
+export const KIND_NAME = { outfall: Tr("Emissário de esgoto"), busstop: Tr("Ponto de ônibus"), sawmill: Tr("Serraria"), quarry: Tr("Pedreira"), mine: Tr("Mina"), fishport: Tr("Porto pesqueiro"), farm: Tr("Fazenda"), greenhouse: Tr("Estufa"), plaza: Tr("Praça"), fair: Tr("Feira livre"), kiosk: Tr("Quiosque de praia"), lookout: Tr("Mirante"), house: Tr("Casa"), shop: Tr("Loja"), factory: Tr("Fábrica"), coal: Tr("Usina a carvão"), wind: Tr("Usina eólica"), solar: Tr("Usina solar"),
   well: Tr("Poço artesiano"), park: Tr("Parque"), clinic: Tr("Clínica"), school: Tr("Escola"), police: Tr("Delegacia"), fire: Tr("Bombeiros"), radio: Tr("Estação de rádio"),
   cityhall: Tr("Prefeitura"), dump: Tr("Aterro sanitário"), burner: Tr("Usina de incineração"), nuclear: Tr("Usina nuclear"), tower: Tr("Estação de tratamento de água"),
   diesel: Tr("Gerador a diesel"), gas: Tr("Termelétrica a gás"), hydro: Tr("Hidrelétrica"), intake: Tr("Captação de água"), desal: Tr("Dessalinizadora"), stp: Tr("Estação de esgoto"), stadium: Tr("Estádio"), airport: Tr("Aeroporto") };
