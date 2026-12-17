@@ -25,7 +25,7 @@ export function serialize(city, biomeId) {
     money: Math.round(city.money), month: city.month, stepN: city.stepN, hour: +city.hour.toFixed(2), tax: city.tax,
     claimed: [...city.claimed], policies: [...city.policies], hist: city.hist.slice(-120),
     grants: city.grants, burned: city.burned, owned: [...city.owned], roads, zones, poles, pipes, sewers, won: city.won, debt: Math.round(city.debt),
-    buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock), f: b.filter ? 1 : 0 })),
+    buildings: city.buildings.map(b => ({ k: b.kind, x: b.x, z: b.z, l: b.level, p: b.pop, h: Math.round(b.happy), t: Math.round(b.trash), s: Math.round(b.stock), f: b.filter ? 1 : 0, ...(b.sc ? { sc: [Math.round(b.sc[0] * 10) / 10, Math.round(b.sc[1] * 10) / 10] } : {}) })),
   };
 }
 
@@ -83,7 +83,7 @@ export function apply(city, d) {
     const max = auto ? MAX_LEVEL[e.k] : 1;
     const b = city.addBuilding(e.k, e.x, e.z, Math.min(max, Math.max(1, Math.floor(num(e.l, 1)))), false);
     b.pop = auto && e.k === 'house' ? Math.min(HOUSE.cap[b.level], num(e.p, 0, 0)) : 0;
-    b.happy = num(e.h, 70, 0, 100); b.trash = num(e.t, 0, 0, 60); b.stock = num(e.s, 0, 0); b.filter = e.f === 1;
+    b.happy = num(e.h, 70, 0, 100); b.trash = num(e.t, 0, 0, 60); b.stock = num(e.s, 0, 0); b.filter = e.f === 1; if (Array.isArray(e.sc)) b.sc = [num(e.sc[0], 0, 0, 40), num(e.sc[1], 0, 0, 40)];
   }
   for (let i = 0; i < d.owned.length; i++) if (d.owned[i]) city.w.reveal(Math.floor(i / NCH), i % NCH);
   city.plotsVer++;

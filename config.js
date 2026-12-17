@@ -189,6 +189,8 @@ export const TOOLS = [
     desc: Tr("Quando um prédio pega fogo, o caminhão sai daqui e vai apagar. Sem bombeiro, o prédio queima até desabar e o fogo se espalha. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).") },
   { id: 'police', cat: 'services', type: 'bld', kind: 'police', icon: '👮', name: Tr("Delegacia"), cost: 1800, unlock: 150, radius: 9, use: 4, wuse: 1, jobs: 5, upkeep: 55, fleet: 2,
     desc: Tr("Reduz crimes e manda viaturas ao local de assaltos. Sem polícia, assaltos duram mais e dão prejuízo. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).") },
+  { id: 'bank', cat: 'services', type: 'bld', kind: 'bank', icon: '🏦', name: Tr("Banco"), cost: 2200, unlock: 120, use: 3, wuse: 1, jobs: 6, upkeep: 40, earn: 120,
+    desc: Tr("Rende juros dos depósitos dos moradores e funciona como seguro: perdas com assaltos e incêndios caem pela metade. Mas atrai ladrões: o cofre é o alvo preferido, então coloque uma delegacia por perto. Precisa de estrada, energia e água.") },
   { id: 'clinic', cat: 'services', type: 'bld', kind: 'clinic', icon: '🏥', name: Tr("Posto de saúde"), cost: 1500, unlock: 200, radius: 9, use: 5, wuse: 2, jobs: 5, upkeep: 55,
     desc: Tr("Saúde num raio de 9 casas. Precisa de estrada, energia e água. Evolui sozinha conforme a cidade cresce (mais alcance e empregos, mas a manutenção sobe).") },
   { id: 'school', cat: 'services', type: 'bld', kind: 'school', fp: [2, 2], icon: '🎓', name: Tr("Escola"), cost: 2000, unlock: 300, radius: 9, use: 5, wuse: 2, jobs: 6, upkeep: 60,
@@ -231,7 +233,7 @@ export const TOOLS = [
 // Porte: 1 = básico, 2 = evoluído (cidade com 2.500 hab.), 3 = máximo (15.000 hab.). O prédio evolui sozinho quando a cidade cresce e há caixa.
 const REQS = {
   buy: [['cityhall', 1]], avenue: [['cityhall', 1]],
-  fire: [['cityhall', 1]], police: [['cityhall', 1]], clinic: [['cityhall', 1]], school: [['cityhall', 1]], radio: [['cityhall', 1]],
+  fire: [['cityhall', 1]], police: [['cityhall', 1]], bank: [['cityhall', 1]], clinic: [['cityhall', 1]], school: [['cityhall', 1]], radio: [['cityhall', 1]],
   coal: [['cityhall', 1]], wind: [['cityhall', 1]], solar: [['cityhall', 1]], intake: [['cityhall', 1]], stp: [['cityhall', 1]],
   gas: [['cityhall', 2]], hydro: [['cityhall', 2]], tower: [['cityhall', 2]], burner: [['cityhall', 1], ['dump', 1]],
   desal: [['cityhall', 3]], nuclear: [['cityhall', 3], ['police', 1], ['fire', 1]],
@@ -242,7 +244,7 @@ TOOLS.forEach(t => { if (REQS[t.id]) t.req = REQS[t.id]; });
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const RES_NAME = { forest: Tr("floresta (árvores)"), stone: 'rochas', ore: Tr("uma jazida de minério"), fish: 'cardumes' };
 export const KIND_NAME = { outfall: Tr("Emissário de esgoto"), busstop: Tr("Ponto de ônibus"), sawmill: Tr("Serraria"), quarry: Tr("Pedreira"), mine: Tr("Mina"), fishport: Tr("Porto pesqueiro"), farm: Tr("Fazenda"), greenhouse: Tr("Estufa"), plaza: Tr("Praça"), fair: Tr("Feira livre"), kiosk: Tr("Quiosque de praia"), lookout: Tr("Mirante"), house: Tr("Casa"), shop: Tr("Loja"), factory: Tr("Fábrica"), coal: Tr("Usina a carvão"), wind: Tr("Usina eólica"), solar: Tr("Usina solar"),
-  well: Tr("Poço artesiano"), park: Tr("Parque"), clinic: Tr("Clínica"), school: Tr("Escola"), police: Tr("Delegacia"), fire: Tr("Bombeiros"), radio: Tr("Estação de rádio"),
+  well: Tr("Poço artesiano"), park: Tr("Parque"), clinic: Tr("Clínica"), school: Tr("Escola"), police: Tr("Delegacia"), bank: Tr("Banco"), fire: Tr("Bombeiros"), radio: Tr("Estação de rádio"),
   cityhall: Tr("Prefeitura"), dump: Tr("Aterro sanitário"), burner: Tr("Usina de incineração"), nuclear: Tr("Usina nuclear"), tower: Tr("Estação de tratamento de água"),
   diesel: Tr("Gerador a diesel"), gas: Tr("Termelétrica a gás"), hydro: Tr("Hidrelétrica"), intake: Tr("Captação de água"), desal: Tr("Dessalinizadora"), stp: Tr("Estação de esgoto"), stadium: Tr("Estádio"), airport: Tr("Aeroporto") };
 export const BLOCK_NAME = { water: Tr("água"), ice: Tr('lago congelado'), rock: 'rocha', tree: 'floresta' };
@@ -268,7 +270,7 @@ export const NEEDS = {
   radio:  { icon: '📻', pen: 8, from: 200, text: Tr("sem rádio na região"), quotes: [Tr("Aqui não pega nem rádio! Queremos uma estação!"), Tr("Que tédio... falta uma estação de rádio pra animar a cidade.")] },
 };
 export const NEED_ORDER = ['noroad', 'power', 'water', 'sewer', 'smog', 'noise', 'trash', 'traffic', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
-export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵', joy: '😊', sad: '🤢' };
+export const EXTRA_ICONS = { fear: '😨', cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵', joy: '😊', sad: '🤢' };
 
 
 // ---------- Serviços que evoluem com a cidade ----------
