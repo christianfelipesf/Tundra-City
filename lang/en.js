@@ -671,5 +671,6 @@ export default {
  "🗑️ O aterro já está 60% cheio. Planeje esvaziar (🚛) ou construir outro.": "🗑️ The landfill is already 60% full. Plan to empty it (🚛) or build another.",
  "🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar.": "🗑️ Garbage is piling up and the city has no landfill! Build a 🗑️ Landfill (Trash tab) before houses start complaining.",
  "🗑️ Aterro {0}% cheio: esvazie com 🚛 ou construa outro antes que lote.": "🗑️ Landfill {0}% full: empty it with 🚛 or build another before it fills up.",
- "📉 Você perde ${0}/mês (ganha ${1}, gasta ${2}).": "📉 You lose ${0}/month (earn ${1}, spend ${2})."
+ "📉 Você perde ${0}/mês (ganha ${1}, gasta ${2}).": "📉 You lose ${0}/month (earn ${1}, spend ${2}).",
+ "O governo da cidade (só uma). Sem ela você não compra áreas, nem constrói serviços (polícia, bombeiros, saúde, escola...) nem usinas maiores. Começa barata e melhora a arrecadação de impostos; cresce sozinha com a cidade (Prefeitura → Secretarias a 400 hab. → Centro administrativo a 2.500 hab.), liberando empréstimos maiores e obras maiores. Precisa de estrada, energia e água.": "The city government (only one). Without it you can't buy areas, build services (police, fire, health, school...) or bigger power plants. It starts cheap and improves tax collection; it grows on its own with the city (City Hall → Secretariats at 400 residents → Administrative Center at 2,500), unlocking higher loans and bigger projects. Needs a road, power and water."
 };

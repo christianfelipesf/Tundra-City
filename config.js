@@ -181,8 +181,8 @@ export const TOOLS = [
     desc: Tr("+700 de água do mar. Caríssima e gasta muita energia (50 MW), mas resolve uma metrópole. Precisa ficar junto ao mar.") },
 
 
-  { id: 'cityhall', cat: 'services', type: 'bld', kind: 'cityhall', fp: [2, 2], icon: '🏛️', name: Tr("Prefeitura"), cost: 3000, unlock: 0, use: 3, wuse: 1, jobs: 8, upkeep: 90, unique: true,
-    desc: Tr("O governo da cidade (só uma). Sem ela você não compra áreas, nem constrói serviços (polícia, bombeiros, saúde, escola...) nem usinas maiores. Melhora a arrecadação de impostos e cresce com a cidade (Prefeitura → Secretarias → Centro administrativo), liberando obras maiores. Precisa de estrada, energia e água.") },
+  { id: 'cityhall', cat: 'services', type: 'bld', kind: 'cityhall', fp: [2, 2], icon: '🏛️', name: Tr("Prefeitura"), cost: 800, unlock: 0, use: 3, wuse: 1, jobs: 8, upkeep: 30, unique: true,
+    desc: Tr("O governo da cidade (só uma). Sem ela você não compra áreas, nem constrói serviços (polícia, bombeiros, saúde, escola...) nem usinas maiores. Começa barata e melhora a arrecadação de impostos; cresce sozinha com a cidade (Prefeitura → Secretarias a 400 hab. → Centro administrativo a 2.500 hab.), liberando empréstimos maiores e obras maiores. Precisa de estrada, energia e água.") },
   { id: 'park', cat: 'services', type: 'bld', kind: 'park', icon: '🌳', name: Tr("Parque"), cost: 250, unlock: 60, radius: 6, upkeep: 10, noRoad: true,
     desc: Tr("Atende moradores num raio de 6 casas.") },
   { id: 'fire', cat: 'services', type: 'bld', kind: 'fire', fp: [2, 1], icon: '🚒', name: Tr("Posto de bombeiros"), cost: 1600, unlock: 100, radius: 10, use: 4, wuse: 2, jobs: 6, upkeep: 55, fleet: 2,
@@ -274,6 +274,8 @@ export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full
 // ---------- Serviços que evoluem com a cidade ----------
 // Quando a população passa de TIER_POP, o prédio é modernizado (paga-se uma parte do preço): alcance, empregos e veículos crescem — e a manutenção também.
 export const TIER_POP = [0, 2500, 15000];
+export const TIER_POP_KIND = { cityhall: [0, 400, 2500] };   // a Prefeitura evolui mais cedo
+export const TIER_BASE = { cityhall: 2400 };               // preço-base da modernização da Prefeitura (a inicial é barata)
 export const TIER_MULT = { radius: [1, 1.35, 1.8], jobs: [1, 2, 4], upkeep: [1, 1.8, 3.2], fleet: [1, 2, 3], cap: [1, 2.5, 5], cost: [0, 0.8, 2.0] };
 export const TIER_NAMES = {
   cityhall: [Tr("Prefeitura"), Tr("Prefeitura e secretarias"), Tr("Centro administrativo")],
