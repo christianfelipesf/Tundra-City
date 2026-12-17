@@ -148,3 +148,9 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - O **Emissário** só pode ser colocado em **terra encostada na água**; com a ferramenta escolhida, os pontos válidos aparecem em verde (vale também para obras que dependem do terreno: serraria, pedreira, mina, porto, quiosque, mirante, hidrelétrica…).
 - 🧰 **Reparar rua**: um clique numa rua gasta conserta todas as ruas gastas ligadas a ela (o custo mostrado é o total).
 - O cano do emissário agora **aponta para a água**. Ele **polui a água**: o esgoto que ele despeja forma uma mancha marrom que a **correnteza arrasta** (no mar, para o sul; no rio, em direção ao mar) e vai sumindo aos poucos (`pollution.js`, `city.stepPollution`). Água muito poluída cheira mal nas casas próximas, derruba a renda do porto pesqueiro e do quiosque e a captação de água. Só o emissário polui; a estação de tratamento não.
+
+
+### Aterro, avisos e dicas
+- 🚛 **Esvaziar aterro** (aba Lixo): clique num aterro para zerar o lixo por ~$0,06 por unidade (lotado ≈ $240).
+- Avisos na tela agora são menores, no máximo 2 ao mesmo tempo e somem em 4–6 s; no menu ☰ dá para mostrar todos, só os importantes ou nenhum.
+- Painel **💡 Dicas** com sugestões contextuais; quando o caixa fica negativo ele fica vermelho, pulsa e mostra até 5 dicas de recuperação.

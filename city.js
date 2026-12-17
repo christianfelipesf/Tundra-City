@@ -34,7 +34,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.policies = new Set(); this.fx = null; this.fest = null; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.pollu = new Float32Array(SIZE * SIZE); this.pollList = []; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -53,6 +53,7 @@ export class City {
       if (d.mod === 'repair') return t?.road ? this.wornCluster(t.x, t.z).reduce((s, q) => s + Math.round(TOOL[q.road].cost * 0.25 * this.mods.road * (q.river ? 2 : 1)), 0) : d.cost;
       return d.cost;
     }
+    if (d.type === 'empty') return t?.b?.kind === 'dump' ? Math.round(t.b.stock * 0.06) : 0;
     if (d.type === 'buy') return this.plotCost(t ? chunkOf(t.x, t.z) : 0);
     if (d.type === 'terrain') return d.cost * (t?.h || 1);
     return d.cost;
@@ -175,6 +176,9 @@ export class City {
     if (d.type === 'road') {
       if (t.zone || t.b || t.lot) return { ok: false, reason: Tr("Tile ocupado. Demolir primeiro.") };
       if (tierOf(t.road) >= tierOf(d.road)) return { ok: false, silent: true, reason: '' };
+    } else if (d.type === 'empty') {
+      if (t.b?.kind !== 'dump') return { ok: false, reason: Tr("Clique em cima de um aterro sanitário para esvaziá-lo.") };
+      if (t.b.stock < 60) return { ok: false, reason: Tr("Esse aterro está quase vazio."), silent: false };
     } else if (d.type === 'filter') {
       if (!t.b || !this.smokes(t.b)) return { ok: false, reason: Tr("O filtro vai em usina, fábrica, lixão ou incinerador (clique no prédio).") };
       if (t.b.filter) return { ok: false, silent: true, reason: '' };
@@ -227,6 +231,7 @@ export class City {
       return r;
     }
     if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log(Tr("Terraplanagem"), -r.cost); }
+    else if (d.type === 'empty') { t.b.stock = 0; t.b.full = false; t.b.view.setFill(0); this.log(Tr("Esvaziar aterro"), -r.cost); this.say(Tr`🚛 Aterro esvaziado por $${r.cost}.`, 'good'); }
     else if (d.type === 'filter') { t.b.filter = true; this.computeCover(); this.say(Tr("🌿 Filtro instalado: a chaminé solta bem menos fumaça."), 'good'); }
     else if (d.type === 'roadmod') { if (d.mod === 'repair') { const n = this.wornCluster(x, z); for (const q of n) { q.age = 0; this.w.setMod(q.x, q.z, 'worn', false); } if (n.length > 1) this.say(Tr`🧰 ${n.length} trechos de rua consertados de uma vez.`, 'good'); } else this.w.setMod(x, z, d.mod, true); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
@@ -415,6 +420,7 @@ export class City {
     this.computePower();
     this.computeWater();
     this.computeSewage();
+    if (this.stepN % 20 === 0) this.tipList = this.buildTips();
     this.stepPollution();
     this.computeCover();
     if (this.stepN % 2 === 0) this.computeTraffic();
@@ -847,7 +853,7 @@ export class City {
       const d = this.def(f);
       f.full = f.stock >= d.cap;
       if (f.kind === 'dump') f.view.setFill(f.stock / d.cap);
-      if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say(Tr("🗑️ O aterro está cheio! Construa outro aterro ou uma usina de incineração."), 'bad');
+      if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say(Tr("🗑️ O aterro está cheio! Esvazie-o com 🚛 (aba Lixo) ou construa outro aterro / uma usina de incineração."), 'bad');
       if (!f.working || f.full) continue;
       // Coleta sem rota real e sem limite de distância: basta o aterro/usina estar ligado por estrada ao prédio.
       const fc = this.roadsAround(f); if (!fc.size) continue;
@@ -1151,6 +1157,30 @@ export class City {
   }
 
   // ---------- texto de ajuda / info ----------
+  // ---------- dicas de recuperação: sempre existem, mas ganham destaque quando a cidade está no vermelho ----------
+  buildTips() {
+    const f = this.fin || {}, net = this.income - this.expense, red = this.money < 0, tips = [];
+    const add = (text, prio) => tips.push({ text, prio });
+    const dump = this.buildings.find(b => b.kind === 'dump' && b.full);
+    if (dump) add(Tr("🗑️ Aterro cheio: use 🚛 Esvaziar aterro (aba Lixo). Custa bem menos que um novo."), 0);
+    if (red || net < 0) {
+      if (this.tax < 14) add(Tr`🏛️ Imposto em ${this.tax}%: subir 1 ou 2 pontos (botões ➕ no topo) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.`, 1);
+      if (this.debt < this.creditLimit() - 500) add(Tr`🏦 O banco ainda empresta até $${Math.round(this.creditLimit() - this.debt).toLocaleString(LOC)}: pegue um empréstimo curto para respirar e pague quando melhorar.`, 2);
+      if (f.laws > 20) add(Tr`📜 As leis custam $${Math.round(f.laws)}/mês: desligue as que não são essenciais (botão 📜).`, 1);
+      const idle = this.buildings.filter(b => !['house', 'shop', 'factory'].includes(b.kind) && !b.working && (this.def(b)?.upkeep || 0) >= 10 && b.kind !== 'park').length;
+      if (idle) add(Tr`🔌 ${idle} obra(s) paradas (sem energia/água/estrada) estão gastando manutenção à toa: ligue-as ou demolir (devolve 30%).`, 1);
+      const worst = this.buildings.filter(b => !['house', 'shop', 'factory'].includes(b.kind)).sort((a, b) => this.upkeepOf(b) - this.upkeepOf(a))[0];
+      if (worst && this.upkeepOf(worst) >= 80) add(Tr`🏗️ ${this.nameOf(worst)} custa $${Math.round(this.upkeepOf(worst))}/mês de manutenção. Se não for essencial, demolir devolve 30%.`, 2);
+      if ((f.roads || 0) > 0.35 * this.expense && (f.roads || 0) > 60) add(Tr`🛣️ As ruas gastam $${Math.round(f.roads)}/mês: evite avenidas e asfalto onde pouca gente passa.`, 2);
+      if (this.worn > 3) add(Tr`🧰 ${this.worn} trechos de rua gastos reduzem a felicidade e o trânsito: um clique em 🧰 Reparar rua conserta a cadeia inteira.`, 3);
+      if (f.interest > 0.2 * this.expense && this.debt > 0) add(Tr`💸 Os juros da dívida já comem $${Math.round(f.interest)}/mês: pague parte da dívida quando puder.`, 2);
+      if (this.pop < 150 && !this.buildings.some(b => b.kind === 'shop')) add(Tr("🏪 Sem lojas e população pequena: pinte zonas residencial e comercial para a cidade render imposto."), 1);
+      add(Tr("📊 Abra 📊 Estatísticas para ver para onde o dinheiro está indo."), 4);
+    } else {
+      if (this.stepN > 300 && this.pop >= 60 && !this.buildings.some(b => b.kind === 'cityhall')) add(Tr("🏛️ Construa a Prefeitura para liberar obras maiores e melhorar a arrecadação."), 5);
+    }
+    return tips.sort((a, b) => a.prio - b.prio).map(t => t.text);
+  }
   hint() {
     const bs = this.buildings, has = k => bs.some(b => b.kind === k);
     let roads = 0, zr = 0, zc = 0, poles = 0, pipes = 0;

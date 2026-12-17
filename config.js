@@ -209,6 +209,8 @@ export const TOOLS = [
     desc: Tr("Coco gelado na areia: $35/mês (mais no verão, menos no inverno) e atende como comércio num raio de 4. Só pode ser construído na PRAIA.") },
   { id: 'lookout', cat: 'services', type: 'bld', kind: 'lookout', icon: '🔭', name: Tr("Mirante"), cost: 700, unlock: 0, radius: 7, cov: 'park', jobs: 1, upkeep: 8, earn: 30, needsHill: true, noRoad: true,
     desc: Tr("Plataforma com luneta no alto do morro: vista linda, felicidade num raio de 7 e $30/mês de turismo. Só pode ser construído em MORRO (2 degraus ou mais).") },
+  { id: 'empty', cat: 'trash', type: 'empty', icon: '🚛', name: Tr("Esvaziar aterro"), cost: 0, unlock: 30, upkeep: 0,
+    desc: Tr("Clique num aterro cheio para esvaziá-lo: caminhões levam o lixo embora por $0,06 a cada unidade armazenada (um aterro lotado custa uns $240). É bem mais barato que construir outro.") },
   { id: 'dump', cat: 'trash', type: 'bld', kind: 'dump', fp: [2, 2], icon: '🗑️', name: Tr("Aterro sanitário"), cost: 900, unlock: 30, radius: 5, use: 1, jobs: 3, upkeep: 18, fleet: 2, cap: 4000,
     desc: Tr("Recolhe o lixo de toda a cidade ligada a ele por estrada, não importa a distância: pode ficar longe das casas! Enche com o tempo. Cheira mal num raio de 5 (o círculo mostrado), então mantenha longe de moradias.") },
   { id: 'burner', cat: 'trash', type: 'bld', kind: 'burner', fp: [2, 2], icon: '♨️', name: Tr("Usina de incineração"), cost: 3500, unlock: 250, radius: 4, power: 10, jobs: 8, upkeep: 60, fleet: 3, cap: 400, burn: 5,

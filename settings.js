@@ -1,6 +1,6 @@
 // Opções do jogador (guardadas no navegador).
 const KEY = 'tc_settings';
-const DEF = { quality: 'high', shadows: true, people: true, cars: true, weather: true, edge: true, vol: 0.8, amb: true, sfx: true, lang: 'pt' };
+const DEF = { quality: 'high', shadows: true, people: true, cars: true, weather: true, edge: true, vol: 0.8, amb: true, sfx: true, lang: 'pt', toasts: 'all' };
 let data = { ...DEF };
 try { Object.assign(data, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* usa o padrão */ }
 if (localStorage.getItem('tc_edge') === '0') data.edge = false;

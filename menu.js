@@ -5,12 +5,15 @@ import { VERSION, VERSION_DATE, DEV_URL } from './config.js';
 const T = {
   pt: { title: 'Jogo pausado', resume: '▶ Continuar', saves: '💾 Saves', help: '❓ Como jogar', gfx: 'Gráficos', quality: 'Qualidade', hi: 'Alta', mid: 'Média', low: 'Baixa (celular fraco)',
     shadows: 'Sombras dos prédios', people: 'Pedestres', cars: 'Carros', weather: 'Chuva e neve', edge: 'Rolar a tela pelas bordas (PC)', snd: 'Som', vol: 'Volume', amb: 'Som ambiente (mar, pássaros)', sfx: 'Efeitos sonoros',
+    toasts: 'Avisos na tela', tAll: 'Todos', tImp: 'Só importantes', tOff: 'Nenhum',
     lang: 'Idioma', langNote: 'Ao trocar de idioma o jogo é salvo e a página recarrega.', about: 'Sobre', ver: 'Versão', dev: 'Desenvolvedor', site: 'Abrir site do desenvolvedor', hint: 'Esc fecha o menu · o jogo fica pausado enquanto ele está aberto' },
   en: { title: 'Game paused', resume: '▶ Resume', saves: '💾 Saves', help: '❓ How to play', gfx: 'Graphics', quality: 'Quality', hi: 'High', mid: 'Medium', low: 'Low (weak phones)',
     shadows: 'Building shadows', people: 'Pedestrians', cars: 'Cars', weather: 'Rain and snow', edge: 'Edge scrolling (desktop)', snd: 'Sound', vol: 'Volume', amb: 'Ambient sound (sea, birds)', sfx: 'Sound effects',
+    toasts: 'On-screen alerts', tAll: 'All', tImp: 'Important only', tOff: 'None',
     lang: 'Language', langNote: 'Changing the language saves the game and reloads the page.', about: 'About', ver: 'Version', dev: 'Developer', site: 'Open developer website', hint: 'Esc closes the menu · the game stays paused while it is open' },
   es: { title: 'Juego en pausa', resume: '▶ Continuar', saves: '💾 Guardados', help: '❓ Cómo jugar', gfx: 'Gráficos', quality: 'Calidad', hi: 'Alta', mid: 'Media', low: 'Baja (móvil lento)',
     shadows: 'Sombras de edificios', people: 'Peatones', cars: 'Coches', weather: 'Lluvia y nieve', edge: 'Desplazar por los bordes (PC)', snd: 'Sonido', vol: 'Volumen', amb: 'Sonido ambiente (mar, pájaros)', sfx: 'Efectos de sonido',
+    toasts: 'Avisos en pantalla', tAll: 'Todos', tImp: 'Solo importantes', tOff: 'Ninguno',
     lang: 'Idioma', langNote: 'Al cambiar de idioma la partida se guarda y la página se recarga.', about: 'Acerca de', ver: 'Versión', dev: 'Desarrollador', site: 'Abrir sitio del desarrollador', hint: 'Esc cierra el menú · el juego queda en pausa mientras está abierto' },
 };
 
@@ -37,13 +40,14 @@ export function setupMenu({ pause, resume, openSaves, openHelp, canOpen, onLang 
       <h3>${t.snd}</h3>
       <div class="row"><span>${t.vol}</span><input type="range" min="0" max="1" step="0.05" value="${settings.vol}" data-k="vol"></div>
       ${chk('amb', t.amb)}${chk('sfx', t.sfx)}
+      <div class="row"><span>${t.toasts}</span><select data-k="toasts"><option value="all">${t.tAll}</option><option value="important">${t.tImp}</option><option value="off">${t.tOff}</option></select></div>
       <h3>${t.lang}</h3>
       <div class="row"><span>🌐</span><select data-k="lang"><option value="pt">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div><small>${t.langNote}</small>
       <h3>${t.about}</h3>
       <div class="row"><span>${t.ver}</span><b>Tundra City ${VERSION}</b></div><div class="row"><span></span><small style="margin:0">${VERSION_DATE}</small></div>
       <div class="row"><span>${t.dev}</span><a href="${DEV_URL}" target="_blank" rel="noopener noreferrer">${DEV_URL.replace('https://', '')}</a></div>
       <small>${t.hint}</small></div>`;
-    el.querySelector('[data-k=quality]').value = settings.quality; el.querySelector('[data-k=lang]').value = settings.lang;
+    el.querySelector('[data-k=quality]').value = settings.quality; el.querySelector('[data-k=lang]').value = settings.lang; el.querySelector('[data-k=toasts]').value = settings.toasts;
   };
   const show = () => { if (open || !canOpen()) return; open = true; pause(); render(); el.style.display = 'flex'; };
   const hide = () => { if (!open) return; open = false; el.style.display = 'none'; resume(); };
