@@ -24,7 +24,7 @@ export class City {
   constructor(world, icons, say, vehicles, biomeId = 'coast') {
     this.w = world; this.icons = icons; this.say = say; this.vehicles = vehicles;
     this.biome = BIOMES[biomeId]; this.mods = this.biome.mods; this.over = false; this.grants = 0; this.burned = 0;
-    this.money = START_MONEY; this.month = 1; this.stepN = 0; this.acc = 0; this.wish = null; this.wishCool = 0; this.time = 0;
+    this.money = START_MONEY; this.month = 1; this.stepN = 0; this.acc = 0; this.wish = null; this.wishCool = 0; this.thieves = []; this.time = 0;
     this.hour = 9; this.night = false;
     this.speed = 1; this.tax = 9;
     this.buildings = []; this.nextId = 1;
@@ -712,10 +712,17 @@ export class City {
           if (pool.length) n.push(pool[Math.floor(r2 * pool.length)]);
         }
       }
+      if (b.sc) {   // memória: quem passou por assalto/incêndio pede o serviço mesmo sendo 'contente'
+        const cov = [c.police[i], c.fire[i]];
+        for (let k = 0; k < 2; k++) b.sc[k] = Math.max(0, b.sc[k] - (cov[k] ? 0.25 : 0.08));
+        if (b.sc[0] > 4 && lk.police && !n.includes('police')) n.push('police');
+        if (b.sc[1] > 4 && lk.fire && !n.includes('fire')) n.push('fire');
+        if (b.sc[0] + b.sc[1] < 0.05) b.sc = null;
+      }
       n.sort((a, z) => NEED_ORDER.indexOf(a) - NEED_ORDER.indexOf(z));
       b.needs = n;
       let adjB = 0, adjZ = 0, adjW = 0; for (const [rx, rz] of this.ringOf(b)) { const q = this.w.tiles[rx]?.[rz]; if (q?.road) { if (q.bike) adjB = 1; if (q.zebra) adjZ = 1; if (q.worn) adjW = 1; } }
-      let h = base - taxPen + adjB * 2 + adjZ * 2 - adjW * 4 + (paved ? 3 : -4) + (c.park[i] ? 5 : 0) + (c.radio[i] ? 3 : 0) + (c.stadium[i] ? 5 : 0) - (b.trash > 35 ? 8 : 0) - (b.fire ? 25 : 0) - (cg > 1 ? 4 : 0);
+      let h = base - taxPen + adjB * 2 + adjZ * 2 - adjW * 4 + (paved ? 3 : -4) + (c.park[i] ? 5 : 0) + (c.radio[i] ? 3 : 0) + (c.stadium[i] ? 5 : 0) - (b.trash > 35 ? 8 : 0) - (b.sc ? Math.min(18, (b.sc[0] + b.sc[1]) * 0.5) : 0) - (b.fire ? 25 : 0) - (cg > 1 ? 4 : 0);
       for (const k of n) h -= NEEDS[k].pen * (CORE_NEEDS.has(k) ? 1 : clamp(0.4 + (pop - NEEDS[k].from) / 60, 0.4, 1));
       b.happy += (clamp(h, 0, 100) - b.happy) * 0.3;
       this.setIcon(b, n[0] || null);
@@ -844,7 +851,9 @@ export class City {
   ignite(b) {
     b.fire = { hp: 100, truck: false, fought: false }; sfx('fire', 2); if (this.buildings.some(s => s.kind === 'fire' && s.working)) setTimeout(() => sfx('siren', 3), 600);
     b.view.setFire(true);
-    this.say(Tr`🔥 Incêndio em ${KIND_NAME[b.kind].toLowerCase()}! ${this.buildings.some(s => s.kind === 'fire' && s.working) ? Tr("Os bombeiros foram acionados.") : Tr("Não há bombeiros funcionando!")}`, 'bad');
+    const causes = b.kind === 'house' ? [Tr("curto-circuito"), Tr("fogão esquecido aceso"), Tr("vela caída")] : b.kind === 'shop' ? [Tr("curto-circuito"), Tr("depósito pegou fogo")] : [Tr("faísca na produção"), Tr("curto-circuito")];
+    this.say(Tr`🔥 Incêndio em ${KIND_NAME[b.kind].toLowerCase()} (${causes[Math.floor(Math.random() * causes.length)]})! ${this.buildings.some(s => s.kind === 'fire' && s.working) ? Tr("Os bombeiros foram acionados.") : Tr("Não há bombeiros funcionando!")}`, 'bad');
+    this.scare(b, 1, 14, 3);
     this.dispatchFire(b);
   }
   dispatchFire(b) {
@@ -852,43 +861,84 @@ export class City {
     const { st, path } = r; st.busy++; b.fire.truck = true;
     this.vehicles.spawn({ kind: 'fire', path, work: 3,
       onArrive: () => { if (!b.dead && b.fire) b.fire.fought = true; },
-      onWorkDone: () => { if (!b.dead && b.fire) { b.fire = null; b.view.setFire(false); this.say(Tr("🚒 Incêndio controlado."), 'good'); } },
+      onWorkDone: () => { if (!b.dead && b.fire) { b.fire = null; b.view.setFire(false); this.say(Tr("🚒 Incêndio controlado."), 'good'); for (const h of this.buildings) if (h.sc && (h.x - b.x) ** 2 + (h.z - b.z) ** 2 <= 25) h.sc[1] *= 0.6; this.mood(b.x, b.z, 3, 'joy'); } },
       onReturn: () => { st.busy = Math.max(0, st.busy - 1); } });
   }
   burnDown(b) {
     const lost = b.pop || 0;
     this.removeBuilding(b);
     this.burned++;
+    this.scare(b, 1, 10, 4);
+    if (this.hasBank()) { this.money += 200; this.say(Tr("🏦 O seguro do banco pagou $200 pelo prédio perdido."), 'good'); }
     this.say(Tr`💥 O prédio desabou no incêndio${lost ? Tr` (${lost} moradores desabrigados)` : ''}. Construa bombeiros mais perto!`, 'bad');
   }
 
   // ---------- crime ----------
-  stepCrime() {
-    if (this.pop < 40 || this.stepN < 300 || this.pop < 150) return;   // só há crime depois que dá para ter polícia
-    for (const b of this.buildings) {
-      if (b.kind !== 'house' && b.kind !== 'shop') continue;
-      const i = b.x * SIZE + b.z;
-      if (b.crime) {
-        b.crime++;
-        if (b.crime === 24) {                                                   // 12 s sem polícia: prejuízo
-          if (b.kind === 'shop') { this.money -= 150; this.say(Tr("🚨 Uma loja foi assaltada: −$150."), 'bad'); }
-          else { b.pop = Math.max(0, b.pop - 2); b.happy = Math.max(0, b.happy - 10); this.say(Tr("🚨 Assalto numa residência: moradores assustados foram embora."), 'bad'); }
-        }
-        if (b.crime > 90) b.crime = 0;                                          // bandidos fogem
-        continue;
-      }
-      const p = 2.4e-5 * (this.night ? 1.8 : 0.6) * (this.cover.police[i] ? 0.35 : 1) * (this.cover.radio[i] ? 0.8 : 1);
-      if (Math.random() < p) {
-        b.crime = 1;
-        const r = this.pickStation('police', b);
-        if (r) {
-          r.st.busy++;
-          this.vehicles.spawn({ kind: 'police', path: r.path, work: 2,
-            onWorkDone: () => { if (!b.dead && b.crime) { b.crime = 0; if (++this.crimeMsg % 3 === 1) this.say(Tr("👮 A polícia prendeu os criminosos."), 'good'); } },
-            onReturn: () => { r.st.busy = Math.max(0, r.st.busy - 1); } });
-        } else if (this.crimeMsg++ % 3 === 0) this.say(Tr("🚨 Assalto em andamento e não há polícia para atender!"), 'bad');
-      }
+  hasBank() { return this.buildings.some(b => b.kind === 'bank' && b.working); }
+  // memória dos moradores: sc[0] = medo de crime, sc[1] = medo de incêndio; some devagar (mais rápido com serviço por perto)
+  scare(b, idx, amt, r) {
+    for (const h of this.buildings) {
+      if (h.kind !== 'house') continue;
+      const d2 = (h.x - b.x) ** 2 + (h.z - b.z) ** 2; if (d2 > r * r) continue;
+      h.sc = h.sc || [0, 0]; h.sc[idx] = Math.min(40, h.sc[idx] + (h === b ? amt : amt * 0.4));
     }
+    this.mood(b.x, b.z, r, 'fear');
+  }
+  stepCrime() {
+    if (this.pop < 60 || this.stepN < 200) return;
+    this.thieves = (this.thieves || []).filter(t => !t.gone);
+    if (this.thieves.length >= 1 + Math.floor(this.pop / 250)) return;
+    for (const b of this.buildings) {
+      if (b.kind !== 'house' && b.kind !== 'shop' && b.kind !== 'bank') continue;
+      if (b.crime || b.fire || (b.kind === 'house' && !b.pop)) continue;
+      const i = b.x * SIZE + b.z, w = b.kind === 'bank' ? 12 : b.kind === 'shop' ? 1.6 : 1;
+      const p = 8e-5 * w * (this.night ? 1.8 : 0.6) * (this.cover.police[i] ? 0.35 : 1) * (this.cover.radio[i] ? 0.8 : 1);
+      if (Math.random() < p) { this.spawnThief(b); break; }
+    }
+  }
+  spawnThief(b) {
+    const T = this.w.tiles, spots = [];
+    for (let dx = -22; dx <= 22; dx++) for (let dz = -22; dz <= 22; dz++) {
+      const x = b.x + dx, z = b.z + dz, t = T[x]?.[z];
+      if (t?.road && !t.river && dx * dx + dz * dz >= 49) spots.push([x, z]);
+    }
+    if (!spots.length) return;
+    const s = spots[Math.floor(Math.random() * spots.length)], path = this.route({ x: s[0], z: s[1] }, b);
+    if (!path || path.length < 2) return;
+    const mug = b.kind === 'house' && Math.random() < 0.5, th = { b, mug, gone: false };
+    this.thieves.push(th);
+    th.v = this.vehicles.spawn({ kind: 'thief', path, work: mug ? 4 : 8,
+      onArrive: () => { if (b.dead) { th.gone = true; return; } b.crime = 1; this.setIcon(b, b.iconBase ?? null); this.alarm(b, th); },
+      onWorkDone: () => { if (!b.dead && b.crime) this.loot(b, th); th.fled = true; },
+      onReturn: () => { th.gone = true; } });
+  }
+  alarm(b, th) {
+    const name = KIND_NAME[b.kind].toLowerCase();
+    this.say(th.mug ? Tr("🎒 Um morador está sendo assaltado na rua!") : b.kind === 'bank' ? Tr("🚨 Assalto ao banco em andamento!") : Tr`🚨 ${name} sendo assaltado(a)!`, 'bad');
+    sfx('siren', 2);
+    const r = this.pickStation('police', b);
+    if (!r) { this.say(Tr("🚨 Não há viatura livre para atender!"), 'bad'); return; }
+    r.st.busy++;
+    this.vehicles.spawn({ kind: 'police', path: r.path, work: 1.5,
+      onArrive: () => {
+        if (b.dead) return;
+        if (!th.gone && !th.fled && th.v?.state === 'work') {      // pegou o ladrão em flagrante
+          this.vehicles.kill(th.v); th.gone = true; b.crime = 0; this.setIcon(b, b.iconBase ?? null);
+          this.say(Tr("👮 A polícia prendeu o ladrão em flagrante!"), 'good');
+          for (const h of this.buildings) if (h.sc && (h.x - b.x) ** 2 + (h.z - b.z) ** 2 <= 25) h.sc[0] *= 0.5;   // vizinhos se tranquilizam
+          this.mood(b.x, b.z, 4, 'joy');
+        } else this.say(Tr("👮 A polícia chegou tarde: o ladrão já fugiu."), 'warn');
+      },
+      onReturn: () => { r.st.busy = Math.max(0, r.st.busy - 1); } });
+  }
+  loot(b, th) {
+    const ins = b.kind !== 'bank' && this.hasBank() ? 0.5 : 1;
+    const lost = Math.round((b.kind === 'bank' ? 700 : b.kind === 'shop' ? 150 : th.mug ? 30 : 70) * ins);
+    this.money -= lost; this.log(Tr("Assalto"), -lost);
+    if (b.kind === 'house') { b.happy = Math.max(0, b.happy - (th.mug ? 5 : 10)); if (!th.mug && b.pop > 1) b.pop--; }
+    b.crime = 0; this.setIcon(b, b.iconBase ?? null);
+    this.scare(b, 0, b.kind === 'bank' ? 8 : 14, 3);
+    this.say(Tr`💸 Os ladrões fugiram com $${lost}${ins < 1 ? Tr(" (o seguro do banco cobriu metade)") : ''}. Os vizinhos ficaram com medo.`, 'bad');
   }
 
   // ---------- lixo ----------
@@ -1286,6 +1336,7 @@ export class City {
     if (b) {
       const L = [`<b>${this.nameOf(b)}${b.level > 1 && !TIER_NAMES[b.kind] ? Tr(" · nível ") + b.level : ''}</b>`];
       if (b.fire) L.push(Tr("🔥 EM CHAMAS!")); if (b.crime) L.push(Tr("🚨 Assalto em andamento"));
+      if (b.sc?.[0] > 2) L.push(Tr("😨 Moradores lembram do assalto")); if (b.sc?.[1] > 2) L.push(Tr("😨 Moradores lembram do incêndio"));
       if (['house', 'shop', 'factory'].includes(b.kind)) L.push(Tr`🗑️ Lixo: ${Math.round(b.trash)}`);
       const d = this.def(b);
       if (b.kind === 'house') {

@@ -210,6 +210,8 @@ function buildingCard(city, b, x, z) {
     h += `<div class="cr"><span>👥</span>${Tr`${b.pop} moradores`}</div><div class="cr"><span>${b.happy >= 70 ? '😊' : b.happy >= 45 ? '😐' : '😠'}</span>${bar(b.happy, col)}<b>${Math.round(b.happy)}%</b></div>`;
     h += `<div class="cr"><span>💲</span>${Tr`Terreno: ${Math.round(city.land[b.x * SIZE_C + b.z])}`}</div>`;
     h += b.needs.length ? `<div class="chips">${b.needs.map(k => `<span class="chip2" title="${NEEDS[k].text}">${NEEDS[k].icon} ${NEEDS[k].text}</span>`).join('')}</div>` : `<div class="cr good">✅ ${Tr("Sem reclamações")}</div>`;
+    if (b.sc?.[0] > 2) h += `<div class="cr bad"><span>😨</span>${Tr("Lembra do assalto na vizinhança")}</div>`;
+    if (b.sc?.[1] > 2) h += `<div class="cr bad"><span>😨</span>${Tr("Lembra do incêndio na vizinhança")}</div>`;
     if (b.trash > 14) h += `<div class="cr bad"><span>🗑️</span>${Tr`Lixo: ${Math.round(b.trash)}`}</div>`;
     return h;
   }
