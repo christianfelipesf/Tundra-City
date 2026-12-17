@@ -732,5 +732,6 @@ export default {
  "⚙️ Configurações": "⚙️ Settings",
  "❓ Como jogar": "❓ How to play",
  "Mês {0} · {1} marcos": "Month {0} · {1} milestones",
- "Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar.": "Start a new game? The browser save will be replaced when the new game saves."
+ "Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar.": "Start a new game? The browser save will be replaced when the new game saves.",
+ "😊 Os moradores aprovaram: {0} {1} resolvido. Por um tempo estão contentes!": "😊 The residents approve: {0} {1} solved. They are content for a while!"
 };

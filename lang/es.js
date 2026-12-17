@@ -732,5 +732,6 @@ export default {
  "⚙️ Configurações": "⚙️ Ajustes",
  "❓ Como jogar": "❓ Cómo jugar",
  "Mês {0} · {1} marcos": "Mes {0} · {1} hitos",
- "Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar.": "¿Empezar una partida nueva? El guardado del navegador se reemplazará cuando la nueva partida guarde."
+ "Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar.": "¿Empezar una partida nueva? El guardado del navegador se reemplazará cuando la nueva partida guarde.",
+ "😊 Os moradores aprovaram: {0} {1} resolvido. Por um tempo estão contentes!": "😊 Los vecinos aprueban: {0} {1} resuelto. ¡Por un tiempo están contentos!"
 };
