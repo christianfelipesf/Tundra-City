@@ -1,7 +1,7 @@
 // Salvar / carregar. O arquivo é um JSON com número de versão: ao carregar, `migrate` adapta saves antigos
 // (campos novos ganham valores padrão, coisas que não existem mais são descartadas), então atualizações do jogo
 // não quebram o progresso de ninguém.
-import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, CHUNK } from './config.js';
+import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, CHUNK, ROAD_WEAR } from './config.js';
 
 export const SAVE_VERSION = 6;
 export const AUTO_KEY = 'tundra.auto';
@@ -13,7 +13,7 @@ const BLD_KINDS = new Set(TOOLS.filter(t => t.type === 'bld').map(t => t.kind));
 export function serialize(city, biomeId) {
   const roads = [], zones = [], poles = [], pipes = [], sewers = [];
   for (const col of city.w.tiles) for (const t of col) {
-    if (t.road) roads.push([t.x, t.z, t.road]);
+    if (t.road) roads.push([t.x, t.z, t.road, t.age || 0, (t.rb ? 1 : 0) | (t.bike ? 2 : 0) | (t.zebra ? 4 : 0)]);
     if (t.zone) zones.push([t.x, t.z, t.zone]);
     if (t.pole) poles.push(t.pylon ? [t.x, t.z, 1] : [t.x, t.z]);
     if (t.pipe) pipes.push([t.x, t.z]);
@@ -64,7 +64,10 @@ export function apply(city, d) {
   const w = city.w, T = w.tiles, ok = (x, z) => Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < SIZE && z < SIZE && !T[x][z].block;
   city.money = d.money; city.month = d.month; city.stepN = d.stepN; city.hour = d.hour; city.tax = d.tax; city.claimed = new Set(d.claimed || []); city.legacy = !d.claimed;
   city.grants = d.grants; city.burned = d.burned; city.owned = Uint8Array.from(d.owned);
-  for (const [x, z, r] of d.roads) if (ok(x, z) && ROAD_TIER[r]) w.setRoad(x, z, r);
+  for (const [x, z, r, age, fl] of d.roads) if (ok(x, z) && ROAD_TIER[r]) {
+    w.setRoad(x, z, r); const t = T[x][z]; t.age = Number.isFinite(age) ? age : 0; t.rb = !!(fl & 1); t.bike = !!(fl & 2); t.zebra = !!(fl & 4); t.worn = t.age >= ROAD_WEAR[r];
+    if (t.worn || fl) w.setMod(x, z, 'worn', t.worn);
+  }
   for (const [x, z, k] of d.zones) if (ok(x, z) && ['res', 'com', 'ind'].includes(k) && !T[x][z].road) w.setZone(x, z, k);
   for (const [x, z, p] of d.poles) if (ok(x, z)) w.setPole(x, z, true, p === 1);
   for (const [x, z] of d.pipes) if (ok(x, z)) w.setPipe(x, z, true);

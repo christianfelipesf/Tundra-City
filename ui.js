@@ -181,7 +181,7 @@ export function updateUI(city) {
   const wr = city.waterMade ? Math.min(100, city.waterUsed / city.waterMade * 100) : (city.waterUsed ? 100 : 0);
   $('#wbar').style.width = wr + '%'; $('#wbar').style.background = city.waterUsed > city.waterMade ? '#e55' : wr > 85 ? '#ec5' : '#5bd';
   setText($('#clock'), city.clock()); setText($('#sky'), city.night ? '🌙' : '☀️');
-  setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name; setText($('#tax'), city.tax + '%');
+  setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name + (city.fest ? ' · ' + city.fest.icon + ' ' + city.fest.name : ''); if (city.fest) setText($('#season'), city.season.icon + city.fest.icon); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
   const hp = city.happy, tr = city.trend();
   setText($('#satface'), hp > 80 ? '😄' : hp > 65 ? '🙂' : hp > 50 ? '😐' : hp > 35 ? '😠' : '😡');
@@ -196,9 +196,10 @@ export function updateUI(city) {
   dr.style.width = Math.max(4, (city.resDemand + 1) * 50) + '%'; dr.style.background = city.resDemand > 0.05 ? '#6c6' : '#e55';
   dc.style.width = Math.max(4, (city.comDemand + 1) * 50) + '%'; dc.style.background = city.comDemand > 0.05 ? '#6cc3e8' : '#e55';
 
-  setHTML($('#reqlist'), city.requests.length
+  const nm = city.named, nmHTML = nm ? `<div class="it" style="background:#fff3c4;color:#4a3d1a;border-radius:6px;padding:2px 6px"><span>🗣️ <b>${nm.name}</b>: ${NEEDS[nm.key].icon} ${NEEDS[nm.key].text}</span><b>+$${nm.reward}</b></div>` : '';
+  setHTML($('#reqlist'), nmHTML + (city.requests.length
     ? city.requests.slice(0, 6).map(r => `<div class="it"><span>${NEEDS[r.key].icon} ${NEEDS[r.key].text}</span><b>${r.n}</b></div>`).join('')
-    : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>');
+    : '<div style="font-size:13px;opacity:.7">Nenhum… por enquanto 😌</div>'));
 
   document.querySelectorAll('.tool').forEach(b => {
     const t = TOOL[b.dataset.id], locked = !!city.lockReason(t);

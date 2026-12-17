@@ -1,13 +1,13 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, RES_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
-  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate } from './config.js';
+  plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate, FESTS, NAMES, ROAD_WEAR } from './config.js';
 import { sfx } from './audio.js';
 import { MARCOS, marcosDone, rankOf } from './progress.js';
 import { createView } from './buildings.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const COVER = ['park', 'shop', 'clinic', 'school', 'police', 'fire', 'radio', 'stadium', 'smog', 'noise'];
+const COVER = ['bus', 'park', 'shop', 'clinic', 'school', 'police', 'fire', 'radio', 'stadium', 'smog', 'noise'];
 const LAYER_ARR = { pole: 'ec', pipe: 'wc', sewer: 'sc' };
 const FIRE_RISK = { factory: 4, coal: 3, burner: 2.5, shop: 1.5, house: 1, dump: 1.5 };
 const NB8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -33,7 +33,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.policies = new Set(); this.fx = null; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.fest = null; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -46,6 +46,10 @@ export class City {
       const m = roadMult(this.pop) * this.mods.road;
       const have = t?.road ? TOOL[t.road].cost : 0;        // melhorar uma rua só paga a diferença
       return Math.round(Math.max(0, d.cost - have) * m * (t?.river ? 4 : 1));      // ponte: 4× o preço
+    }
+    if (d.type === 'roadmod') {
+      if (d.mod === 'repair') return t?.road ? Math.round(TOOL[t.road].cost * 0.25 * this.mods.road * (t.river ? 2 : 1)) : d.cost;
+      return d.cost;
     }
     if (d.type === 'buy') return this.plotCost(t ? chunkOf(t.x, t.z) : 0);
     if (d.type === 'terrain') return d.cost * (t?.h || 1);
@@ -122,6 +126,14 @@ export class City {
     if (d.type === 'road') {
       if (t.zone || t.b || t.lot) return { ok: false, reason: 'Tile ocupado. Demolir primeiro.' };
       if (tierOf(t.road) >= tierOf(d.road)) return { ok: false, silent: true, reason: '' };
+    } else if (d.type === 'roadmod') {
+      if (!t.road) return { ok: false, reason: `${d.name}: só dá para colocar sobre uma rua.` };
+      if (d.mod === 'repair') { if (!t.worn) return { ok: false, silent: true, reason: '' }; }
+      else {
+        if (t[d.mod]) return { ok: false, silent: true, reason: '' };
+        if (d.mod === 'rb' && DIRS.filter(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.road).length < 3) return { ok: false, reason: 'Rotatória só em cruzamento (3 ou mais ruas se encontrando).' };
+        if (d.mod === 'rb' && t.river) return { ok: false, reason: 'Não dá para fazer rotatória em ponte.' };
+      }
     } else if (d.type === 'line') {
       if (t.b) return { ok: false, reason: 'Há um prédio aqui. Passe a ' + (d.layer === 'pole' ? 'fiação' : d.layer === 'sewer' ? 'rede de esgoto' : 'tubulação') + ' ao lado.' };
       if (t[d.layer]) return { ok: false, silent: true, reason: '' };
@@ -154,7 +166,7 @@ export class City {
   place(id, x, z) {
     const r = this.canPlace(id, x, z);
     if (!r.ok) return r;
-    const d = TOOL[id];
+    const d = TOOL[id], t = this.w.tiles[x][z];
     if (d.type === 'erase') return this.erase(x, z, d.only);
     this.money -= r.cost; if (r.cost >= 1000) this.log(`Obra: ${d.name}`, -r.cost);
     if (d.type === 'buy') {
@@ -163,6 +175,7 @@ export class City {
       return r;
     }
     if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log('Terraplanagem', -r.cost); }
+    else if (d.type === 'roadmod') { if (d.mod === 'repair') { t.age = 0; this.w.setMod(x, z, 'worn', false); } else this.w.setMod(x, z, d.mod, true); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
     else if (d.type === 'line') this.setLine(d.layer, x, z, true, d.pylon);
     else if (d.type === 'zone') this.w.setZone(x, z, d.zone);
@@ -288,7 +301,7 @@ export class City {
   nameOf(b) { return TIER_NAMES[b.kind]?.[(b.level || 1) - 1] || KIND_NAME[b.kind]; }
   def(b) { return TOOLS.find(t => t.kind === b.kind); }
   useOf(b) {   // consumo de energia (aquecimento pesa mais em biomas frios)
-    const sp = SEASON_MODS[this.season.id].power * (this.policies.has('saving') ? 0.9 : 1);   // inverno: aquecimento
+    const sp = SEASON_MODS[this.season.id].power * (this.policies.has('saving') ? 0.9 : 1) * (this.fest?.power || 1);   // inverno: aquecimento
     if (b.kind === 'house') return HOUSE.use[b.level] * this.mods.power * sp;
     if (b.kind === 'shop') return SHOP.use[b.level] * this.mods.power * sp;
     if (b.kind === 'factory') return FACTORY.use[b.level] * this.mods.power * sp;
@@ -363,6 +376,7 @@ export class City {
     this.money += (this.income - this.expense) / MONTH_STEPS;   // receita e gastos entram/saem continuamente (sem saltos no fim do mês)
     this.refreshLights();
     if (this.stepN % 10 === 0) this.satHist.push(this.happy);
+    if (this.stepN % 4 === 0) this.checkNamed();
     if (this.stepN % 16 === 0) this.voice();
     if (this.stepN % MONTH_STEPS === 0) this.endMonth();
   }
@@ -503,10 +517,13 @@ export class City {
     if (b.kind === 'factory') return FACTORY.jobs[b.level] * 0.5;
     return (this.def(b)?.jobs || 0) * 0.3;
   }
+  hourTraffic() { const h = this.hour; return (h >= 7 && h < 9) || (h >= 17 && h < 19) ? 1.5 : (h < 5 || h >= 22) ? 0.4 : 1; }
+  hourShop() { const h = this.hour; return h >= 18 && h < 22 ? 1.15 : h < 9 ? 0.85 : 1; }
   computeTraffic() {
-    const T = this.w.tiles, load = new Float32Array(SIZE * SIZE);
+    const T = this.w.tiles, load = new Float32Array(SIZE * SIZE), hf = this.hourTraffic(), ff = this.fest?.trips || 1;
     for (const b of this.buildings) {
-      const tr = this.tripsOf(b); if (tr <= 0) continue;
+      let tr = this.tripsOf(b) * hf * ff; if (tr <= 0) continue;
+      if (this.cover.bus[b.x * SIZE + b.z]) tr *= 0.75;
       const near = [];
       for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (T[b.x + dx]?.[b.z + dz]?.road) near.push((b.x + dx) * SIZE + b.z + dz);
       for (const i of near) load[i] += tr / near.length;
@@ -518,7 +535,8 @@ export class City {
       let s = 0, n = 0;
       for (const [dx, dz] of DIRS) if (T[x + dx]?.[z + dz]?.road) { s += load[(x + dx) * SIZE + z + dz]; n++; }
       out[i] = load[i] * 0.6 + (n ? s / n : 0) * 0.4 * 1.2;
-      cong[i] = out[i] / ROAD_CAP[road];
+      const t = T[x][z];
+      cong[i] = out[i] / (ROAD_CAP[road] * (t.rb ? 1.35 : 1) * (t.bike ? 1.1 : 1) * (t.worn ? 0.7 : 1) * (this.weatherCap ? this.weatherCap() : 1));
     }
   }
   congNear(x, z) { let m = 0; for (const [dx, dz] of DIRS) { const i = (x + dx) * SIZE + z + dz; if (this.w.tiles[x + dx]?.[z + dz]?.road) m = Math.max(m, this.cong[i]); } return m; }
@@ -573,7 +591,8 @@ export class City {
       if (want('radio') && !c.radio[i]) n.push('radio');
       n.sort((a, z) => NEED_ORDER.indexOf(a) - NEED_ORDER.indexOf(z));
       b.needs = n;
-      let h = base - taxPen + (paved ? 3 : -4) + (c.park[i] ? 5 : 0) + (c.radio[i] ? 3 : 0) + (c.stadium[i] ? 5 : 0) - (b.trash > 35 ? 8 : 0) - (b.fire ? 25 : 0) - (cg > 1 ? 4 : 0);
+      let adjB = 0, adjZ = 0, adjW = 0; for (const [rx, rz] of this.ringOf(b)) { const q = this.w.tiles[rx]?.[rz]; if (q?.road) { if (q.bike) adjB = 1; if (q.zebra) adjZ = 1; if (q.worn) adjW = 1; } }
+      let h = base - taxPen + adjB * 2 + adjZ * 2 - adjW * 4 + (paved ? 3 : -4) + (c.park[i] ? 5 : 0) + (c.radio[i] ? 3 : 0) + (c.stadium[i] ? 5 : 0) - (b.trash > 35 ? 8 : 0) - (b.fire ? 25 : 0) - (cg > 1 ? 4 : 0);
       for (const k of n) h -= NEEDS[k].pen;
       b.happy += (clamp(h, 0, 100) - b.happy) * 0.3;
       this.setIcon(b, n[0] || null);
@@ -733,7 +752,7 @@ export class City {
         if (b.crime > 90) b.crime = 0;                                          // bandidos fogem
         continue;
       }
-      const p = 2.4e-5 * (this.cover.police[i] ? 0.35 : 1) * (this.cover.radio[i] ? 0.8 : 1);
+      const p = 2.4e-5 * (this.night ? 1.8 : 0.6) * (this.cover.police[i] ? 0.35 : 1) * (this.cover.radio[i] ? 0.8 : 1);
       if (Math.random() < p) {
         b.crime = 1;
         const r = this.pickStation('police', b);
@@ -754,7 +773,7 @@ export class City {
       if (b.kind === 'house') g = b.pop * 0.011;
       else if (b.kind === 'shop') g = 0.05 * b.level * (0.4 + b.cust);
       else if (b.kind === 'factory') g = 0.12 * b.level;
-      if (g) b.trash = Math.min(60, b.trash + g * (this.policies.has('recycle') ? 0.6 : 1));
+      if (g) b.trash = Math.min(60, b.trash + g * (this.policies.has('recycle') ? 0.6 : 1) * (this.fest?.trash || 1));
     }
     if (this.stepN % 4 === 1) this.labelRoads();
     for (const f of this.buildings) {                       // incineração e coleta
@@ -877,12 +896,12 @@ export class City {
     const k = this.tax / 9;
     for (const b of this.buildings) {
       if (b.kind === 'house') inc += b.pop * INCOME_PER_PERSON * k * clamp(b.happy / 70, 0.3, 1.1);
-      else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust * (this.policies.has('tourism') ? 1.15 : 1); }
+      else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust * (this.policies.has('tourism') ? 1.15 : 1) * this.hourShop() * (this.fest?.shop || 1); }
       else if (b.kind === 'factory') { if (b.working) inc += FACTORY.income[b.level] * k * (this.policies.has('industry') ? 1.3 : 1); }
       else { const dd0 = this.def(b); if (b.working && dd0?.earn) ern += dd0.earn * this.earnMod(b); if (b.working && dd0?.farm) farms++; const up = this.upkeepOf(b) * this.mods.upkeep; exp += up; bld += up; const cst = this.def(b).cost; if (cst >= ASSET_MIN) { const at = cst * assetTaxRate(cst, this.pop); exp += at; assets += at; } if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
     }
     for (const col of this.w.tiles) for (const t of col) {
-      if (t.road) { const v = TOOL[t.road].upkeep * this.mods.upkeep * (t.river ? 3 : 1); exp += v; roads += v; }
+      if (t.road) { const v = (TOOL[t.road].upkeep + (t.rb ? 2 : 0) + (t.bike ? 0.6 : 0) + (t.zebra ? 0.3 : 0)) * this.mods.upkeep * (t.river ? 3 : 1); exp += v; roads += v; }
       if (t.pole) { const v = (t.pylon ? TOOL.pylon : TOOL.pole).upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.pipe) { const v = TOOL.pipe.upkeep * this.mods.upkeep; exp += v; lines += v; }
       if (t.sewer) { const v = TOOL.sewer.upkeep * this.mods.upkeep; exp += v; lines += v; }
@@ -891,10 +910,50 @@ export class City {
     const interest = this.debt * this.interestRate(); exp += interest;
     let laws = 0; for (const p of POLICIES) if (this.policies.has(p.id)) laws += p.cost(this.pop);
     const admin = this.pop * ADMIN_PER_PERSON * (1 - Math.min(0.12, 0.03 * farms));      // fazendas barateiam o mercado local
-    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1) * (this.fx ? this.fx.mult : 1) + ern; this.expense = exp + admin + laws;
+    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1) * (this.fx ? this.fx.mult : 1) * (this.fest?.inc || 1) + ern; this.expense = exp + admin + laws;
     this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin, laws, ern };
   }
 
+  // ---------- datas e festas ----------
+  rollFest() {
+    const f = FESTS[((this.month - 1) % 12) + 1];
+    this.fest = f && (!f.minPop || this.pop >= f.minPop) ? f : null;
+    if (this.fest) this.say(this.fest.text, 'good');
+  }
+  // ---------- desgaste das ruas ----------
+  ageRoads() {
+    let n = 0, fresh = 0;
+    for (const col of this.w.tiles) for (const t of col) {
+      if (!t.road) continue;
+      t.age = (t.age || 0) + 1;
+      if (!t.worn && t.age >= ROAD_WEAR[t.road]) { this.w.setMod(t.x, t.z, 'worn', true); fresh++; }
+      if (t.worn) n++;
+    }
+    this.worn = n;
+    if (fresh) this.say(`🚧 ${fresh} trecho${fresh > 1 ? 's' : ''} de rua ficou gasto: buracos, menos capacidade e moradores irritados. Use 🧰 Reparar rua.`, 'bad');
+  }
+  // ---------- moradores com pedidos nomeados ----------
+  rollNamed() {
+    if (this.named) return;
+    if (this.namedCool > 0) { this.namedCool--; return; }
+    if (this.pop < 30) return;
+    const asks = this.buildings.filter(b => b.kind === 'house' && b.pop > 0 && b.needs?.some(k => !['noroad', 'job'].includes(k)));
+    if (!asks.length) return;
+    const h = asks[Math.floor(Math.random() * asks.length)], key = h.needs.find(k => !['noroad', 'job'].includes(k));
+    this.named = { name: NAMES[Math.floor(Math.random() * NAMES.length)], key, id: h.id, until: this.stepN + MONTH_STEPS * 3, reward: 60 + Math.round(Math.min(150, this.pop / 6)) };
+    this.say(`🗣️ ${this.named.name} pede: ${NEEDS[key].icon} ${NEEDS[key].text} (recompensa $${this.named.reward}, 3 meses)`, '');
+  }
+  checkNamed() {
+    const n = this.named; if (!n) return;
+    const h = this.buildings.find(b => b.id === n.id);
+    if (!h) { this.named = null; this.namedCool = 1; return; }
+    if (!h.needs.includes(n.key)) {
+      this.money += n.reward; this.log(`Agradecimento de ${n.name}`, n.reward);
+      this.say(`💐 ${n.name} agradece! Pedido atendido: +$${n.reward}.`, 'good'); this.named = null; this.namedCool = 2;
+    } else if (this.stepN > n.until) {
+      this.say(`😞 ${n.name} desistiu de esperar: ${NEEDS[n.key].text}`, 'bad'); h.happy = Math.max(0, h.happy - 6); this.named = null; this.namedCool = 2;
+    }
+  }
   endMonth() {
     this.month++;
     const se = this.season; if (seasonOf(this.month - 1) !== se) { this.say(`${se.icon} Chegou ${se.id === 'winter' ? 'o' : 'a'} ${se.name}! ${({ spring: 'Os dias ficam amenos.', summer: 'Calor: as casas gastam mais água.', autumn: 'Esfria um pouco: o consumo de energia sobe.', winter: 'Frio: o aquecimento pesa na energia e a beira do mar congela.' })[se.id]}`, ''); sfx('season', 3); }
@@ -907,6 +966,7 @@ export class City {
     this.hist.push({ m: this.month, pop: this.pop, money: Math.round(this.money), net: Math.round(this.income - this.expense) }); if (this.hist.length > 240) this.hist.shift();
     if (!this.buildings.some(b => b.kind === 'cityhall') && this.policies.size) this.policies.clear();
     this.rollEvent();
+    this.rollFest(); this.ageRoads(); this.rollNamed();
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
     if (this.money < 0) this.say(`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
   }

@@ -496,6 +496,15 @@ const BUILD = {
     box(node, '#d9efe6', 0.78, 0.3, 0.58, 0, 0.03, 0, { alpha: 0.45 }); pyr(node, '#e6f4ee', 0.82, 0.14, 0.62, 0, 0.33, 0, { alpha: 0.5 });
     return 0.5;
   },
+  busstop(f) {
+    const { node } = f;
+    box(node, '#9aa0a8', 0.5, 0.03, 0.26, 0, 0, 0);
+    for (const x of [-0.22, 0.22]) box(node, '#4a5d73', 0.04, 0.34, 0.04, x, 0.03, 0);
+    box(node, '#3d8fd9', 0.52, 0.04, 0.3, 0, 0.37, 0);
+    box(node, '#d9efe6', 0.4, 0.2, 0.02, 0, 0.13, -0.1, { alpha: 0.5 });
+    box(node, '#d9534f', 0.04, 0.3, 0.04, 0.38, 0.03, 0.2); box(node, '#f2c14e', 0.12, 0.1, 0.03, 0.38, 0.33, 0.2);
+    return 0.4;
+  },
   plaza(f) {
     const { node, r } = f;
     box(node, '#d9d2bf', 0.94, 0.04, 0.94, 0, 0, 0);
