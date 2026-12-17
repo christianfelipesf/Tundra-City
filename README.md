@@ -170,3 +170,8 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 
 ### Prefeitura barata e evolutiva
 - A Prefeitura custa $800 (manutenção $30/mês). Evolui sozinha: Secretarias a 400 hab. (modernização $1.920) e Centro administrativo a 2.500 hab. ($4.800), liberando mais crédito (+$8 mil por nível), obras maiores e mais arrecadação.
+
+### Menu do prédio e dicas visuais
+- Clique (ou botão direito) num prédio abre um menu sobre ele com as informações e ações; **a Prefeitura** mostra o nível (1–3), o crédito, e botões 🏦 Empréstimos, 📊 Estatísticas, 📜 Leis e 💰 Gestão. O aterro tem 🚛 Esvaziar. Demolir pede confirmação, então o botão direito não apaga mais prédios sem querer.
+- Botões 🏦 📊 📜 🏛️ ficaram visíveis na barra do topo.
+- 💡 Dicas ficou em formato de ícone + frase curta; o texto completo está em 💰 Gestão da cidade.

@@ -59,6 +59,8 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #cmenu{display:none;position:fixed;inset:0;background:#000b;z-index:12;align-items:center;justify-content:center}#cmenu .box{width:min(520px,94vw);max-height:92vh;overflow:auto;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:16px 20px}#cmenu h1{margin:0 0 8px;font-size:20px}#cmenu .panel{background:#0003;box-shadow:none;margin-top:8px}
 .cm-fin{display:flex;gap:10px}.cm-fin>div{flex:1;background:#0003;border-radius:8px;padding:6px 10px}.cm-fin .big{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px}.cm-btns{display:flex;gap:6px;margin-top:8px}.cm-btns button{flex:1}
 #moneychip.neg{border-color:#ff6a55;animation:tipsp 1.6s ease-in-out infinite}
+#tiplist .chip{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin:3px 0;cursor:pointer;line-height:1.2}#tiplist .chip b{font-size:20px;width:26px;text-align:center}
+#ctx{display:none;position:fixed;z-index:9;min-width:200px;max-width:280px;background:#241d15f2;border:1px solid var(--acc);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 6px 24px #000a}#ctx .chd{max-height:34vh;overflow:auto}#ctx .cact{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}#ctx .cact button{flex:1 1 auto;padding:6px 8px;font-size:13px}#ctx .danger{background:#7a2b22}#ctx .lv{display:flex;align-items:center;gap:5px;margin-top:6px}#ctx .lv i{width:22px;height:8px;border-radius:4px;background:#4a4036}#ctx .lv i.on{background:var(--acc)}#ctx .lv span{font-size:12px;opacity:.85;margin-left:4px}#ctx .cinfo{font-size:12px;opacity:.85;margin-top:4px}
 #mtiplist div{font-size:13px;line-height:1.4;margin:3px 0}
 #win{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center}#win .box{max-width:440px;background:#1f2a1a;border:1px solid #f2c14e;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}#win h1{margin:0 0 8px;color:#f2c14e}#win button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
@@ -117,6 +119,8 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <div class="panel stat" title="Energia usada / produzida">⚡ <span id="power">0/0 MW</span> <span class="bar"><i id="pbar"></i></span></div>
   <div class="panel stat" title="Água usada / produzida">💧 <span id="water">0/0</span> <span class="bar"><i id="wbar"></i></span></div>
   <div class="panel stat"><span id="sky">☀️</span> <span id="clock">09:00</span> <small>· <span id="season">🌸</span> mês <span id="month">1</span></small></div>
+  <div class="panel stat" title="Gestão da cidade">
+    <button data-open="#bankbtn" title="Banco: empréstimos">🏦</button><button data-open="#statsbtn" title="Estatísticas">📊</button><button data-open="#lawsbtn" title="Leis">📜</button><button data-open="#moneychip" title="Gestão da cidade">🏛️</button></div>
   <div class="panel stat" title="Velocidade">
     <button data-sp="0">⏸</button><button data-sp="1" class="on">▶</button><button data-sp="2">⏩</button><button data-sp="4">⏭</button></div>
 </div>
@@ -146,6 +150,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 </div>
 <div id="fab"><button id="fi" title="Aproximar">＋</button><button id="fo" title="Afastar">－</button><button id="fl" title="Girar para a esquerda">⟲</button><button id="fr" title="Girar para a direita">⟳</button>
   <button id="fnav" title="Modo navegar: 1 dedo move o mapa mesmo com ferramenta">✋</button><button id="fdel" title="Demolir">🧨</button><button id="fx" title="Soltar ferramenta">✖</button></div>
+<div id="ctx"></div>
 <div id="toasts"></div>
 <div id="cmenu"><div class="box"><h1>🏛️ Gestão da cidade</h1>
   <div class="cm-fin"><div><small>Caixa</small><div id="cm-money" class="big"></div><small id="cm-net"></small></div>
