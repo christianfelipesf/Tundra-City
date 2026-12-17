@@ -648,5 +648,14 @@ export default {
  "🏪 Sem lojas e população pequena: pinte zonas residencial e comercial para a cidade render imposto.": "🏪 No shops and a small population: paint residential and commercial zones so the city earns taxes.",
  "📊 Abra 📊 Estatísticas para ver para onde o dinheiro está indo.": "📊 Open 📊 Statistics to see where the money is going.",
  "🏛️ Construa a Prefeitura para liberar obras maiores e melhorar a arrecadação.": "🏛️ Build the City Hall to unlock bigger projects and improve tax collection.",
- "💡 Dicas": "💡 Tips"
+ "💡 Dicas": "💡 Tips",
+ "Ver todas as dicas e finanças": "See all tips and finances",
+ "Tudo tranquilo por enquanto. 👍": "All quiet for now. 👍",
+ "🏛️ Gestão da cidade": "🏛️ City management",
+ "Gestão da cidade": "City management",
+ "Caixa": "Cash",
+ "Imposto": "Tax",
+ "📜 Leis": "📜 Laws",
+ "Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)": "Open city management (money, tax, bank, laws, goals)",
+ "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Tax at {0}%: raising it 1 or 2 points (💰 City management) boosts revenue. Don't go past ~14% or people get unhappy."
 };

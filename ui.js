@@ -137,6 +137,10 @@ export function initUI(city, cam) {
   $('#fdel').onclick = () => setTool('erase');
   $('#fx').onclick = () => { sel.tool = null; pin.tile = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); };
   $('#tgltools').onclick = () => document.body.classList.toggle('tb');
+  const cm = $('#cmenu'), cmOpen = () => { cm.style.display = 'flex'; sfx('place'); };
+  $('#moneychip').onclick = cmOpen; $('#cm-close').onclick = () => { cm.style.display = 'none'; };
+  cm.addEventListener('click', e => { if (e.target === cm || e.target.closest('#bankbtn,#lawsbtn,#statsbtn')) cm.style.display = 'none'; if (e.target.id === 'moretips') cmOpen(); });
+  document.addEventListener('click', e => { if (e.target.id === 'moretips') cmOpen(); });
   $('#tglleft').onclick = () => document.body.classList.toggle('left');
   $('#pinx').onclick = () => { pin.tile = null; };
   $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
@@ -189,8 +193,11 @@ export function updateUI(city) {
   setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name + (city.fest ? ' · ' + city.fest.icon + ' ' + city.fest.name : '') + (city.weather ? ' · ' + WEATHER[city.weather.kind].icon + ' ' + WEATHER[city.weather.kind].name : ''); if (city.weather && !city.fest) setText($('#season'), city.season.icon + WEATHER[city.weather.kind].icon); if (city.fest) setText($('#season'), city.season.icon + city.fest.icon); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
   const tp = $('#tips'), red = city.money < 0, list = city.tipList || [];
-  tp.className = 'panel' + (red ? ' alert' : list.length ? ' on' : '');
-  setHTML($('#tiplist'), (red ? list.slice(0, 5) : list.slice(0, 2)).map(t => `<div>${t}</div>`).join(''));
+  tp.className = 'panel' + (red ? ' alert' : '');
+  setHTML($('#tiplist'), list.slice(0, 3).map(t => `<div>${t}</div>`).join('') + (red ? `<div><u style="cursor:pointer" id="moretips">${Tr("Ver todas as dicas e finanças")}</u></div>` : ''));
+  setHTML($('#mtiplist'), (list.length ? list.slice(0, red ? 7 : 4) : [Tr("Tudo tranquilo por enquanto. 👍")]).map(t => `<div>${t}</div>`).join(''));
+  $('#moneychip').classList.toggle('neg', red);
+  setText($('#cm-money'), $('#money').textContent); setText($('#cm-net'), $('#net').textContent);
   const hp = city.happy, tr = city.trend();
   setText($('#satface'), hp > 80 ? '😄' : hp > 65 ? '🙂' : hp > 50 ? '😐' : hp > 35 ? '😠' : '😡');
   setText($('#satpct'), Math.round(hp) + '%');

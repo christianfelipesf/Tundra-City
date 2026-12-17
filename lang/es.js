@@ -648,5 +648,14 @@ export default {
  "🏪 Sem lojas e população pequena: pinte zonas residencial e comercial para a cidade render imposto.": "🏪 Sin tiendas y con poca población: pinta zonas residenciales y comerciales para que la ciudad dé impuestos.",
  "📊 Abra 📊 Estatísticas para ver para onde o dinheiro está indo.": "📊 Abre 📊 Estadísticas para ver adónde va el dinero.",
  "🏛️ Construa a Prefeitura para liberar obras maiores e melhorar a arrecadação.": "🏛️ Construye el Ayuntamiento para desbloquear obras mayores y mejorar la recaudación.",
- "💡 Dicas": "💡 Consejos"
+ "💡 Dicas": "💡 Consejos",
+ "Ver todas as dicas e finanças": "Ver todos los consejos y finanzas",
+ "Tudo tranquilo por enquanto. 👍": "Todo tranquilo por ahora. 👍",
+ "🏛️ Gestão da cidade": "🏛️ Gestión de la ciudad",
+ "Gestão da cidade": "Gestión de la ciudad",
+ "Caixa": "Caja",
+ "Imposto": "Impuesto",
+ "📜 Leis": "📜 Leyes",
+ "Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)": "Abrir la gestión de la ciudad (dinero, impuesto, banco, leyes, metas)",
+ "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Impuesto al {0}%: subirlo 1 o 2 puntos (💰 Gestión de la ciudad) aumenta los ingresos. No pases de ~14% o la gente se enfada."
 };

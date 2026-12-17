@@ -7,7 +7,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;background:#111;font-family:system-ui,sans-serif;color:var(--txt);user-select:none}
 #c{width:100%;height:100%;display:block;touch-action:none;outline:none}
-.panel#tips{display:none}.panel#tips.on{display:block}.panel#tips.alert{display:block;background:#4a1d17ee;border-color:#ff6a55;animation:tipsp 1.6s ease-in-out infinite}.panel#tips h4{margin-bottom:3px}#tiplist div{font-size:13px;line-height:1.4;margin:3px 0}@keyframes tipsp{50%{box-shadow:0 0 14px #ff6a5599}}
+.panel#tips{display:none}#left .panel#tips.alert{display:block;background:#4a1d17ee;border-color:#ff6a55;animation:tipsp 1.6s ease-in-out infinite}.panel#tips h4{margin-bottom:3px}#tiplist div{font-size:13px;line-height:1.4;margin:3px 0}@keyframes tipsp{50%{box-shadow:0 0 14px #ff6a5599}}
 .panel{background:var(--bg);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 #top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
 #top>*{pointer-events:auto}
@@ -56,6 +56,10 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 .sm-grp .danger{background:#5a2a22}.sm-chk{font-size:13px;display:flex;gap:6px;align-items:center}
 #over{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}
 #bank,#laws,#stats{display:none;position:fixed;inset:0;background:#000b;z-index:12;align-items:center;justify-content:center}#bank .box,#laws .box,#stats .box{width:min(470px,94vw);background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.5}#bank h1,#laws h1,#stats h1{margin:0 0 6px;color:var(--acc);font-size:22px}.bk-row{margin:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#cmenu{display:none;position:fixed;inset:0;background:#000b;z-index:12;align-items:center;justify-content:center}#cmenu .box{width:min(520px,94vw);max-height:92vh;overflow:auto;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:16px 20px}#cmenu h1{margin:0 0 8px;font-size:20px}#cmenu .panel{background:#0003;box-shadow:none;margin-top:8px}
+.cm-fin{display:flex;gap:10px}.cm-fin>div{flex:1;background:#0003;border-radius:8px;padding:6px 10px}.cm-fin .big{font-size:20px;font-weight:700;display:flex;align-items:center;gap:6px}.cm-btns{display:flex;gap:6px;margin-top:8px}.cm-btns button{flex:1}
+#moneychip.neg{border-color:#ff6a55;animation:tipsp 1.6s ease-in-out infinite}
+#mtiplist div{font-size:13px;line-height:1.4;margin:3px 0}
 #win{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center}#win .box{max-width:440px;background:#1f2a1a;border:1px solid #f2c14e;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}#win h1{margin:0 0 8px;color:#f2c14e}#win button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
@@ -107,8 +111,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <div id="splash"><img src="img/splash.webp" alt="Logo"></div>
 <canvas id="c"></canvas>
 <div id="top">
-  <div class="panel stat" title="Dinheiro">💰 <span id="money">0</span> <small id="net"></small></div>
-  <div class="panel stat" title="Áreas compradas / limite do nível atual"><span id="plots">🗺️ 1/2</span></div>
+  <div class="panel stat" id="moneychip" title="Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)" style="cursor:pointer">💰 <span id="money">0</span> <small id="net"></small></div>
   <div class="panel stat" title="População">👥 <span id="pop">0</span> <small id="rank"></small></div>
   <div class="panel stat" title="Felicidade média dos moradores">😊 <span id="happy">0%</span> <span class="bar"><i id="hbar"></i></span></div>
   <div class="panel stat" title="Energia usada / produzida">⚡ <span id="power">0/0 MW</span> <span class="bar"><i id="pbar"></i></span></div>
@@ -116,13 +119,9 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <div class="panel stat"><span id="sky">☀️</span> <span id="clock">09:00</span> <small>· <span id="season">🌸</span> mês <span id="month">1</span></small></div>
   <div class="panel stat" title="Velocidade">
     <button data-sp="0">⏸</button><button data-sp="1" class="on">▶</button><button data-sp="2">⏩</button><button data-sp="4">⏭</button></div>
-  <div class="panel stat" title="Imposto: mais imposto = mais dinheiro, menos felicidade">🏛️
-    <button id="taxm">−</button><b id="tax">9%</b><button id="taxp">+</button></div>
 </div>
 <div id="left">
-  <div class="panel"><h4>Objetivo</h4><div id="hint"></div></div>
   <div class="panel" id="tips"><h4>💡 Dicas</h4><div id="tiplist"></div></div>
-  <div class="panel" id="goals"><h4 id="lvname">Marcos</h4><div id="goalbody"></div></div>
   <div class="panel"><h4>Demanda</h4>
     <div class="row">🏠 <span class="bar"><i id="dres"></i></span></div>
     <div class="row">🏪 <span class="bar"><i id="dcom"></i></span></div>
@@ -138,7 +137,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
     <button id="tu" title="Inclinar (R)">⤒</button><button id="td" title="Inclinar (F)">⤓</button>
     <button id="zi" title="Zoom +">＋</button><button id="zo" title="Zoom −">－</button>
     <button id="ovp" title="Mapa de energia: onde a fiação chega (G)">⚡</button><button id="ovw" title="Mapa de água: onde os canos chegam (H)">💧</button><button id="ovt" title="Mapa de trânsito: verde livre, amarelo cheio, vermelho congestionado (T)">🚦</button>
-    <button id="bankbtn" title="Banco: empréstimos">🏦</button><button id="lawsbtn" title="Leis municipais (exigem a Prefeitura)">📜</button><button id="statsbtn" title="Estatísticas da cidade">📊</button><button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><button id="menubtn" title="Menu / pausa (Esc)">☰</button><input id="file" type="file" accept=".json,application/json" style="display:none">
+    <button id="snd" title="Som: liga/desliga">🔊</button><button id="save" title="Menu de saves: salvar, carregar, resetar">💾</button><button id="menubtn" title="Menu / pausa (Esc)">☰</button><input id="file" type="file" accept=".json,application/json" style="display:none">
     <button id="tgltools" title="Câmera, mapas e salvar">🧰</button><button id="tglleft" title="Metas, demanda e pedidos">📋</button><button id="help" title="Ajuda">?</button></div>
   <div class="panel" id="info"></div>
   <div class="panel" id="pin" style="display:none;min-width:190px;max-width:260px;font-size:13px;line-height:1.45;border-color:var(--acc)">
@@ -148,6 +147,16 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 <div id="fab"><button id="fi" title="Aproximar">＋</button><button id="fo" title="Afastar">－</button><button id="fl" title="Girar para a esquerda">⟲</button><button id="fr" title="Girar para a direita">⟳</button>
   <button id="fnav" title="Modo navegar: 1 dedo move o mapa mesmo com ferramenta">✋</button><button id="fdel" title="Demolir">🧨</button><button id="fx" title="Soltar ferramenta">✖</button></div>
 <div id="toasts"></div>
+<div id="cmenu"><div class="box"><h1>🏛️ Gestão da cidade</h1>
+  <div class="cm-fin"><div><small>Caixa</small><div id="cm-money" class="big"></div><small id="cm-net"></small></div>
+    <div><small>Imposto</small><div class="big"><button id="taxm">−</button><b id="tax">9%</b><button id="taxp">+</button></div></div>
+    <div><small>Áreas</small><div class="big"><span id="plots">🗺️ 1/2</span></div></div></div>
+  <div class="cm-btns"><button id="bankbtn">🏦 Banco</button><button id="lawsbtn">📜 Leis</button><button id="statsbtn">📊 Estatísticas</button></div>
+    <div class="panel"><h4>Objetivo</h4><div id="hint"></div></div>
+  <div class="panel" id="mtips"><h4>💡 Dicas</h4><div id="mtiplist"></div></div>
+    <div class="panel" id="goals"><h4 id="lvname">Marcos</h4><div id="goalbody"></div></div>
+  <button id="cm-close" style="margin-top:10px">Fechar</button></div></div>
+
 <div id="laws"><div class="box"><h1>📜 Leis municipais</h1><div id="lw-info" style="font-size:12px;opacity:.85"></div><div id="lw-list"></div><button id="lw-close" style="margin-top:10px">Fechar</button></div></div>
 <div id="stats"><div class="box" style="width:min(560px,96vw)"><h1>📊 Estatísticas</h1><div id="st-info" style="font-size:12px"></div>
   <canvas id="st-pop" width="520" height="110" style="width:100%;background:#0003;border-radius:8px;margin-top:6px"></canvas><canvas id="st-money" width="520" height="110" style="width:100%;background:#0003;border-radius:8px;margin-top:6px"></canvas>
