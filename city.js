@@ -637,7 +637,7 @@ export class City {
   }
 
   statusIcon(b) {
-    if (!this.adjRoadB(b)) return 'noroad';
+    if (!this.def(b)?.noRoad && !this.adjRoadB(b)) return 'noroad';
     return !b.powered ? 'power' : !b.watered ? 'water' : null;
   }
 
@@ -681,6 +681,7 @@ export class City {
       if (b.kind === 'park') key = null;
       else if (d.power) key = b.powered ? null : 'power';              // usina sem fiação
       else if (d.wsupply) key = b.powered ? null : 'power';            // poço sem energia
+      else if (d.noPower) key = b.sa?.length ? null : 'sewer';         // emissário: sem energia; só precisa da rede de esgoto
       else key = this.statusIcon(b);
       if (!key && b.full) key = 'full';
       this.setIcon(b, key);
