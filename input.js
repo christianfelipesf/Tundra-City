@@ -1,7 +1,7 @@
 import { Tr } from './i18n.js';
 import { SIZE, TOOL, CHUNK } from './config.js';
 import { sfx } from './audio.js';
-import { sel, pin, say, showInfo, showPin } from './ui.js';
+import { sel, pin, say, showInfo, showPin, showCtx, hideCtx } from './ui.js';
 
 const B = BABYLON;
 
@@ -130,7 +130,7 @@ export function setupInput(scene, canvas, city, cam) {
     if (single && e.type === 'pointerup') {
       if (arm && arm.painting && drag) commitPath();
       else if (arm && !arm.painting && (point() || tapMoved <= 10)) { last = null; act(point() ? (hover || arm.start) : arm.start); }
-      else if (!arm && !sel.tool && tapMoved <= 8) { const tl = tileAt(t.ox, t.oy); pin.tile = tl && pin.tile && pin.tile[0] === tl[0] && pin.tile[1] === tl[1] ? null : tl; }
+      else if (!arm && !sel.tool && tapMoved <= 8) { const tl = tileAt(t.ox, t.oy); if (tl && city.w.tiles[tl[0]][tl[1]].b) { pin.tile = null; showCtx(t.ox, t.oy, tl[0], tl[1]); return; } pin.tile = tl && pin.tile && pin.tile[0] === tl[0] && pin.tile[1] === tl[1] ? null : tl; }
     }
     if (!touches.size) { arm = null; down = false; last = null; g = null; hover = null; drag = null; endPath(); } else { arm = null; down = false; hover = null; g = touches.size >= 2 ? { ...gdata(), tw: 0, zm: 0, rot: false, zoom: false } : null; }
   };
@@ -139,7 +139,7 @@ export function setupInput(scene, canvas, city, cam) {
     if (e.pointerType === 'touch') { e.preventDefault(); return touchDown(e); }
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}   // soltar o botão fora da janela também é percebido
     if (e.button === 0) {
-      if (!sel.tool) { const t = tileAt(e.offsetX, e.offsetY); pin.tile = t && pin.tile && pin.tile[0] === t[0] && pin.tile[1] === t[1] ? null : t; return; }
+      if (!sel.tool) { const t = tileAt(e.offsetX, e.offsetY); if (t && city.w.tiles[t[0]][t[1]].b) { pin.tile = null; showCtx(e.clientX, e.clientY, t[0], t[1]); return; } pin.tile = t && pin.tile && pin.tile[0] === t[0] && pin.tile[1] === t[1] ? null : t; return; }
       if (lineTool()) { const t0 = tileAt(e.offsetX, e.offsetY); if (t0) { drag = { a: t0, path: [t0] }; showPath(drag.path); } return; }
       down = true; last = null; act(tileAt(e.offsetX, e.offsetY));
     }
@@ -150,7 +150,7 @@ export function setupInput(scene, canvas, city, cam) {
     if (e.pointerType === 'touch') return touchUp(e);
     if (e.button === 0) { if (drag) commitPath(); down = false; last = null; }
     else if (e.button === 2 && rdown) {
-      if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) feedback(city.erase(t[0], t[1], quickLayer())); }
+      if (rdown.moved < 6) { const t = tileAt(rdown.ox, rdown.oy); if (t) { if (city.w.tiles[t[0]][t[1]].b && !quickLayer()) showCtx(e.clientX, e.clientY, t[0], t[1]); else feedback(city.erase(t[0], t[1], quickLayer())); } }
       rdown = null;
     } else if (e.button === 1) mdown = false;
   });
@@ -171,7 +171,7 @@ export function setupInput(scene, canvas, city, cam) {
   let edgeOn = localStorage.getItem('tc_edge') !== '0';
   window.addEventListener('tc-edge', () => { edgeOn = localStorage.getItem('tc_edge') !== '0'; setEdge(0, 0); });
   const EDGE = 12, setEdge = (x, z) => cam.setEdge(x, z);
-  const modalOpen = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'win', 'over'].some(id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
+  const modalOpen = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'cmenu', 'win', 'over'].some(id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
   window.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     if (!edgeOn || rdown || mdown || modalOpen()) return setEdge(0, 0);

@@ -1,6 +1,6 @@
 import { Tr, LOC } from './i18n.js';
 import { settings } from './settings.js';
-import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN, POLICIES, WEATHER } from './config.js';
+import { TIER_POP_KIND, TOOLS, TOOL, CATS, NEEDS, ASSET_MIN, POLICIES, WEATHER } from './config.js';
 import { MARCOS, marcosDone } from './progress.js';
 
 const $ = s => document.querySelector(s);
@@ -137,11 +137,13 @@ export function initUI(city, cam) {
   $('#fdel').onclick = () => setTool('erase');
   $('#fx').onclick = () => { sel.tool = null; pin.tile = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); };
   $('#tgltools').onclick = () => document.body.classList.toggle('tb');
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => $(b.dataset.open).click());
   const cm = $('#cmenu'), cmOpen = () => { cm.style.display = 'flex'; sfx('place'); };
   $('#moneychip').onclick = cmOpen; $('#cm-close').onclick = () => { cm.style.display = 'none'; };
-  cm.addEventListener('click', e => { if (e.target === cm || e.target.closest('#bankbtn,#lawsbtn,#statsbtn')) cm.style.display = 'none'; if (e.target.id === 'moretips') cmOpen(); });
-  document.addEventListener('click', e => { if (e.target.id === 'moretips') cmOpen(); });
+  cm.addEventListener('click', e => { if (e.target === cm || e.target.closest('#bankbtn,#lawsbtn,#statsbtn')) cm.style.display = 'none'; });
+  document.addEventListener('click', e => { if (e.target.closest('#tiplist .chip')) cmOpen(); });
   $('#tglleft').onclick = () => document.body.classList.toggle('left');
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#ctx')) hideCtx(); }, true);
   $('#pinx').onclick = () => { pin.tile = null; };
   $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
   $('#go').onclick = () => { $('#intro').style.display = 'none'; };
@@ -156,9 +158,45 @@ export function initUI(city, cam) {
     else if (k === 'g') $('#ovp').click();
     else if (k === 'h') $('#ovw').click();
     else if (k === 't') $('#ovt').click();
-    else if (k === 'escape') { pin.tile = null; sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
+    else if (k === 'escape') { hideCtx(); pin.tile = null; sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
     else if (k === ' ') { e.preventDefault(); const sp = city.speed ? 0 : 1; document.querySelector(`[data-sp="${sp}"]`).click(); }
   });
+}
+
+// ---------- menu de contexto de um prédio (clique no prédio / botão direito) ----------
+export function hideCtx() { const el = $('#ctx'); if (el) el.style.display = 'none'; }
+export function showCtx(px, py, x, z) {
+  const city = cityRef, t = city.w.tiles[x]?.[z], b = t?.b, el = $('#ctx'); if (!b) return false;
+  const btn = (id, label) => `<button data-c="${id}">${label}</button>`;
+  const acts = [];
+  if (b.kind === 'cityhall') {
+    acts.push(btn('bank', Tr("🏦 Empréstimos")), btn('stats', Tr("📊 Estatísticas")), btn('laws', Tr("📜 Leis")), btn('mgmt', Tr("💰 Gestão")));
+  }
+  if (b.kind === 'dump') acts.push(btn('empty', Tr`🚛 Esvaziar ($${Math.round(b.stock * 0.06)})`));
+  acts.push(`<button data-c="del" class="danger">${Tr("🧨 Demolir")}</button>`);
+  let lv = '';
+  if (b.kind === 'cityhall') {
+    const nx = TIER_POP_KIND.cityhall[b.level];
+    lv = `<div class="lv">${[1, 2, 3].map(i => `<i class="${i <= b.level ? 'on' : ''}"></i>`).join('')}<span>${Tr`Nível ${b.level}/3`}${nx ? ' · ' + Tr`próximo com ${nx.toLocaleString(LOC)} hab.` : ' · ' + Tr("máximo")}</span></div>
+      <div class="cinfo">${Tr`🏦 Crédito: $${city.creditLimit().toLocaleString(LOC)} (dívida $${Math.round(city.debt).toLocaleString(LOC)})`}</div>`;
+  }
+  el.innerHTML = `<div class="chd">${city.describe(x, z)}</div>${lv}<div class="cact">${acts.join('')}</div>`;
+  el.style.display = 'block';
+  const w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(6, Math.min(innerWidth - w - 6, px + 14)) + 'px';
+  el.style.top = Math.max(6, Math.min(innerHeight - h - 6, py - h - 10 < 6 ? py + 14 : py - h - 10)) + 'px';
+  let armed = false;
+  el.onclick = e => {
+    const c = e.target.closest('[data-c]')?.dataset.c; if (!c) return;
+    if (c === 'del') {
+      if (!armed) { armed = true; e.target.textContent = b.kind === 'cityhall' ? Tr("⚠️ Apagar a Prefeitura? Clique de novo") : Tr("Confirmar demolição?"); return; }
+      const r = city.erase(x, z); if (r.ok) sfx('erase'); hideCtx(); return;
+    }
+    hideCtx();
+    if (c === 'empty') { const r = city.place('empty', x, z); if (!r.ok && r.reason) say('⚠️ ' + r.reason, 'warn'); else sfx('place'); }
+    else $({ bank: '#bankbtn', stats: '#statsbtn', laws: '#lawsbtn', mgmt: '#moneychip' }[c]).click();
+  };
+  return true;
 }
 
 export function showPin(html) {
@@ -169,6 +207,7 @@ export function showPin(html) {
 
 export function showInfo(html) {
   const el = $('#info');
+  if (html && $('#ctx').style.display === 'block') html = null;   // menu do prédio aberto: some a dica de passar o mouse
   el.style.display = html ? 'block' : 'none';
   if (html) setHTML(el, html);
 }
@@ -194,7 +233,7 @@ export function updateUI(city) {
   setText($('#hint'), city.hint());
   const tp = $('#tips'), red = city.money < 0, list = city.tipList || [];
   tp.className = 'panel' + (red ? ' alert' : city.tipUrgent ? ' warn' : '');
-  setHTML($('#tiplist'), list.slice(0, red ? 4 : 3).map(t => `<div>${t}</div>`).join('') + (red ? `<div><u style="cursor:pointer" id="moretips">${Tr("Ver todas as dicas e finanças")}</u></div>` : ''));
+  setHTML($('#tiplist'), (city.tipShort || []).slice(0, red ? 5 : 3).map(t => { const m = t.match(/^(\S+)\s+(.*)$/); return `<div class="chip" id="moretips" title="${Tr("Clique para ver detalhes")}"><b>${m ? m[1] : ''}</b><span>${m ? m[2] : t}</span></div>`; }).join(''));
   setHTML($('#mtiplist'), (list.length ? list.slice(0, red ? 7 : 4) : [Tr("Tudo tranquilo por enquanto. 👍")]).map(t => `<div>${t}</div>`).join(''));
   $('#moneychip').classList.toggle('neg', red);
   setText($('#cm-money'), $('#money').textContent); setText($('#cm-net'), $('#net').textContent);

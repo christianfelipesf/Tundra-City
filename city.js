@@ -34,7 +34,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.tipUrgent = false; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.tipUrgent = false; this.tipShort = []; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.pollu = new Float32Array(SIZE * SIZE); this.pollList = []; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -1164,34 +1164,35 @@ export class City {
   // ---------- dicas de recuperação: sempre existem, mas ganham destaque quando a cidade está no vermelho ----------
   buildTips() {
     const f = this.fin || {}, net = this.income - this.expense, red = this.money < 0, tips = [];
-    const add = (text, prio) => tips.push({ text, prio });
+    const add = (text, prio, short) => tips.push({ text, prio, short });
     let urgent = false;
     const dumps = this.buildings.filter(b => b.kind === 'dump'), plants = this.buildings.filter(b => b.kind === 'burner');
     const dirty = this.buildings.filter(b => b.kind === 'house' && b.trash > 6).length;
-    if (!dumps.length && !plants.length && this.pop >= 8 && dirty) { add(Tr("🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar."), -2); urgent = true; }
+    if (!dumps.length && !plants.length && this.pop >= 8 && dirty) { add(Tr("🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar."), -2, Tr("🗑️ Sem aterro!")); urgent = true; }
     const fillMax = dumps.reduce((m, b) => Math.max(m, b.stock / (this.def(b).cap || 1)), 0);
-    if (fillMax >= 0.6 && fillMax < 1) { add(Tr`🗑️ Aterro ${Math.round(fillMax * 100)}% cheio: esvazie com 🚛 ou construa outro antes que lote.`, -1); urgent = true; }
-    if (this.income - this.expense < -1 && this.pop >= 5) { const te = this.topExpense(); add(Tr`📉 Você perde $${Math.round(this.expense - this.income)}/mês (ganha $${Math.round(this.income)}, gasta $${Math.round(this.expense)}).` + (te ? ' ' + Tr`Maior gasto: ${te.name} ($${te.v}/mês).` : ''), -1); urgent = true; }
+    if (fillMax >= 0.6 && fillMax < 1) { add(Tr`🗑️ Aterro ${Math.round(fillMax * 100)}% cheio: esvazie com 🚛 ou construa outro antes que lote.`, -1, Tr`🗑️ Aterro ${Math.round(fillMax * 100)}% → 🚛`); urgent = true; }
+    if (this.income - this.expense < -1 && this.pop >= 5) { const te = this.topExpense(); add(Tr`📉 Você perde $${Math.round(this.expense - this.income)}/mês (ganha $${Math.round(this.income)}, gasta $${Math.round(this.expense)}).` + (te ? ' ' + Tr`Maior gasto: ${te.name} ($${te.v}/mês).` : ''), -1, Tr`📉 -$${Math.round(this.expense - this.income)}/mês` + (te ? ' · ' + te.name : '')); urgent = true; }
     this.tipUrgent = urgent;
     const dump = this.buildings.find(b => b.kind === 'dump' && b.full);
-    if (dump) add(Tr("🗑️ Aterro cheio: use 🚛 Esvaziar aterro (aba Lixo). Custa bem menos que um novo."), 0);
+    if (dump) add(Tr("🗑️ Aterro cheio: use 🚛 Esvaziar aterro (aba Lixo). Custa bem menos que um novo."), 0, Tr("🗑️ Aterro cheio → 🚛"));
     if (red || net < 0) {
-      if (this.tax < 14) add(Tr`🏛️ Imposto em ${this.tax}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.`, 1);
-      if (this.debt < this.creditLimit() - 500) add(Tr`🏦 O banco ainda empresta até $${Math.round(this.creditLimit() - this.debt).toLocaleString(LOC)}: pegue um empréstimo curto para respirar e pague quando melhorar.`, 2);
-      if (f.laws > 20) add(Tr`📜 As leis custam $${Math.round(f.laws)}/mês: desligue as que não são essenciais (botão 📜).`, 1);
+      if (this.tax < 14) add(Tr`🏛️ Imposto em ${this.tax}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.`, 1, Tr`🏛️ Imposto ${this.tax}% → subir`);
+      if (this.debt < this.creditLimit() - 500) add(Tr`🏦 O banco ainda empresta até $${Math.round(this.creditLimit() - this.debt).toLocaleString(LOC)}: pegue um empréstimo curto para respirar e pague quando melhorar.`, 2, Tr`🏦 Crédito até $${Math.round(this.creditLimit() - this.debt).toLocaleString(LOC)}`);
+      if (f.laws > 20) add(Tr`📜 As leis custam $${Math.round(f.laws)}/mês: desligue as que não são essenciais (botão 📜).`, 1, Tr`📜 Leis: $${Math.round(f.laws)}/mês`);
       const idle = this.buildings.filter(b => !['house', 'shop', 'factory'].includes(b.kind) && !b.working && (this.def(b)?.upkeep || 0) >= 10 && b.kind !== 'park').length;
-      if (idle) add(Tr`🔌 ${idle} obra(s) paradas (sem energia/água/estrada) estão gastando manutenção à toa: ligue-as ou demolir (devolve 30%).`, 1);
+      if (idle) add(Tr`🔌 ${idle} obra(s) paradas (sem energia/água/estrada) estão gastando manutenção à toa: ligue-as ou demolir (devolve 30%).`, 1, Tr`🔌 ${idle} obra(s) parada(s)`);
       const worst = this.buildings.filter(b => !['house', 'shop', 'factory'].includes(b.kind)).sort((a, b) => this.upkeepOf(b) - this.upkeepOf(a))[0];
-      if (worst && this.upkeepOf(worst) >= 80) add(Tr`🏗️ ${this.nameOf(worst)} custa $${Math.round(this.upkeepOf(worst))}/mês de manutenção. Se não for essencial, demolir devolve 30%.`, 2);
-      if ((f.roads || 0) > 0.35 * this.expense && (f.roads || 0) > 60) add(Tr`🛣️ As ruas gastam $${Math.round(f.roads)}/mês: evite avenidas e asfalto onde pouca gente passa.`, 2);
-      if (this.worn > 3) add(Tr`🧰 ${this.worn} trechos de rua gastos reduzem a felicidade e o trânsito: um clique em 🧰 Reparar rua conserta a cadeia inteira.`, 3);
-      if (f.interest > 0.2 * this.expense && this.debt > 0) add(Tr`💸 Os juros da dívida já comem $${Math.round(f.interest)}/mês: pague parte da dívida quando puder.`, 2);
-      if (this.pop < 150 && !this.buildings.some(b => b.kind === 'shop')) add(Tr("🏪 Sem lojas e população pequena: pinte zonas residencial e comercial para a cidade render imposto."), 1);
-      add(Tr("📊 Abra 📊 Estatísticas para ver para onde o dinheiro está indo."), 4);
+      if (worst && this.upkeepOf(worst) >= 80) add(Tr`🏗️ ${this.nameOf(worst)} custa $${Math.round(this.upkeepOf(worst))}/mês de manutenção. Se não for essencial, demolir devolve 30%.`, 2, Tr`🏗️ ${this.nameOf(worst)}: $${Math.round(this.upkeepOf(worst))}/mês`);
+      if ((f.roads || 0) > 0.35 * this.expense && (f.roads || 0) > 60) add(Tr`🛣️ As ruas gastam $${Math.round(f.roads)}/mês: evite avenidas e asfalto onde pouca gente passa.`, 2, Tr`🛣️ Ruas: $${Math.round(f.roads)}/mês`);
+      if (this.worn > 3) add(Tr`🧰 ${this.worn} trechos de rua gastos reduzem a felicidade e o trânsito: um clique em 🧰 Reparar rua conserta a cadeia inteira.`, 3, Tr`🧰 ${this.worn} ruas gastas`);
+      if (f.interest > 0.2 * this.expense && this.debt > 0) add(Tr`💸 Os juros da dívida já comem $${Math.round(f.interest)}/mês: pague parte da dívida quando puder.`, 2, Tr`💸 Juros: $${Math.round(f.interest)}/mês`);
+      if (this.pop < 150 && !this.buildings.some(b => b.kind === 'shop')) add(Tr("🏪 Sem lojas e população pequena: pinte zonas residencial e comercial para a cidade render imposto."), 1, Tr("🏪 Faça zonas Res/Com"));
+      add(Tr("📊 Abra 📊 Estatísticas para ver para onde o dinheiro está indo."), 4, Tr("📊 Ver estatísticas"));
     } else {
-      if (this.stepN > 300 && this.pop >= 60 && !this.buildings.some(b => b.kind === 'cityhall')) add(Tr("🏛️ Construa a Prefeitura para liberar obras maiores e melhorar a arrecadação."), 5);
+      if (this.stepN > 300 && this.pop >= 60 && !this.buildings.some(b => b.kind === 'cityhall')) add(Tr("🏛️ Construa a Prefeitura para liberar obras maiores e melhorar a arrecadação."), 5, Tr("🏛️ Construa a Prefeitura"));
     }
-    return tips.sort((a, b) => a.prio - b.prio).map(t => t.text);
+    tips.sort((a, b) => a.prio - b.prio); this.tipShort = tips.map(t => t.short || t.text);
+    return tips.map(t => t.text);
   }
   // por que o caixa está caindo: maior categoria de gasto
   topExpense() {
