@@ -1,13 +1,15 @@
 // Efeitos sonoros e ambiente sintetizados com WebAudio (sem arquivos de áudio).
 let ctx = null, master = null, amb = null, muted = localStorage.getItem('tundra.sound') === '0';
 const last = {};
-const VOL = 0.18;
+const VOLMAX = 0.18;
+let vol = 1, ambOn = true, sfxOn = true;
+const VOL = () => VOLMAX * vol;
 
 function ensure() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
   try {
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : VOL; master.connect(ctx.destination);
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : VOL(); master.connect(ctx.destination);
     // ruído do mar (ondas) em loop
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     let b = 0; for (let i = 0; i < len; i++) { b = (b + (Math.random() * 2 - 1) * 0.04) * 0.985; d[i] = b * 6; }
@@ -48,19 +50,21 @@ const SFX = {
   season: t => [392, 494, 587].forEach((f, i) => tone(f, t + i * 0.18, 0.5, 'sine', 0.25)),
 };
 export function sfx(name, gap = 0.12) {
-  if (muted || !ensure()) return;
+  if (muted || !sfxOn || !ensure()) return;
   const now = ctx.currentTime; if (now - (last[name] || -9) < gap) return; last[name] = now;
   try { SFX[name]?.(now + 0.01); } catch { /* sem áudio */ }
 }
 export const isMuted = () => muted;
+export function applyAudioSettings(s) { vol = s.vol; ambOn = s.amb; sfxOn = s.sfx; if (ctx && !muted) master.gain.setTargetAtTime(VOL(), ctx.currentTime, 0.05); }
 export function setMuted(m) {
   muted = m; localStorage.setItem('tundra.sound', m ? '0' : '1');
-  if (ctx) master.gain.setTargetAtTime(m ? 0 : VOL, ctx.currentTime, 0.05);
+  if (ctx) master.gain.setTargetAtTime(m ? 0 : VOL(), ctx.currentTime, 0.05);
   else if (!m) ensure();
 }
 // ambiente: ondas do mar, pássaros de dia, grilos à noite, vento no inverno
 export function ambient(dt, { night, season }) {
   if (!ctx || muted || !amb) return;
+  if (!ambOn) { amb.g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); amb.wg.gain.setTargetAtTime(0, ctx.currentTime, 0.3); return; }
   const now = ctx.currentTime; amb.t += dt;
   const wave = 0.35 + 0.25 * Math.sin(amb.t * 0.45);
   amb.g.gain.setTargetAtTime(wave * 0.22, now, 0.3); amb.lp.frequency.setTargetAtTime(350 + wave * 500, now, 0.3);
