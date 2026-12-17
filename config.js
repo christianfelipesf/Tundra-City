@@ -61,6 +61,13 @@ export const assetTaxRate = (cost, pop) => 0.003 + 0.03 * Math.min(4, cost / (40
 export const MAX_LEVEL = { house: 5, shop: 5, factory: 3 };
 
 // ---------- Ruas: 3 níveis ----------
+export const ROAD_WEAR = { dirt: 8, paved: 24, avenue: 48 };   // meses até a rua ficar gasta
+export const FESTS = {
+  2: { id: 'carnaval', icon: '🎭', name: 'Carnaval', shop: 1.25, trips: 1.3, trash: 1.5, text: '🎭 É Carnaval! Lojas faturam mais, mas o trânsito e o lixo aumentam.' },
+  7: { id: 'verao', icon: '🎡', name: 'Festival de verão', shop: 1.15, trips: 1.15, trash: 1.2, minPop: 300, text: '🎡 Festival de verão na cidade: as lojas vendem mais.' },
+  12: { id: 'natal', icon: '🎄', name: 'Feira de Natal', inc: 1.1, power: 1.1, text: '🎄 Feira de Natal: renda +10%, mas as luzes gastam +10% de energia.' },
+};
+export const NAMES = ['Dona Marta', 'Seu Zé', 'Dona Cida', 'Seu Antônio', 'Joana', 'Carlinhos', 'Dona Lurdes', 'Seu Raimundo', 'Beatriz', 'Tião', 'Dona Neide', 'Seu Chico', 'Luana', 'Seu Nelson'];
 export const ROAD_TIER = { dirt: 1, paved: 2, avenue: 3 };
 export const ROAD_NAME = { dirt: 'Estrada de terra', paved: 'Asfalto', avenue: 'Avenida' };
 export const ROAD_CAP = { dirt: 7, paved: 18, avenue: 46 };   // viagens que a rua aguenta antes de congestionar
@@ -94,6 +101,17 @@ export const TOOLS = [
     desc: 'Cara. Libera prédios de nível 2 e 3 (a avenida libera 4 e 5), deixa o povo feliz e os veículos andam mais rápido. Pode ser colocado sobre a terra.' },
   { id: 'avenue', cat: 'roads', type: 'road', road: 'avenue', icon: '🛤️', name: 'Avenida', cost: 4000, unlock: 450, upkeep: 45,
     desc: 'Rua larga com canteiro central e postes de luz: aguenta 2,5× mais trânsito que o asfalto. Libera prédios de nível 4 e 5 (arranha-céus). Pode ser colocada sobre terra ou asfalto.' },
+
+  { id: 'rb', cat: 'roads', type: 'roadmod', mod: 'rb', icon: '🔄', name: 'Rotatória', cost: 250, unlock: 120, upkeep: 2,
+    desc: 'Rotatória no cruzamento: o tile aguenta 35% mais trânsito. Só vale a pena onde as ruas se cruzam e engarrafam.' },
+  { id: 'bike', cat: 'roads', type: 'roadmod', mod: 'bike', icon: '🚲', name: 'Ciclovia', cost: 60, unlock: 60, upkeep: 0.6,
+    desc: 'Faixa para bicicletas: tira carros da rua (+10% de capacidade) e deixa as casas ao lado mais felizes.' },
+  { id: 'zebra', cat: 'roads', type: 'roadmod', mod: 'zebra', icon: '🚸', name: 'Faixa de pedestres', cost: 40, unlock: 60, upkeep: 0.3,
+    desc: 'Faixa de pedestres: as casas ao lado ficam mais felizes e as crianças andam seguras até a escola.' },
+  { id: 'repair', cat: 'roads', type: 'roadmod', mod: 'repair', icon: '🧰', name: 'Reparar rua', cost: 50, unlock: 0, upkeep: 0,
+    desc: 'Conserta rua gasta (buracos): custa 25% do preço da rua. Terra gasta em ~8 meses, asfalto em ~2 anos, avenida em ~4. Arraste para consertar várias.' },
+  { id: 'busstop', cat: 'services', type: 'bld', kind: 'busstop', icon: '🚌', name: 'Ponto de ônibus', cost: 300, unlock: 80, radius: 8, cov: 'bus', upkeep: 6,
+    desc: 'Quem mora e trabalha por perto vai de ônibus: −25% de viagens de carro num raio de 8 casas.' },
 
   { id: 'res', cat: 'zones', type: 'zone', zone: 'res', icon: '🏠', name: 'Zona residencial', cost: 25, unlock: 0,
     desc: 'Casas nascem devagar ao lado de uma estrada, com fiação e canos por perto.' },
@@ -210,7 +228,7 @@ const REQS = {
 TOOLS.forEach(t => { if (REQS[t.id]) t.req = REQS[t.id]; });
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
 export const RES_NAME = { forest: 'floresta (árvores)', stone: 'rochas', ore: 'uma jazida de minério', fish: 'cardumes' };
-export const KIND_NAME = { sawmill: 'Serraria', quarry: 'Pedreira', mine: 'Mina', fishport: 'Porto pesqueiro', farm: 'Fazenda', greenhouse: 'Estufa', plaza: 'Praça', fair: 'Feira livre', kiosk: 'Quiosque de praia', lookout: 'Mirante', house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
+export const KIND_NAME = { busstop: 'Ponto de ônibus', sawmill: 'Serraria', quarry: 'Pedreira', mine: 'Mina', fishport: 'Porto pesqueiro', farm: 'Fazenda', greenhouse: 'Estufa', plaza: 'Praça', fair: 'Feira livre', kiosk: 'Quiosque de praia', lookout: 'Mirante', house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
   well: 'Poço artesiano', park: 'Parque', clinic: 'Clínica', school: 'Escola', police: 'Delegacia', fire: 'Bombeiros', radio: 'Estação de rádio',
   cityhall: 'Prefeitura', dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento de água',
   diesel: 'Gerador a diesel', gas: 'Termelétrica a gás', hydro: 'Hidrelétrica', intake: 'Captação de água', desal: 'Dessalinizadora', stp: 'Estação de esgoto', stadium: 'Estádio', airport: 'Aeroporto' };

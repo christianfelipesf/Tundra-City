@@ -119,3 +119,10 @@ Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutençã
 - **Recursos naturais**: florestas 🌲, rochas nas encostas dos morros, jazidas de minério 💎 (só fora da área inicial — razão para comprar a 2ª área) e cardumes no mar.
 - **Aba ⛏️ Recursos**: serraria (floresta), pedreira (rochas), mina (jazida), porto pesqueiro (cardumes; pesca cai pela metade no inverno), fazenda e estufa (rendem +40% perto de água e barateiam até 12% do custo de serviços por habitante). Rendem dinheiro por mês e dão empregos.
 - **Obras pequenas** (aba Serviços): praça, feira livre (atende como comércio), quiosque de praia (só na praia; rende mais no verão) e mirante (só em morro de 2+ degraus).
+
+## Ruas, desgaste, pedidos, festas e hora do dia
+- **Ruas com opções** (aba Ruas): 🔄 rotatória (só em cruzamento, +35% de capacidade), 🚲 ciclovia (+10% de capacidade, casas vizinhas mais felizes), 🚸 faixa de pedestres (felicidade). 🚌 **Ponto de ônibus** (aba Serviços): −25% de viagens de carro num raio de 8.
+- **Desgaste**: toda rua envelhece por mês. Terra gasta em 8 meses, asfalto em 24, avenida em 48. Rua gasta tem buracos, −30% de capacidade e deixa as casas vizinhas irritadas; 🧰 *Reparar rua* custa 25% do preço da rua e zera a idade (melhorar o tipo da rua também). A idade e as melhorias entram no save.
+- **Pedidos nomeados**: a cada poucos meses um morador ("Dona Marta…") pede algo que falta na casa dele; atenda em até 3 meses e ganhe uma recompensa, senão ele desiste e fica infeliz.
+- **Datas e festas**: Carnaval (mês 2: lojas +25%, mais trânsito e lixo), Festival de verão (mês 7, 300+ hab.), Feira de Natal (mês 12: renda +10%, energia +10%). O ícone da estação mostra a festa.
+- **Hora do dia**: trânsito pesa 50% mais nos horários de pico (7–9h e 17–19h) e 60% menos de madrugada; lojas rendem mais à noite (18–22h) e menos de manhã cedo; crime é maior à noite.

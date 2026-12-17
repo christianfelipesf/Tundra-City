@@ -190,6 +190,12 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     const conn = [];
     DIRS.forEach(([dx, dz], i) => { if (tiles[t.x + dx]?.[t.z + dz]?.road) conn.push(i); });
     const n = conn.length;
+    const mods = () => {
+      if (t.worn) for (let k = 0; k < 5; k++) { const s = (t.x * 7 + t.z * 13 + k * 5) % 9; t.deco.push(cyl(null, '#4a3d2e', 0.05 + (s % 3) * 0.02, 0.012, 0.05 + (s % 3) * 0.02, cx + ((s * 37) % 7 - 3) * 0.1, top + 0.004, cz + ((s * 53 + k) % 7 - 3) * 0.1)); }
+      if (t.bike) for (const o of [-0.4, 0.4]) { const alongX = conn.some(i => i % 2 === 0); t.deco.push(box(null, '#4fae6a', alongX ? 0.96 : 0.07, 0.008, alongX ? 0.07 : 0.96, cx + (alongX ? 0 : o), top + 0.005, cz + (alongX ? o : 0))); }
+      if (t.zebra) { const alongX = conn.some(i => i % 2 === 0); for (let k = -2; k <= 2; k++) t.deco.push(box(null, '#f5f5f5', alongX ? 0.07 : 0.1, 0.01, alongX ? 0.1 : 0.07, cx + (alongX ? k * 0.16 : 0), top + 0.006, cz + (alongX ? 0 : k * 0.16))); }
+      if (t.rb) { t.deco.push(cyl(null, '#4f9a45', 0.34, 0.05, 0.34, cx, top, cz)); t.deco.push(cyl(null, '#7a8a50', 0.16, 0.12, 0.16, cx, top + 0.04, cz)); }
+    };
     if (t.river) {      // ponte: pilares na água e guarda-corpos nos lados
       const alongX = conn.some(i => i % 2 === 0) || !conn.length;
       for (const sx of [-0.38, 0.38]) for (const sz of [-0.38, 0.38]) t.deco.push(cyl(null, '#7a7468', 0.14, 0.55, 0.14, cx + sx, -0.5, cz + sz));
@@ -209,7 +215,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
         const p = pt(k), q = pt(k + 1), len = Math.hypot(q[0] - p[0], q[1] - p[1]) + 0.01;
         t.deco.push(box(null, col, wd, th, len, (p[0] + q[0]) / 2, top, (p[1] + q[1]) / 2, { ry: Math.atan2(q[0] - p[0], q[1] - p[1]) }));
       }
-      return;
+      mods(); return;
     }
     DIRS.forEach(([dx, dz], i) => {
       if (!conn.includes(i)) return;
@@ -228,6 +234,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
       }
     } else if (!n) t.deco.push(box(null, col, 0.12, th, 0.12, cx, top, cz));
     else t.deco.push(box(null, col, paved ? 0.05 : 0.22, th, paved ? 0.05 : 0.22, cx, top, cz));
+    mods();
   };
   const refreshAround = t => {
     decorate(t);
@@ -235,9 +242,10 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
   };
 
   const setRoad = (x, z, type) => {
-    const t = tiles[x][z]; t.road = type; clearSdeco(t);
+    const t = tiles[x][z]; t.road = type; clearSdeco(t); t.age = 0; t.worn = false; if (!type) t.rb = t.bike = t.zebra = false;
     setKind(t, type || baseKind(t)); refreshAround(t);
   };
+  const setMod = (x, z, k, v) => { const t = tiles[x][z]; t[k] = v; decorate(t); };
   const setZone = (x, z, zone) => {
     const t = tiles[x][z]; t.zone = zone; if (zone) clearSdeco(t);
     setKind(t, zone === 'res' ? 'zoneR' : zone === 'com' ? 'zoneC' : zone === 'ind' ? 'zoneI' : baseKind(t));
@@ -400,5 +408,5 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     for (const f of foam) { const k = (Math.sin(tt * 1.1 + f.ph) + 1) / 2; f.m.position.x = f.x0 - 0.35 + k * 0.3; f.m.scaling.x = 0.12 + k * 0.1; }
   };
 
-  return { tiles, inB, yOf, setHeight, clearRes, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible };
+  return { tiles, inB, yOf, setHeight, clearRes, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setMod, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible };
 }
