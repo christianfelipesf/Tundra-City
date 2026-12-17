@@ -190,3 +190,4 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Ao abrir o jogo aparece um menu de verdade sobre uma cidade de demonstração (`demo.json`) com a câmera passeando em vários cortes (hora do dia e ângulo mudam a cada corte): ▶ Continuar (com miniatura e dados do save), 🆕 Novo jogo, 📂 Carregar jogo, ⚙️ Configurações e ❓ Como jogar.
 - Continuar é o primeiro botão; Novo jogo pede confirmação se já existe save.
 - A miniatura do save é desenhada na hora (canvas) a partir das ruas, zonas e prédios do próprio JSON, então o arquivo não cresce. Aparece no menu principal e no menu de saves.
+- Chuva refeita: fios finos que seguem a direção real da queda no mundo (não mais pontos esticados na vertical da tela), volume deslocado para longe da lente; o fundo do menu principal não tem chuva nem neve.
