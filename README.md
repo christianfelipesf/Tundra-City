@@ -131,3 +131,6 @@ Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutençã
 - **Clima** (sorteado todo mês, depende da estação): 🌧️ chuva (poços e captações +30% de água, partículas de chuva), 🏜️ seca no verão (poços −40%), 🌨️ nevasca no inverno (ruas −30% de capacidade, +15% de energia, neve forte), 🥵 onda de calor no verão (+15% energia, +10% água, moradores incomodados). O ícone ao lado da hora mostra o clima atual. Código em `weather.js` e `city.rollWeather`.
 - **Poluição visível**: usinas a carvão/diesel, fábricas, lixões e incineradores escurecem o céu e engrossam a neblina (quanto mais fumaça, mais marrom-acinzentado). Ainda causam a queixa de fumaça nas casas próximas.
 - **🌿 Filtro de chaminé** (aba Lixo, clique no prédio): 15% do preço do prédio, +$4/mês; reduz o raio de poluição em 60% e o escurecimento do céu. Entra no save.
+
+## Acabamento visual
+- Sombras suaves sob os prédios (manchas planas, baratas para celular), bruma marrom sobre as casas atingidas pela fumaça, pedestres minúsculos nas ruas (`people.js`, somem de madrugada) e rotatória/faixa de pedestres mais visíveis.

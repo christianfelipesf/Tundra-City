@@ -193,8 +193,8 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     const mods = () => {
       if (t.worn) for (let k = 0; k < 5; k++) { const s = (t.x * 7 + t.z * 13 + k * 5) % 9; t.deco.push(cyl(null, '#4a3d2e', 0.05 + (s % 3) * 0.02, 0.012, 0.05 + (s % 3) * 0.02, cx + ((s * 37) % 7 - 3) * 0.1, top + 0.004, cz + ((s * 53 + k) % 7 - 3) * 0.1)); }
       if (t.bike) for (const o of [-0.4, 0.4]) { const alongX = conn.some(i => i % 2 === 0); t.deco.push(box(null, '#4fae6a', alongX ? 0.96 : 0.07, 0.008, alongX ? 0.07 : 0.96, cx + (alongX ? 0 : o), top + 0.005, cz + (alongX ? o : 0))); }
-      if (t.zebra) { const alongX = conn.some(i => i % 2 === 0); for (let k = -2; k <= 2; k++) t.deco.push(box(null, '#f5f5f5', alongX ? 0.07 : 0.1, 0.01, alongX ? 0.1 : 0.07, cx + (alongX ? k * 0.16 : 0), top + 0.006, cz + (alongX ? 0 : k * 0.16))); }
-      if (t.rb) { t.deco.push(cyl(null, '#4f9a45', 0.34, 0.05, 0.34, cx, top, cz)); t.deco.push(cyl(null, '#7a8a50', 0.16, 0.12, 0.16, cx, top + 0.04, cz)); }
+      if (t.zebra) { const alongX = conn.some(i => i % 2 === 0); for (let k = -2; k <= 2; k++) t.deco.push(box(null, '#ffffff', alongX ? 0.09 : 0.42, 0.014, alongX ? 0.42 : 0.09, cx + (alongX ? k * 0.15 : 0), top + 0.008, cz + (alongX ? 0 : k * 0.15))); }
+      if (t.rb) { t.deco.push(cyl(null, '#f2f2ee', 0.5, 0.05, 0.5, cx, top, cz)); t.deco.push(cyl(null, '#4fb35a', 0.42, 0.07, 0.42, cx, top, cz)); t.deco.push(cyl(null, '#2f8f45', 0.18, 0.2, 0.18, cx, top + 0.05, cz)); t.deco.push(sph(null, '#3fae55', 0.26, 0.2, 0.26, cx, top + 0.18, cz)); }
     };
     if (t.river) {      // ponte: pilares na água e guarda-corpos nos lados
       const alongX = conn.some(i => i % 2 === 0) || !conn.length;
