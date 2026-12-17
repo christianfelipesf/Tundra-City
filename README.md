@@ -167,3 +167,6 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Painel 💡 Dicas fica amarelo (urgente) ou vermelho (caixa negativo) e mostra o motivo: quanto a cidade perde por mês e o maior gasto.
 - Lixo: aviso quando há lixo acumulando e nenhum aterro, e quando o aterro chega a 60% e 85%. Moradores passam a reclamar de lixo bem mais cedo (a partir de 8 habitantes).
 - Todo mês com saldo negativo aparece um aviso explicando o porquê.
+
+### Prefeitura barata e evolutiva
+- A Prefeitura custa $800 (manutenção $30/mês). Evolui sozinha: Secretarias a 400 hab. (modernização $1.920) e Centro administrativo a 2.500 hab. ($4.800), liberando mais crédito (+$8 mil por nível), obras maiores e mais arrecadação.

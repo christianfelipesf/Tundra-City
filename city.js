@@ -1,6 +1,6 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
 import { Tr, LOC } from './i18n.js';
-import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, RES_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
+import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, RES_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_POP_KIND, TIER_BASE, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
   plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate, WEATHER, FESTS, NAMES, ROAD_WEAR } from './config.js';
 import { sfx } from './audio.js';
@@ -341,7 +341,7 @@ export class City {
     if (ev.mult) { this.fx = { mult: ev.mult, months: ev.months, text: ev.text }; this.say(ev.text, ev.mult > 1 ? 'good' : 'bad'); this.log(Tr("Evento: ") + ev.id, 0); }
     else { const v = Math.round(ev.money(this.pop)); this.money += v; this.log(Tr("Evento: ") + ev.id, v); this.say(`${ev.text} (${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString(LOC)})`, v >= 0 ? 'good' : 'bad'); }
   }
-  creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((4000 + this.pop * 40 + (gov ? gov.level * 5000 : 0)) / 500) * 500; }
+  creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((4000 + this.pop * 40 + (gov ? gov.level * 8000 : 0)) / 500) * 500; }
   interestRate() { return 0.01 + 0.015 * Math.min(1, this.debt / Math.max(1, this.creditLimit())); }   // juros por mês: 1% a 2,5%, sobem com o endividamento
   borrow(n) {
     const room = this.creditLimit() - this.debt;
@@ -354,7 +354,7 @@ export class City {
     if (this.money < n) return { ok: false, reason: Tr`Falta dinheiro em caixa ($${Math.floor(this.money).toLocaleString(LOC)}).` };
     this.money -= n; this.debt -= n; this.log(Tr("Pagamento de dívida"), -n); this.say(Tr`🏦 Você pagou $${n.toLocaleString(LOC)} da dívida.${this.debt ? '' : Tr(" Dívida quitada! 🎉")}`, 'good'); sfx('coin'); return { ok: true };
   }
-  tierOf() { let t = 0; TIER_POP.forEach((p, i) => { if (this.pop >= p) t = i; }); return t; }
+  tierOf(kind) { let t = 0; (TIER_POP_KIND[kind] || TIER_POP).forEach((p, i) => { if (this.pop >= p) t = i; }); return t; }
   tm(b, key) { return TIER_MULT[key]?.[(b.level || 1) - 1] ?? 1; }
   radiusOf(b) { return (this.def(b).radius || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'radius') : 1); }
   jobsOf(b) { return (this.def(b)?.jobs || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'jobs') : 1); }
@@ -1081,10 +1081,10 @@ export class City {
   // sobe de nível quando todas as metas do nível atual forem cumpridas
   // serviços evoluem quando a cidade cresce: pagam uma parte do preço e ganham alcance, empregos e veículos
   upgradeServices() {
-    const tier = this.tierOf() + 1;
     for (const b of this.buildings) {
+      const tier = this.tierOf(b.kind) + 1;
       if (!TIER_NAMES[b.kind] || b.level >= tier || b.level >= 3) continue;
-      const cost = Math.round(this.def(b).cost * TIER_MULT.cost[b.level]);
+      const cost = Math.round((TIER_BASE[b.kind] || this.def(b).cost) * TIER_MULT.cost[b.level]);
       if (this.money < cost + 1500) continue;            // só moderniza se sobrar caixa
       this.money -= cost; this.log(Tr`Modernização: ${this.nameOf(b)}`, -cost); b.level++; this.setLevel(b, b.level);
       this.say(Tr`🏗️ ${KIND_NAME[b.kind]} modernizado(a): agora é ${this.nameOf(b)} (custou $${cost.toLocaleString(LOC)}; a manutenção sobe).`, 'good'); sfx('good', 0.5);

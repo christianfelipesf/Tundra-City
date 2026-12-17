@@ -671,5 +671,6 @@ export default {
  "🗑️ O aterro já está 60% cheio. Planeje esvaziar (🚛) ou construir outro.": "🗑️ El vertedero ya está al 60%. Planea vaciarlo (🚛) o construir otro.",
  "🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar.": "🗑️ ¡La basura se acumula y la ciudad no tiene vertedero! Construye un 🗑️ Vertedero (pestaña Basura) antes de que las casas se quejen.",
  "🗑️ Aterro {0}% cheio: esvazie com 🚛 ou construa outro antes que lote.": "🗑️ Vertedero al {0}%: vacíalo con 🚛 o construye otro antes de que se llene.",
- "📉 Você perde ${0}/mês (ganha ${1}, gasta ${2}).": "📉 Pierdes ${0}/mes (ganas ${1}, gastas ${2})."
+ "📉 Você perde ${0}/mês (ganha ${1}, gasta ${2}).": "📉 Pierdes ${0}/mes (ganas ${1}, gastas ${2}).",
+ "O governo da cidade (só uma). Sem ela você não compra áreas, nem constrói serviços (polícia, bombeiros, saúde, escola...) nem usinas maiores. Começa barata e melhora a arrecadação de impostos; cresce sozinha com a cidade (Prefeitura → Secretarias a 400 hab. → Centro administrativo a 2.500 hab.), liberando empréstimos maiores e obras maiores. Precisa de estrada, energia e água.": "El gobierno de la ciudad (solo uno). Sin él no puedes comprar áreas, ni construir servicios (policía, bomberos, salud, escuela...) ni centrales mayores. Empieza barato y mejora la recaudación; crece solo con la ciudad (Ayuntamiento → Secretarías a 400 hab. → Centro administrativo a 2.500), desbloqueando préstamos mayores y obras mayores. Necesita calle, energía y agua."
 };
