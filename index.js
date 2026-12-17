@@ -175,15 +175,17 @@ function start(biomeId, save, opts = {}) {
     firstFrame = false;
     scenery.setSmog(city.smogK, !!city.weather && ['rain', 'snowstorm'].includes(city.weather.kind));
     weather.update(settings.weather && !opts.menu ? city.weather?.kind : null, cam.target, scene.activeCamera.radius * Math.sin(scene.activeCamera.beta), scene.activeCamera.alpha);   // fundo do menu: sem chuva/neve
-    const sdt = city.speed ? dt * city.speed : 0;   // relógio do jogo: 0 pausado, ×1/×2/×4
+    const clk = show ? 0.3 : city.speed;   // relógio do jogo: 0 pausado, ×1/×2/×4; fundo do menu: câmera lenta
+    const sdt = dt * clk;
     scenery.update(cam.target, city.hour, dt, sdt);
     world.setGround(...scenery.ground); world.update(sdt);
-    for (const p of scene.particleSystems) { const b = PS_BASE[p.name]; if (b) p.updateSpeed = b * city.speed; }
+    for (const p of scene.particleSystems) { const b = PS_BASE[p.name]; if (b) p.updateSpeed = b * clk; }
     ambient(dt, { night: city.night, season: sid });
     const ovl = currentOverlay();
     world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool), ovl === 'pipe' || ovl === 'sewer' || ['erase', 'erase_sewer'].includes(sel.tool));
     world.setNight(nightLevel(city.hour));
     if (!show) city.update(dt);                  // fundo do menu: sem simulação (só a vida na rua), para não travar
+    if (show) for (const b of city.buildings) b.view.tick(sdt, dt);   // menu: sem simulação, mas os prédios animam
     cars.update(sdt, settings.cars ? Math.min(40, Math.floor(city.pop / 10)) : 0);
     vehicles.update(sdt);
     pTime += sdt; people.update(sdt, settings.people ? Math.min(30, Math.floor(city.pop / 12)) : 0, city.hour, pTime);
