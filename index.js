@@ -131,11 +131,12 @@ else {
 
 function start(biomeId, save, opts = {}) {
   const biome = BIOMES[biomeId];
-  const engine = new BABYLON.Engine(canvas, true);
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  const engine = new BABYLON.Engine(canvas, !(opts.menu && coarse));      // no menu, em celular, sem antialias: mais fluido
   const scene = new BABYLON.Scene(engine);
   initShapes(scene);
 
-  applyCur = () => { engine.setHardwareScalingLevel({ high: 1, mid: 1.35, low: 1.9 }[settings.quality] || 1); setShadows(settings.shadows); applyAudioSettings(settings); window.dispatchEvent(new Event('tc-edge')); };
+  applyCur = () => { engine.setHardwareScalingLevel(Math.max(opts.menu ? 1.25 : 1, { high: 1, mid: 1.35, low: 1.9 }[settings.quality] || 1)); setShadows(settings.shadows); applyAudioSettings(settings); window.dispatchEvent(new Event('tc-edge')); };
   applyCur();
   const scenery = createScenery(scene, biome);
   const weather = createWeather(scene);
@@ -179,19 +180,23 @@ function start(biomeId, save, opts = {}) {
     const ovl = currentOverlay();
     world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool), ovl === 'pipe' || ovl === 'sewer' || ['erase', 'erase_sewer'].includes(sel.tool));
     world.setNight(nightLevel(city.hour));
-    city.update(dt);
+    if (!show) city.update(dt);                  // fundo do menu: sem simulação (só a vida na rua), para não travar
     const sdt = city.speed ? dt * city.speed : 0;
     cars.update(sdt, settings.cars ? Math.min(40, Math.floor(city.pop / 10)) : 0);
     vehicles.update(sdt);
     pTime += sdt; people.update(sdt, settings.people ? Math.min(30, Math.floor(city.pop / 12)) : 0, city.hour, pTime);
     if (city.month !== lastMonth) { lastMonth = city.month; autosave(); }
-    plots.update(sel.tool === 'buy' ? 'buy' : null); plots.spots(sel.tool); pollution.update(dt, SIZE);
-    if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
-    if ((ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
+    if (!show) { plots.update(sel.tool === 'buy' ? 'buy' : null); plots.spots(sel.tool); pollution.update(dt, SIZE); }
+    if (!show && (ui += dt) > 0.1) { ui = 0; updateUI(city); }
+    if (!show && (ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
   });
   $('#winok').onclick = () => { $('#win').style.display = 'none'; };
   const snd = $('#snd'); const showSnd = () => { snd.textContent = isMuted() ? '🔇' : '🔊'; };
   showSnd(); snd.onclick = () => { setMuted(!isMuted()); showSnd(); sfx('click'); };
+  if (opts.menu) {       // resolução adaptativa no menu: se o aparelho não chega a ~45 fps, desenha com menos pixels até ficar fluido
+    let lvl = engine.getHardwareScalingLevel();
+    setInterval(() => { const f = engine.getFps(); if (f < 40 && lvl < 2.4) lvl += 0.25; else if (f > 56 && lvl > 1.25) lvl -= 0.25; else return; engine.setHardwareScalingLevel(lvl); }, 1500);
+  }
   engine.runRenderLoop(() => scene.render());
   window.addEventListener('resize', () => engine.resize());
 }
