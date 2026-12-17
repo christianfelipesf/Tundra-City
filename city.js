@@ -1164,7 +1164,7 @@ export class City {
     const dump = this.buildings.find(b => b.kind === 'dump' && b.full);
     if (dump) add(Tr("🗑️ Aterro cheio: use 🚛 Esvaziar aterro (aba Lixo). Custa bem menos que um novo."), 0);
     if (red || net < 0) {
-      if (this.tax < 14) add(Tr`🏛️ Imposto em ${this.tax}%: subir 1 ou 2 pontos (botões ➕ no topo) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.`, 1);
+      if (this.tax < 14) add(Tr`🏛️ Imposto em ${this.tax}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.`, 1);
       if (this.debt < this.creditLimit() - 500) add(Tr`🏦 O banco ainda empresta até $${Math.round(this.creditLimit() - this.debt).toLocaleString(LOC)}: pegue um empréstimo curto para respirar e pague quando melhorar.`, 2);
       if (f.laws > 20) add(Tr`📜 As leis custam $${Math.round(f.laws)}/mês: desligue as que não são essenciais (botão 📜).`, 1);
       const idle = this.buildings.filter(b => !['house', 'shop', 'factory'].includes(b.kind) && !b.working && (this.def(b)?.upkeep || 0) >= 10 && b.kind !== 'park').length;

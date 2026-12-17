@@ -62,7 +62,7 @@ export function setupMenu({ pause, resume, openSaves, openHelp, canOpen, onLang 
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
     setSetting(k, v); if (k === 'lang') onLang();
   });
-  const anyModal = () => ['intro', 'bank', 'laws', 'stats', 'savemenu'].find(id => { const m = document.getElementById(id); return m && getComputedStyle(m).display !== 'none'; });
+  const anyModal = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'cmenu'].find(id => { const m = document.getElementById(id); return m && getComputedStyle(m).display !== 'none'; });
   window.addEventListener('keydown', e => {   // captura: roda antes do Esc que limpa a ferramenta
     if (e.key !== 'Escape') return;
     if (open) return hide();

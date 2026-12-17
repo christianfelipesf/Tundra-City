@@ -154,3 +154,8 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - 🚛 **Esvaziar aterro** (aba Lixo): clique num aterro para zerar o lixo por ~$0,06 por unidade (lotado ≈ $240).
 - Avisos na tela agora são menores, no máximo 2 ao mesmo tempo e somem em 4–6 s; no menu ☰ dá para mostrar todos, só os importantes ou nenhum.
 - Painel **💡 Dicas** com sugestões contextuais; quando o caixa fica negativo ele fica vermelho, pulsa e mostra até 5 dicas de recuperação.
+
+### Tela principal mais limpa
+- Na tela ficam só **Demanda**, **Satisfação** e **Pedidos dos moradores**.
+- Clique no 💰 do topo para abrir **🏛️ Gestão da cidade**: caixa, imposto, áreas, 🏦 Banco, 📜 Leis, 📊 Estatísticas, Objetivo, Dicas e Marcos.
+- Caixa negativo: o 💰 pulsa em vermelho e as dicas de recuperação aparecem na tela.
