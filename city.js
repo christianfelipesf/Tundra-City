@@ -36,7 +36,7 @@ export class City {
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
     this.policies = new Set(); this.fx = null; this.fest = null; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
-    this.plotsVer = 0; this.cnt = {}; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
+    this.plotsVer = 0; this.cnt = {}; this.pollu = new Float32Array(SIZE * SIZE); this.pollList = []; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
   }
 
@@ -95,6 +95,41 @@ export class City {
       for (const [dx, dz] of DIRS) { const n = T[t.x + dx]?.[t.z + dz], k = (t.x + dx) * SIZE + t.z + dz; if (n?.road && n.worn && !seen.has(k)) { seen.add(k); q.push(n); } }
     }
     return out;
+  }
+  faceWater(x, z) {   // direção (dx,dz) da água encostada (prefere o mar a oeste)
+    for (const [dx, dz] of [[-1, 0], [0, 1], [0, -1], [1, 0]]) if (this.w.tiles[x + dx]?.[z + dz]?.block === 'water') return [dx, dz];
+    return null;
+  }
+  // ---------- poluição da água: o emissário despeja, a correnteza arrasta (mar: para o sul; rio: para o mar) ----------
+  stepPollution() {
+    const T = this.w.tiles, P = this.pollu, N = new Float32Array(SIZE * SIZE);
+    for (const b of this.buildings) {
+      const d = this.def(b); if (!d?.sewcap || !d.noPower || !b.face || !b.sa?.length) continue;
+      const comp = b.sa[0], total = this.prodS?.[comp] || 0; if (total <= 0) continue;
+      const used = Math.max(0, total - (this.remS?.[comp] ?? total));
+      const e = Math.min(1, (used * (d.sewcap / total)) / d.sewcap);
+      const k = (b.x + b.face[0]) * SIZE + b.z + b.face[1]; N[k] += 0.35 * e;
+    }
+    const list = [];
+    for (let k = 0; k < P.length; k++) {
+      const p = P[k]; if (p <= 0.002) continue;
+      const x = Math.floor(k / SIZE), z = k % SIZE, t = T[x][z];
+      const [cx, cz] = t.river ? [-1, 0] : [0, 1];
+      const dn = T[x + cx]?.[z + cz], sideA = T[x + cz]?.[z + cx], sideB = T[x - cz]?.[z - cx];
+      let keep = p * (1 - 0.03);
+      if (dn?.block === 'water') { N[(x + cx) * SIZE + z + cz] += 0.5 * p; keep -= 0.5 * p; }
+      if (sideA?.block === 'water') { N[(x + cz) * SIZE + z + cx] += 0.04 * p; keep -= 0.04 * p; }
+      if (sideB?.block === 'water') { N[(x - cz) * SIZE + z - cx] += 0.04 * p; keep -= 0.04 * p; }
+      N[k] += Math.max(0, keep);
+    }
+    for (let k = 0; k < N.length; k++) { P[k] = Math.min(1, N[k]); if (P[k] >= 0.05) list.push(k); }
+    this.pollList = list;
+  }
+  // pior poluição da água num raio (para pesca, praia e captação)
+  pollNear(x, z, r) {
+    let m = 0;
+    for (const k of this.pollList) { const px = Math.floor(k / SIZE), pz = k % SIZE; if ((px - x) ** 2 + (pz - z) ** 2 <= r * r) m = Math.max(m, this.pollu[k]); }
+    return m;
   }
   nearShore(x, z) { return [...DIRS, [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.block === 'water'); }
   nearWater(x, z) { for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (this.w.tiles[x + dx]?.[z + dz]?.block === 'water') return true; return false; }
@@ -235,7 +270,8 @@ export class City {
     const auto = kind === 'house' || kind === 'shop' || kind === 'factory', T = this.w.tiles;
     b.cells = this.cellsAt(kind, x, z).filter(([cx, cz], i) => i === 0 || (T[cx]?.[cz] && !T[cx][cz].b && !T[cx][cz].block && !T[cx][cz].road && !T[cx][cz].zone));
     b.fp = this.fpOf(kind);
-    b.view = createView(kind, level, seed, x, z, animate, b.fp, this.w.yOf(x, z));
+    b.face = kind === 'outfall' ? this.faceWater(x, z) : null;   // lado da água: o cano do emissário aponta para lá
+    b.view = createView(kind, level, seed, x, z, animate, b.fp, this.w.yOf(x, z), b.face ? { '-1,0': 0, '0,1': 1, '1,0': 2, '0,-1': 3 }[b.face.join(',')] : -1);
     b.view.setLights(false);
     if (kind === 'dump') b.view.setFill(0);
     for (const [cx, cz] of b.cells) { this.w.clearRes(T[cx][cz]); T[cx][cz].b = b; if (!auto) this.w.setLot(cx, cz, kind === 'park' ? 'grass' : 'lot'); }
@@ -249,7 +285,7 @@ export class City {
   }
   setLevel(b, level) {
     b.view.dispose(); b.level = level;
-    b.view = createView(b.kind, level, b.seed, b.x, b.z, true, b.fp, this.w.yOf(b.x, b.z));
+    b.view = createView(b.kind, level, b.seed, b.x, b.z, true, b.fp, this.w.yOf(b.x, b.z), b.face ? { '-1,0': 0, '0,1': 1, '1,0': 2, '0,-1': 3 }[b.face.join(',')] : -1);
     b.view.setLights(this.night && b.working);
     b.view.setActive(b.kind === 'factory' ? b.working : true);
     if (b.fire) b.view.setFire(true);
@@ -274,6 +310,8 @@ export class City {
     const d = this.def(b), s = this.season.id; let m = 1;
     if (d.farm && this.nearWater(b.x, b.z)) m *= 1.4;
     if (b.kind === 'fishport' && s === 'winter') m *= 0.5;
+    if (b.kind === 'fishport') m *= 1 - 0.9 * Math.min(1, this.pollNear(b.x, b.z, 6) * 2);
+    if (b.kind === 'kiosk') m *= 1 - 0.7 * Math.min(1, this.pollNear(b.x, b.z, 4) * 2);
     if (b.kind === 'farm') m *= { summer: 1.2, winter: 0.6 }[s] || 1;
     if (b.kind === 'kiosk') m *= { summer: 1.6, winter: 0.4 }[s] || 1;
     return m;
@@ -377,6 +415,7 @@ export class City {
     this.computePower();
     this.computeWater();
     this.computeSewage();
+    this.stepPollution();
     this.computeCover();
     if (this.stepN % 2 === 0) this.computeTraffic();
     this.computeLand();
@@ -464,7 +503,7 @@ export class City {
     for (const b of this.buildings) {
       b.wa = this.attachB(b, 'pipe');
       const d = this.def(b), u = this.waterOf(b);
-      if (d?.wsupply) { if (b.powered && b.wa.length) { const ws = d.wsupply * (this.weather ? WEATHER[this.weather.kind].water || 1 : 1); sup[b.wa[0]] += ws; made += ws; } b.watered = true; }
+      if (d?.wsupply) { if (b.powered && b.wa.length) { const ws = d.wsupply * (this.weather ? WEATHER[this.weather.kind].water || 1 : 1) * (b.kind === 'intake' ? 1 - 0.6 * Math.min(1, this.pollNear(b.x, b.z, 4) * 2) : 1); sup[b.wa[0]] += ws; made += ws; } b.watered = true; }
       else if (u > 0) { cons.push(b); used += u; }
       else b.watered = true;
     }
@@ -527,6 +566,7 @@ export class City {
       const ck = dd?.cov || b.kind;
       if (this.cover[ck] && b.working) stamp(this.cover[ck], b.x, b.z, this.radiusOf(b));
     }
+    for (const k of this.pollList) if (this.pollu[k] >= 0.3) stamp(this.cover.smog, Math.floor(k / SIZE), k % SIZE, 2);   // água podre cheira mal
     this.smogK = Math.min(1, sm / 16);
   }
 
@@ -1001,6 +1041,7 @@ export class City {
     this.hist.push({ m: this.month, pop: this.pop, money: Math.round(this.money), net: Math.round(this.income - this.expense) }); if (this.hist.length > 240) this.hist.shift();
     if (!this.buildings.some(b => b.kind === 'cityhall') && this.policies.size) this.policies.clear();
     this.rollEvent();
+    if (this.pollList.length >= 8 && this.month % 3 === 0) this.say(Tr("🐟 A água da costa está poluída pelo esgoto sem tratamento: some a pesca, caem o turismo e a captação de água. Troque o emissário por uma estação de tratamento!"), 'bad');
     this.rollWeather(); this.rollFest(); this.ageRoads(); this.rollNamed();
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
     if (this.money < 0) this.say(Tr`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
