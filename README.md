@@ -181,3 +181,7 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Os moradores pedem parque, comércio, asfalto, bombeiros etc. bem mais cedo (a partir de 15–70 habitantes); o peso do pedido cresce aos poucos para não derrubar a cidade de repente.
 - O menu da Prefeitura tem um botão único 🏛️ Gestão (banco, estatísticas, leis).
 - Na barra do topo, os botões 🏦 📊 📜 🏛️ viraram um só: **🏛️ Gestão** (o 💰 do caixa abre o mesmo menu).
+
+### Dicas de obra e menu do prédio
+- Passar o mouse numa obra da paleta mostra uma janelinha com custo, produção, empregos, alcance, consumo, poluição e manutenção.
+- Passar o mouse num prédio mostra só o nome; os detalhes ficam no menu que abre ao clicar (casa: moradores, barra de felicidade, terreno e pedidos em etiquetas).

@@ -24,6 +24,7 @@ const KEYS = '123456789';
 export const ui = { cat: 'roads' };
 import { NCH } from './config.js';
 import { sfx } from './audio.js';
+import { SIZE as SIZE_C } from './config.js';
 
 export function say(msg, kind = '') {
   const box = $('#toasts');
@@ -57,13 +58,48 @@ function renderItems() {
   const city = cityRef;
   TOOLS.filter(t => t.cat === ui.cat && !t.hide).forEach((t, i) => {
     const b = document.createElement('button');
-    b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}${t.cost >= ASSET_MIN ? Tr`\n🏛️ Imposto de conservação hoje: $${Math.round(city.assetTaxOf(t.cost)).toLocaleString(LOC)}/mês + manutenção` : ''}`;
+    b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.dataset.tip = '1';
     b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
+    b.onmouseenter = () => showToolTip(b, t); b.onmouseleave = hideToolTip;
     b.onclick = () => { const lr = city.lockReason(t); if (lr) say(Tr`🔒 ${t.name} exige: ${lr}. Construa antes.`, 'warn'); else setTool(t.id); };
     box.appendChild(b);
   });
 }
+// ---------- janelinha com os benefícios da obra ao passar o mouse na paleta ----------
+function hideToolTip() { const el = $('#tip'); if (el) el.style.display = 'none'; }
+function toolStats(t, city) {
+  const R = [], m = n => Math.round(n * 10) / 10;
+  const lvl = v => v >= 6 ? Tr("forte") : v >= 4 ? Tr("média") : Tr("leve");
+  if (t.power) R.push(['⚡', Tr`Produz ${m(t.power)} MW de energia`, 'good']);
+  if (t.wsupply) R.push(['💧', Tr`Produz ${t.wsupply} de água`, 'good']);
+  if (t.sewcap) R.push(['🚽', Tr`Trata ${t.sewcap} de esgoto`, 'good']);
+  if (t.earn) R.push(['💰', Tr`Rende $${t.earn}/mês`, 'good']);
+  if (t.cap && t.kind === 'dump') R.push(['🗑️', Tr`Guarda ${t.cap.toLocaleString(LOC)} de lixo`, 'good']);
+  if (t.burn) R.push(['♨️', Tr`Queima ${t.burn} de lixo por vez e gera energia`, 'good']);
+  if (t.radius && t.kind && !t.power) R.push(['📡', Tr`Alcance de ${t.radius} casas`, 'good']);
+  if (t.jobs) R.push(['👷', Tr`${t.jobs} empregos`, 'good']);
+  if (t.use && !t.power) R.push(['🔌', Tr`Consome ${m(t.use)} MW`, 'bad']);
+  if (t.wuse) R.push(['🚰', Tr`Consome ${t.wuse} de água`, 'bad']);
+  if (t.smog) R.push(['😷', Tr`Poluição ${lvl(t.smog)} (desvaloriza o entorno)`, 'bad']);
+  if (t.upkeep) R.push(['🔧', Tr`Manutenção $${t.upkeep}/mês`, 'bad']);
+  if (t.cost >= ASSET_MIN) R.push(['🏛️', Tr`Imposto de conservação ~$${Math.round(city.assetTaxOf(t.cost)).toLocaleString(LOC)}/mês`, 'bad']);
+  if (t.noPower) R.push(['✅', Tr("Não precisa de energia"), 'good']);
+  return R;
+}
+function showToolTip(btn, t) {
+  const el = $('#tip'), city = cityRef; if (!el) return;
+  const lr = city.lockReason(t);
+  el.innerHTML = `<div class="th"><span>${t.icon}</span><b>${t.name}</b><i>$${(t.cost || 0).toLocaleString(LOC)}</i></div>
+    <div class="td">${t.desc}</div>
+    ${toolStats(t, city).map(([i, x, k]) => `<div class="tr ${k}"><span>${i}</span>${x}</div>`).join('')}
+    ${lr ? `<div class="tr bad">🔒 ${Tr`Exige: ${lr}`}</div>` : ''}`;
+  el.style.display = 'block';
+  const r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+  el.style.top = Math.max(6, r.top - h - 8) + 'px';
+}
 function openCat(id) {
+  hideToolTip();
   ui.cat = ui.cat === id ? null : id; renderItems();
   sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on'));   // trocar de aba solta a ferramenta (e some o mapa de energia/água)
 }
@@ -164,6 +200,21 @@ export function initUI(city, cam) {
 }
 
 // ---------- menu de contexto de um prédio (clique no prédio / botão direito) ----------
+const bar = (pct, col) => `<div class="bar2"><i style="width:${Math.max(0, Math.min(100, pct))}%;background:${col}"></i></div>`;
+function buildingCard(city, b, x, z) {
+  const lines = city.describe(x, z).split('<br>'), title = lines.shift().replace(/<\/?b>/g, '');
+  const icon = TOOLS.find(t => t.kind === b.kind)?.icon || '🏠';
+  let h = `<div class="ch"><span>${b.kind === 'house' ? '🏠' : b.kind === 'shop' ? '🏪' : b.kind === 'factory' ? '🏭' : icon}</span><b>${title}</b></div>`;
+  if (b.kind === 'house') {
+    const col = b.happy >= 70 ? '#6cc36a' : b.happy >= 45 ? '#e6b84a' : '#e0644f';
+    h += `<div class="cr"><span>👥</span>${Tr`${b.pop} moradores`}</div><div class="cr"><span>${b.happy >= 70 ? '😊' : b.happy >= 45 ? '😐' : '😠'}</span>${bar(b.happy, col)}<b>${Math.round(b.happy)}%</b></div>`;
+    h += `<div class="cr"><span>💲</span>${Tr`Terreno: ${Math.round(city.land[b.x * SIZE_C + b.z])}`}</div>`;
+    h += b.needs.length ? `<div class="chips">${b.needs.map(k => `<span class="chip2" title="${NEEDS[k].text}">${NEEDS[k].icon} ${NEEDS[k].text}</span>`).join('')}</div>` : `<div class="cr good">✅ ${Tr("Sem reclamações")}</div>`;
+    if (b.trash > 14) h += `<div class="cr bad"><span>🗑️</span>${Tr`Lixo: ${Math.round(b.trash)}`}</div>`;
+    return h;
+  }
+  return h + lines.filter(l => !/Imposto de conserva/.test(l)).map(l => { const m = l.match(/^(\S+)\s+(.*)$/); const bad = /Sem |Parado|⚠️|🔌|🚱|🚧|CHEIO|CHAMAS/.test(l); return `<div class="cr ${bad ? 'bad' : ''}">${m && !/^[A-Za-zÀ-ú<]/.test(l) ? `<span>${m[1]}</span>${m[2]}` : l}</div>`; }).join('');
+}
 export function hideCtx() { const el = $('#ctx'); if (el) el.style.display = 'none'; }
 export function showCtx(px, py, x, z) {
   const city = cityRef, t = city.w.tiles[x]?.[z], b = t?.b, el = $('#ctx'); if (!b) return false;
@@ -180,7 +231,7 @@ export function showCtx(px, py, x, z) {
     lv = `<div class="lv">${[1, 2, 3].map(i => `<i class="${i <= b.level ? 'on' : ''}"></i>`).join('')}<span>${Tr`Nível ${b.level}/3`}${nx ? ' · ' + Tr`próximo com ${nx.toLocaleString(LOC)} hab.` : ' · ' + Tr("máximo")}</span></div>
       <div class="cinfo">${Tr`🏦 Crédito: $${city.creditLimit().toLocaleString(LOC)} (dívida $${Math.round(city.debt).toLocaleString(LOC)})`}</div>`;
   }
-  el.innerHTML = `<div class="chd">${city.describe(x, z)}</div>${lv}<div class="cact">${acts.join('')}</div>`;
+  el.innerHTML = `${buildingCard(city, b, x, z)}${lv}<div class="cact">${acts.join('')}</div>`;
   el.style.display = 'block';
   const w = el.offsetWidth, h = el.offsetHeight;
   el.style.left = Math.max(6, Math.min(innerWidth - w - 6, px + 14)) + 'px';
