@@ -1,4 +1,5 @@
 import { createScenery } from './scenery.js';
+import { createWeather } from './weather.js';
 import { initShapes } from './shapes.js';
 import { createWorld } from './world.js';
 import { createIcons } from './icons.js';
@@ -102,6 +103,7 @@ function start(biomeId, save) {
   initShapes(scene);
 
   const scenery = createScenery(scene, biome);
+  const weather = createWeather(scene);
   const revealed = [biome.start];
   if (save) save.owned.forEach((v, i) => { if (v && !(Math.floor(i / NCH) === biome.start[0] && i % NCH === biome.start[1])) revealed.push([Math.floor(i / NCH), i % NCH]); });
   const cam = setupCamera(scene, canvas, [(biome.start[0] + 0.5) * AREA, (biome.start[1] + 0.5) * AREA]);
@@ -127,6 +129,8 @@ function start(biomeId, save) {
     const sid = city.season.id;
     if (sid !== lastSeason) { lastSeason = sid; scenery.setSeason(sid, firstFrame); world.setFrozen(sid === 'winter'); }
     firstFrame = false;
+    scenery.setSmog(city.smogK, !!city.weather && ['rain', 'snowstorm'].includes(city.weather.kind));
+    weather.update(city.weather?.kind, cam.target);
     scenery.update(cam.target, city.hour, dt);
     world.setGround(...scenery.ground); world.update(dt);
     ambient(dt, { night: city.night, season: sid });

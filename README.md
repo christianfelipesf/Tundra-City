@@ -126,3 +126,8 @@ Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutençã
 - **Pedidos nomeados**: a cada poucos meses um morador ("Dona Marta…") pede algo que falta na casa dele; atenda em até 3 meses e ganhe uma recompensa, senão ele desiste e fica infeliz.
 - **Datas e festas**: Carnaval (mês 2: lojas +25%, mais trânsito e lixo), Festival de verão (mês 7, 300+ hab.), Feira de Natal (mês 12: renda +10%, energia +10%). O ícone da estação mostra a festa.
 - **Hora do dia**: trânsito pesa 50% mais nos horários de pico (7–9h e 17–19h) e 60% menos de madrugada; lojas rendem mais à noite (18–22h) e menos de manhã cedo; crime é maior à noite.
+
+## Clima e poluição visível
+- **Clima** (sorteado todo mês, depende da estação): 🌧️ chuva (poços e captações +30% de água, partículas de chuva), 🏜️ seca no verão (poços −40%), 🌨️ nevasca no inverno (ruas −30% de capacidade, +15% de energia, neve forte), 🥵 onda de calor no verão (+15% energia, +10% água, moradores incomodados). O ícone ao lado da hora mostra o clima atual. Código em `weather.js` e `city.rollWeather`.
+- **Poluição visível**: usinas a carvão/diesel, fábricas, lixões e incineradores escurecem o céu e engrossam a neblina (quanto mais fumaça, mais marrom-acinzentado). Ainda causam a queixa de fumaça nas casas próximas.
+- **🌿 Filtro de chaminé** (aba Lixo, clique no prédio): 15% do preço do prédio, +$4/mês; reduz o raio de poluição em 60% e o escurecimento do céu. Entra no save.

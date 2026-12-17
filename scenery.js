@@ -113,7 +113,7 @@ export function createScenery(scene, biome) {
   // ----- estações -----
   const cur = { g1: C3('#9acb6a'), g2: C3('#92c363'), sea: [1, 1, 1], hi: 0.62, si: 0.9, clear: [0.58, 0.8, 0.96], leaf: {} };
   Object.keys(LEAVES).forEach(h => { cur.leaf[h] = C3(LEAVES[h].spring); });
-  let season = 'spring', fresh = true;
+  let season = 'spring', fresh = true, smogK = 0, wetK = 0;
   const tgtLeaf = h => C3(LEAVES[h][season]);
 
   // partículas ambientais: neve (inverno), folhas (outono), pétalas (primavera), brisa leve (verão)
@@ -161,6 +161,7 @@ export function createScenery(scene, biome) {
 
   return {
     ground,     // [cor1, cor2] atuais do chão (o index passa ao mundo)
+    setSmog(k, wet) { smogK += (k - smogK) * 0.05; wetK += ((wet ? 1 : 0) - wetK) * 0.05; },
     setSeason(id, snap = false) { if (id !== season) { season = id; tuneParticles(); } if (snap) fresh = true; },
     update(p, hour = 9, dt = 0.016) {
       t += dt;
@@ -183,8 +184,14 @@ export function createScenery(scene, biome) {
       const [h0, n0] = KF[i], [h1, n1] = KF[i + 1], kk = (hour - h0) / (h1 - h0), A = P[n0], Bp = P[n1];
       const clear = mix(A.clear, Bp.clear, kk);
       scene.clearColor.set(clear[0], clear[1], clear[2], 1); scene.fogColor.set(clear[0], clear[1], clear[2]);
+      if (smogK > 0.01) {   // poluição: céu e neblina ficam marrom-acinzentados
+        const g = [0.46 * (1 - 0.6 * night), 0.42 * (1 - 0.6 * night), 0.36 * (1 - 0.6 * night)], m = smogK * 0.8;
+        for (let i = 0; i < 3; i++) clear[i] += (g[i] - clear[i]) * m;
+        scene.clearColor.set(clear[0], clear[1], clear[2], 1); scene.fogColor.set(clear[0], clear[1], clear[2]);
+      }
+      scene.fogDensity = biome.fog * 0.55 * (1 + smogK * 2.2 + wetK * 1.2);
       hemi.diffuse.set(...mix(A.hemi, Bp.hemi, kk)); hemi.groundColor.set(...mix(A.ground, Bp.ground, kk));
-      hemi.intensity = A.hi + (Bp.hi - A.hi) * kk;
+      hemi.intensity = (A.hi + (Bp.hi - A.hi) * kk) * (1 - 0.3 * smogK - 0.15 * wetK);
       sun.diffuse.set(...mix(A.sun, Bp.sun, kk)); sun.intensity = A.si + (Bp.si - A.si) * kk;
       const a = Math.min(1, Math.max(0, (hour - 6) / 12)) * Math.PI;
       sunDir.set(-Math.cos(a), -Math.max(0.3, Math.sin(a)), 0.35); sun.direction.copyFrom(sunDir);

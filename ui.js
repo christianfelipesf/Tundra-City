@@ -1,4 +1,4 @@
-import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN, POLICIES } from './config.js';
+import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN, POLICIES, WEATHER } from './config.js';
 import { MARCOS, marcosDone } from './progress.js';
 
 const $ = s => document.querySelector(s);
@@ -181,7 +181,7 @@ export function updateUI(city) {
   const wr = city.waterMade ? Math.min(100, city.waterUsed / city.waterMade * 100) : (city.waterUsed ? 100 : 0);
   $('#wbar').style.width = wr + '%'; $('#wbar').style.background = city.waterUsed > city.waterMade ? '#e55' : wr > 85 ? '#ec5' : '#5bd';
   setText($('#clock'), city.clock()); setText($('#sky'), city.night ? '🌙' : '☀️');
-  setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name + (city.fest ? ' · ' + city.fest.icon + ' ' + city.fest.name : ''); if (city.fest) setText($('#season'), city.season.icon + city.fest.icon); setText($('#tax'), city.tax + '%');
+  setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name + (city.fest ? ' · ' + city.fest.icon + ' ' + city.fest.name : '') + (city.weather ? ' · ' + WEATHER[city.weather.kind].icon + ' ' + WEATHER[city.weather.kind].name : ''); if (city.weather && !city.fest) setText($('#season'), city.season.icon + WEATHER[city.weather.kind].icon); if (city.fest) setText($('#season'), city.season.icon + city.fest.icon); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
   const hp = city.happy, tr = city.trend();
   setText($('#satface'), hp > 80 ? '😄' : hp > 65 ? '🙂' : hp > 50 ? '😐' : hp > 35 ? '😠' : '😡');
