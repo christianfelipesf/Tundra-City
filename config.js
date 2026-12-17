@@ -75,6 +75,7 @@ export const CATS = [
   { id: 'land', icon: '🗺️', name: 'Áreas' },
   { id: 'roads', icon: '🛣️', name: 'Ruas' },
   { id: 'zones', icon: '🏘️', name: 'Zonas' },
+  { id: 'econ', icon: '⛏️', name: 'Recursos' },
   { id: 'power', icon: '⚡', name: 'Energia' },
   { id: 'water', icon: '💧', name: 'Água' },
   { id: 'services', icon: '🏛️', name: 'Serviços' },
@@ -122,6 +123,19 @@ export const TOOLS = [
     desc: '+480 MW limpos e constantes. Caríssima de construir e de operar: só compensa em cidade grande.' },
 
 
+  { id: 'sawmill', cat: 'econ', type: 'bld', kind: 'sawmill', fp: [2, 1], icon: '🪵', name: 'Serraria', cost: 900, unlock: 0, use: 2, jobs: 8, upkeep: 12, earn: 85, needsRes: 'forest', noiseR: 3, noRoad: false,
+    desc: 'Transforma árvores em madeira: rende $85/mês e dá 8 empregos. Precisa de FLORESTA por perto (2+ casas com árvores num raio de 3) e energia. Faz barulho num raio de 3.' },
+  { id: 'quarry', cat: 'econ', type: 'bld', kind: 'quarry', fp: [2, 2], uneven: true, icon: '⛰️', name: 'Pedreira', cost: 1400, unlock: 0, use: 3, jobs: 10, upkeep: 20, earn: 130, needsRes: 'stone', noiseR: 4,
+    desc: 'Extrai pedra: rende $130/mês e dá 10 empregos. Precisa de ROCHAS por perto (nas encostas dos morros). Faz barulho num raio de 4.' },
+  { id: 'mine', cat: 'econ', type: 'bld', kind: 'mine', fp: [2, 2], uneven: true, icon: '💎', name: 'Mina', cost: 3500, unlock: 0, use: 5, wuse: 1, jobs: 15, upkeep: 45, earn: 260, needsRes: 'ore', smog: 3,
+    desc: 'Minério dá muito dinheiro: $260/mês e 15 empregos. Precisa de uma JAZIDA (cristais escuros) — só existem fora da área inicial. Solta poeira num raio de 3.' },
+  { id: 'fishport', cat: 'econ', type: 'bld', kind: 'fishport', fp: [2, 2], icon: '🎣', name: 'Porto pesqueiro', cost: 1500, unlock: 0, use: 2, jobs: 10, upkeep: 20, earn: 110, needsRes: 'fish', resR: 4, needsWater: true, noRoad: false,
+    desc: 'Barcos pescam nos cardumes do mar: $110/mês e 10 empregos. Precisa ficar junto à água e perto de CARDUMES (ondinhas brancas). No inverno o mar congela e a pesca cai pela metade.' },
+  { id: 'farm', cat: 'econ', type: 'bld', kind: 'farm', fp: [3, 2], icon: '🌾', name: 'Fazenda', cost: 600, unlock: 0, wuse: 1, jobs: 6, upkeep: 8, earn: 50, farm: 1,
+    desc: 'Planta e cria: $50/mês, 6 empregos e deixa o mercado local mais barato (cada fazenda reduz 3% do custo de serviços por habitante, até 12%). Rende +40% perto de água (rio/mar). Precisa de água encanada.' },
+  { id: 'greenhouse', cat: 'econ', type: 'bld', kind: 'greenhouse', fp: [2, 2], icon: '🥬', name: 'Estufa', cost: 2500, unlock: 0, use: 3, wuse: 3, jobs: 8, upkeep: 28, earn: 150, farm: 1,
+    desc: 'Cultivo protegido: $150/mês o ano todo (até no inverno), 8 empregos e também barateia o mercado local. Rende +40% perto de água. Precisa de energia e água encanada.' },
+
   { id: 'pipe', cat: 'water', type: 'line', layer: 'pipe', icon: '🚰', name: 'Encanamento', cost: 25, unlock: 0, upkeep: 0.5,
     desc: 'Cano subterrâneo. Leva água do poço aos prédios: um prédio recebe água se houver cano colado nele.' },
   { id: 'sewer', cat: 'water', type: 'line', layer: 'sewer', icon: '🟤', name: 'Rede de esgoto', cost: 30, unlock: 0, upkeep: 0.6,
@@ -158,6 +172,14 @@ export const TOOLS = [
   { id: 'airport', cat: 'services', type: 'bld', kind: 'airport', fp: [6, 4], icon: '✈️', name: 'Aeroporto', cost: 900000, unlock: 0, use: 150, wuse: 80, jobs: 400, upkeep: 6000, minPop: 8000, noiseR: 9,
     desc: 'O GRANDE OBJETIVO: uma cidade com aeroporto funcionando vira capital do país. Exige 8.000 habitantes, 150 MW, muita água e estrada; gera turismo, mas custa uma fortuna e faz barulho num raio de 9.' },
 
+  { id: 'plaza', cat: 'services', type: 'bld', kind: 'plaza', icon: '⛲', name: 'Praça', cost: 200, unlock: 0, radius: 5, cov: 'park', upkeep: 4, noRoad: true,
+    desc: 'Pequena praça com chafariz: deixa o povo feliz num raio de 5 (como um parque menor). Barata.' },
+  { id: 'fair', cat: 'services', type: 'bld', kind: 'fair', fp: [2, 1], icon: '🧺', name: 'Feira livre', cost: 450, unlock: 0, radius: 6, cov: 'shop', jobs: 4, upkeep: 8,
+    desc: 'Barracas de frutas e artesanato: atendem como comércio num raio de 6 (os moradores deixam de reclamar da falta de lojas) e dão 4 empregos. Precisa de estrada.' },
+  { id: 'kiosk', cat: 'services', type: 'bld', kind: 'kiosk', icon: '🍹', name: 'Quiosque de praia', cost: 350, unlock: 0, radius: 4, cov: 'shop', jobs: 2, upkeep: 5, earn: 35, needsBeach: true, noRoad: true,
+    desc: 'Coco gelado na areia: $35/mês (mais no verão, menos no inverno) e atende como comércio num raio de 4. Só pode ser construído na PRAIA.' },
+  { id: 'lookout', cat: 'services', type: 'bld', kind: 'lookout', icon: '🔭', name: 'Mirante', cost: 700, unlock: 0, radius: 7, cov: 'park', jobs: 1, upkeep: 8, earn: 30, needsHill: true, noRoad: true,
+    desc: 'Plataforma com luneta no alto do morro: vista linda, felicidade num raio de 7 e $30/mês de turismo. Só pode ser construído em MORRO (2 degraus ou mais).' },
   { id: 'dump', cat: 'trash', type: 'bld', kind: 'dump', fp: [2, 2], icon: '🗑️', name: 'Aterro sanitário', cost: 900, unlock: 30, radius: 5, use: 1, jobs: 3, upkeep: 18, fleet: 2, cap: 4000,
     desc: 'Recolhe o lixo de toda a cidade ligada a ele por estrada, não importa a distância: pode ficar longe das casas! Enche com o tempo. Cheira mal num raio de 5 (o círculo mostrado), então mantenha longe de moradias.' },
   { id: 'burner', cat: 'trash', type: 'bld', kind: 'burner', fp: [2, 2], icon: '♨️', name: 'Usina de incineração', cost: 3500, unlock: 250, radius: 4, power: 10, jobs: 8, upkeep: 60, fleet: 3, cap: 400, burn: 5,
@@ -187,7 +209,8 @@ const REQS = {
 };
 TOOLS.forEach(t => { if (REQS[t.id]) t.req = REQS[t.id]; });
 export const TOOL = Object.fromEntries(TOOLS.map(t => [t.id, t]));
-export const KIND_NAME = { house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
+export const RES_NAME = { forest: 'floresta (árvores)', stone: 'rochas', ore: 'uma jazida de minério', fish: 'cardumes' };
+export const KIND_NAME = { sawmill: 'Serraria', quarry: 'Pedreira', mine: 'Mina', fishport: 'Porto pesqueiro', farm: 'Fazenda', greenhouse: 'Estufa', plaza: 'Praça', fair: 'Feira livre', kiosk: 'Quiosque de praia', lookout: 'Mirante', house: 'Casa', shop: 'Loja', factory: 'Fábrica', coal: 'Usina a carvão', wind: 'Usina eólica', solar: 'Usina solar',
   well: 'Poço artesiano', park: 'Parque', clinic: 'Clínica', school: 'Escola', police: 'Delegacia', fire: 'Bombeiros', radio: 'Estação de rádio',
   cityhall: 'Prefeitura', dump: 'Aterro sanitário', burner: 'Usina de incineração', nuclear: 'Usina nuclear', tower: 'Estação de tratamento de água',
   diesel: 'Gerador a diesel', gas: 'Termelétrica a gás', hydro: 'Hidrelétrica', intake: 'Captação de água', desal: 'Dessalinizadora', stp: 'Estação de esgoto', stadium: 'Estádio', airport: 'Aeroporto' };
