@@ -157,7 +157,7 @@ function start(biomeId, save) {
     world.setGround(...scenery.ground); world.update(dt);
     ambient(dt, { night: city.night, season: sid });
     const ovl = currentOverlay();
-    world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool), ovl === 'sewer' || ['erase', 'erase_sewer'].includes(sel.tool));
+    world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool), ovl === 'pipe' || ovl === 'sewer' || ['erase', 'erase_sewer'].includes(sel.tool));
     world.setNight(nightLevel(city.hour));
     city.update(dt);
     const sdt = city.speed ? dt * city.speed : 0;

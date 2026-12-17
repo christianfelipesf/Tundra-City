@@ -345,9 +345,9 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     DIRS.forEach(([dx, dz], i) => {
       if (!tiles[t.x + dx]?.[t.z + dz]?.pipe) return;
       const h = i % 2 === 0;
-      t.pdeco.push(box(pipeRoot, '#3da5e0', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.05 + yb, cz + dz * 0.25, { emi: 0.5 }));
+      t.pdeco.push(box(pipeRoot, '#3da5e0', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.11 + yb, cz + dz * 0.25, { emi: 0.5 }));
     });
-    t.pdeco.push(box(pipeRoot, '#3da5e0', 0.14, 0.04, 0.14, cx, 0.05 + yb, cz, { emi: 0.5 }));
+    t.pdeco.push(box(pipeRoot, '#3da5e0', 0.14, 0.04, 0.14, cx, 0.11 + yb, cz, { emi: 0.5 }));
   };
   const setPipe = (x, z, on) => {
     const t = tiles[x][z]; t.pipe = on; decoratePipe(t);
