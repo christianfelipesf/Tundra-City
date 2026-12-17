@@ -657,5 +657,6 @@ export default {
  "Imposto": "Impuesto",
  "📜 Leis": "📜 Leyes",
  "Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)": "Abrir la gestión de la ciudad (dinero, impuesto, banco, leyes, metas)",
- "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Impuesto al {0}%: subirlo 1 o 2 puntos (💰 Gestión de la ciudad) aumenta los ingresos. No pases de ~14% o la gente se enfada."
+ "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Impuesto al {0}%: subirlo 1 o 2 puntos (💰 Gestión de la ciudad) aumenta los ingresos. No pases de ~14% o la gente se enfada.",
+ "Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.": "Tubería completa: coloca a la vez el tubo de agua (azul) y el de alcantarillado (marrón). Un edificio recibe agua y vierte sus aguas residuales si hay un tubo pegado a él."
 };

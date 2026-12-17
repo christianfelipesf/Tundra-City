@@ -192,7 +192,7 @@ export class City {
       }
     } else if (d.type === 'line') {
       if (t.b) return { ok: false, reason: Tr("Há um prédio aqui. Passe a ") + (d.layer === 'pole' ? Tr("fiação") : d.layer === 'sewer' ? Tr("rede de esgoto") : Tr("tubulação")) + Tr(" ao lado.") };
-      if (t[d.layer]) return { ok: false, silent: true, reason: '' };
+      if (t[d.layer] && !(d.layer === 'pipe' && !t.sewer)) return { ok: false, silent: true, reason: '' };
     } else if (d.type === 'terrain') {
       if (!t.h) return { ok: false, silent: true, reason: '' };
       if (t.road || t.zone || t.b || t.lot || t.pole) return { ok: false, reason: Tr("Limpe o terreno (demolir) antes de aplainar.") };
@@ -235,7 +235,7 @@ export class City {
     else if (d.type === 'filter') { t.b.filter = true; this.computeCover(); this.say(Tr("🌿 Filtro instalado: a chaminé solta bem menos fumaça."), 'good'); }
     else if (d.type === 'roadmod') { if (d.mod === 'repair') { const n = this.wornCluster(x, z); for (const q of n) { q.age = 0; this.w.setMod(q.x, q.z, 'worn', false); } if (n.length > 1) this.say(Tr`🧰 ${n.length} trechos de rua consertados de uma vez.`, 'good'); } else this.w.setMod(x, z, d.mod, true); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
-    else if (d.type === 'line') this.setLine(d.layer, x, z, true, d.pylon);
+    else if (d.type === 'line') { if (!t[d.layer]) this.setLine(d.layer, x, z, true, d.pylon); if (d.layer === 'pipe' && !t.sewer) this.setLine('sewer', x, z, true); }
     else if (d.type === 'zone') this.w.setZone(x, z, d.zone);
     else {
       const [ox, oz] = this.originOf(d, x, z);
@@ -248,8 +248,9 @@ export class City {
   erase(x, z, only) {
     const t = this.w.tiles[x][z];
     if (only) {            // demolir só uma camada (fiação ou canos)
-      if (!t[only]) return { ok: false, silent: true };
-      this.setLine(only, x, z, false);
+      if (!t[only] && !(only === 'pipe' && t.sewer)) return { ok: false, silent: true };
+      if (t[only]) this.setLine(only, x, z, false);
+      if (only === 'pipe' && t.sewer) this.setLine('sewer', x, z, false);
       return { ok: true };
     }
     if (t.b) {

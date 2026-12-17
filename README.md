@@ -159,3 +159,6 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Na tela ficam só **Demanda**, **Satisfação** e **Pedidos dos moradores**.
 - Clique no 💰 do topo para abrir **🏛️ Gestão da cidade**: caixa, imposto, áreas, 🏦 Banco, 📜 Leis, 📊 Estatísticas, Objetivo, Dicas e Marcos.
 - Caixa negativo: o 💰 pulsa em vermelho e as dicas de recuperação aparecem na tela.
+
+### Encanamento único
+- 🚰 **Encanamento** assenta água e esgoto de uma vez ($45); a ferramenta separada de esgoto saiu da paleta. Remover encanamento tira os dois. Ao usar a ferramenta (ou o mapa 💧) as duas redes aparecem, com a linha azul por cima da marrom.

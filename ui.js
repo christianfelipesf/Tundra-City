@@ -55,7 +55,7 @@ function renderItems() {
   renderTabs();
   if (!ui.cat) return;
   const city = cityRef;
-  TOOLS.filter(t => t.cat === ui.cat).forEach((t, i) => {
+  TOOLS.filter(t => t.cat === ui.cat && !t.hide).forEach((t, i) => {
     const b = document.createElement('button');
     b.className = 'tool' + (sel.tool === t.id ? ' on' : ''); b.dataset.id = t.id; b.title = `${t.name}\n${t.desc}${t.cost >= ASSET_MIN ? Tr`\n🏛️ Imposto de conservação hoje: $${Math.round(city.assetTaxOf(t.cost)).toLocaleString(LOC)}/mês + manutenção` : ''}`;
     b.innerHTML = `<span class="k">${KEYS[i] || ''}</span><span class="ic">${t.icon}</span><span class="nm">${t.name}</span><span class="ct"></span>`;
@@ -149,7 +149,7 @@ export function initUI(city, cam) {
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
-    const i = KEYS.indexOf(k), items = TOOLS.filter(t => t.cat === ui.cat);
+    const i = KEYS.indexOf(k), items = TOOLS.filter(t => t.cat === ui.cat && !t.hide);
     if (i >= 0 && items[i]) { const lr = city.lockReason(items[i]); if (lr) say(Tr`🔒 ${items[i].name} exige: ${lr}. Construa antes.`, 'warn'); else setTool(items[i].id); }
     else if (k === 'tab') { e.preventDefault(); const n = CATS.findIndex(c => c.id === ui.cat); openCat(CATS[(n + 1) % CATS.length].id); }
     else if (k === 'x' || k === 'delete') setTool('erase');
@@ -224,7 +224,7 @@ export function updateUI(city) {
     setText(b.querySelector('.ct'), locked ? (lr => '🔒 ' + (lr.length > 18 ? lr.slice(0, 17) + '…' : lr))(city.lockReason(t)) : (cost === '' ? '' : (t.type === 'buy' ? (p => p.length ? Tr("a partir de $") + Math.min(...p) : Tr("sem áreas à venda"))([...Array(NCH * NCH).keys()].filter(ci => city.plotState(ci) === 'buy').map(ci => city.plotCost(ci))) : '$' + cost)));
   });
   document.querySelectorAll('.tab').forEach(t => {
-    const items = TOOLS.filter(x => x.cat === t.dataset.cat);
+    const items = TOOLS.filter(x => x.cat === t.dataset.cat && !x.hide);
     
   });
   $('#fdel').classList.toggle('on', sel.tool === 'erase');

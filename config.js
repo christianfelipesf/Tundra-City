@@ -163,9 +163,9 @@ export const TOOLS = [
   { id: 'greenhouse', cat: 'econ', type: 'bld', kind: 'greenhouse', fp: [2, 2], icon: '🥬', name: Tr("Estufa"), cost: 2500, unlock: 0, use: 3, wuse: 3, jobs: 8, upkeep: 28, earn: 150, farm: 1,
     desc: Tr("Cultivo protegido: $150/mês o ano todo (até no inverno), 8 empregos e também barateia o mercado local. Rende +40% perto de água. Precisa de energia e água encanada.") },
 
-  { id: 'pipe', cat: 'water', type: 'line', layer: 'pipe', icon: '🚰', name: Tr("Encanamento"), cost: 25, unlock: 0, upkeep: 0.5,
-    desc: Tr("Cano subterrâneo. Leva água do poço aos prédios: um prédio recebe água se houver cano colado nele.") },
-  { id: 'sewer', cat: 'water', type: 'line', layer: 'sewer', icon: '🟤', name: Tr("Rede de esgoto"), cost: 30, unlock: 0, upkeep: 0.6,
+  { id: 'pipe', cat: 'water', type: 'line', layer: 'pipe', icon: '🚰', name: Tr("Encanamento"), cost: 45, unlock: 0, upkeep: 0.5,
+    desc: Tr("Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.") },
+  { id: 'sewer', hide: true, cat: 'water', type: 'line', layer: 'sewer', icon: '🟤', name: Tr("Rede de esgoto"), cost: 30, unlock: 0, upkeep: 0.6,
     desc: Tr("Cano de esgoto subterrâneo (marrom). Leva o esgoto dos prédios até a estação de tratamento: prédio ligado à rede e à estação não reclama de esgoto.") },
   { id: 'stp', cat: 'water', type: 'bld', kind: 'stp', fp: [2, 2], icon: '♻️', name: Tr("Estação de tratamento de esgoto"), cost: 7000, unlock: 0, sewcap: 100, use: 6, jobs: 5, upkeep: 150, smog: 3,
     desc: Tr("Trata o esgoto da rede ligada a ela (100 de água usada). Cheira mal num raio de 3. Cresce com a cidade, mas fica mais cara de manter. Precisa de estrada e energia.") },

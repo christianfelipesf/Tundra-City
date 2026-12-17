@@ -657,5 +657,6 @@ export default {
  "Imposto": "Tax",
  "📜 Leis": "📜 Laws",
  "Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)": "Open city management (money, tax, bank, laws, goals)",
- "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Tax at {0}%: raising it 1 or 2 points (💰 City management) boosts revenue. Don't go past ~14% or people get unhappy."
+ "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Tax at {0}%: raising it 1 or 2 points (💰 City management) boosts revenue. Don't go past ~14% or people get unhappy.",
+ "Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.": "Full plumbing: lays the water pipe (blue) and the sewer pipe (brown) at the same time. A building gets water and dumps its sewage if a pipe touches it."
 };
