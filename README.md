@@ -134,3 +134,6 @@ Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutençã
 
 ## Acabamento visual
 - Sombras suaves sob os prédios (manchas planas, baratas para celular), bruma marrom sobre as casas atingidas pela fumaça, pedestres minúsculos nas ruas (`people.js`, somem de madrugada) e rotatória/faixa de pedestres mais visíveis.
+
+## Menu de pausa (Esc ou ☰)
+Esc (ou o botão ☰ da barra) pausa o jogo e abre o menu: continuar, saves, como jogar, **gráficos** (qualidade alta/média/baixa, sombras, pedestres, carros, chuva e neve, rolagem pelas bordas), **som** (volume, ambiente, efeitos), **idioma** (o menu tem português e inglês; o texto do jogo ainda é só em português), versão (`VERSION` em `config.js`) e link do desenvolvedor. As opções ficam guardadas no navegador (`settings.js`). Esc fecha primeiro qualquer janela aberta; sem janela, abre o menu.

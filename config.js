@@ -296,3 +296,7 @@ export const EVENTS = [
   { id: 'storm', w: 2, text: '⛈️ Tempestade! Os reparos custaram caro.', money: pop => -(200 + pop * 1.2), minPop: 150 },
   { id: 'fine', w: 1, text: '🌫️ Multa ambiental: a poluição da cidade chegou aos jornais.', money: pop => -(150 + pop * 0.8), minPop: 500, smog: true },
 ];
+
+export const VERSION = '1.4';
+export const VERSION_DATE = 'dezembro de 2026';
+export const DEV_URL = 'https://sobrechr.web.app/';

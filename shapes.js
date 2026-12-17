@@ -62,6 +62,8 @@ export function softTexture() {
 
 // manchas planas e suaves (sombra sob prédios, bruma de poluição): uma malha-fonte por cor
 const blobs = new Map();
+let shadowsOn = true;
+export function setShadows(on) { shadowsOn = on; for (const [k, s] of blobs) if (k.startsWith('#000000')) s.material.alpha = on ? s.material.metadata.a : 0; }
 export function blob(parent, hex, alpha, w, d, x, y, z) {
   const k = hex + '|' + alpha;
   let src = blobs.get(k);
@@ -69,7 +71,7 @@ export function blob(parent, hex, alpha, w, d, x, y, z) {
     src = B.MeshBuilder.CreateGround('blob', { width: 1, height: 1 }, scene);
     const m = new B.StandardMaterial('blobm' + k, scene);
     m.diffuseColor = B.Color3.Black(); m.specularColor = B.Color3.Black(); m.emissiveColor = B.Color3.FromHexString(hex); m.disableLighting = true;
-    m.opacityTexture = softTexture(); m.alpha = alpha; m.zOffset = -2; m.backFaceCulling = false;
+    m.opacityTexture = softTexture(); m.alpha = hex === '#000000' && !shadowsOn ? 0 : alpha; m.metadata = { a: alpha }; m.zOffset = -2; m.backFaceCulling = false;
     src.material = m; src.isVisible = false; src.isPickable = false; blobs.set(k, src);
   }
   const i = src.createInstance('blob'); i.parent = parent; i.position.set(x, y, z); i.scaling.set(w, 1, d); i.isPickable = false;

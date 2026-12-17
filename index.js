@@ -1,6 +1,6 @@
 import { createScenery } from './scenery.js';
 import { createWeather } from './weather.js';
-import { initShapes } from './shapes.js';
+import { initShapes, setShadows } from './shapes.js';
 import { createWorld } from './world.js';
 import { createIcons } from './icons.js';
 import { createCars } from './cars.js';
@@ -13,7 +13,9 @@ import { createOverlay } from './overlay.js';
 import { BIOMES, AREA, NCH } from './config.js';
 import { createPlots } from './plots.js';
 import { serialize, migrate, apply, AUTO_KEY } from './save.js';
-import { sfx, isMuted, setMuted, ambient } from './audio.js';
+import { sfx, isMuted, setMuted, ambient, applyAudioSettings } from './audio.js';
+import { settings, onSettings } from './settings.js';
+import { setupMenu } from './menu.js';
 import { initUI, updateUI, say, currentOverlay, sel } from './ui.js';
 
 const $ = s => document.querySelector(s);
@@ -41,6 +43,16 @@ const saveToBrowser = () => {
   if (!cur || !allowSave || cur.city.over || !cur.city.buildings.length) return false;
   try { localStorage.setItem(AUTO_KEY, JSON.stringify(serialize(cur.city, cur.biomeId))); return true; } catch { return false; }
 };
+let applyCur = () => {};
+onSettings(() => applyCur());
+let prevSpeed = 0;
+setupMenu({
+  canOpen: () => !!cur && !cur.city.over,
+  pause: () => { prevSpeed = cur.city.speed; document.querySelector('[data-sp="0"]')?.click(); },
+  resume: () => { if (prevSpeed) document.querySelector(`[data-sp="${prevSpeed}"]`)?.click(); },
+  openSaves: () => $('#save').click(),
+  openHelp: () => $('#help').click(),
+});
 const sm = $('#savemenu');
 function refreshMenu() {
   const a = readAuto();
@@ -103,6 +115,8 @@ function start(biomeId, save) {
   const scene = new BABYLON.Scene(engine);
   initShapes(scene);
 
+  applyCur = () => { engine.setHardwareScalingLevel({ high: 1, mid: 1.35, low: 1.9 }[settings.quality] || 1); setShadows(settings.shadows); applyAudioSettings(settings); window.dispatchEvent(new Event('tc-edge')); };
+  applyCur();
   const scenery = createScenery(scene, biome);
   const weather = createWeather(scene);
   const revealed = [biome.start];
@@ -133,7 +147,7 @@ function start(biomeId, save) {
     if (sid !== lastSeason) { lastSeason = sid; scenery.setSeason(sid, firstFrame); world.setFrozen(sid === 'winter'); }
     firstFrame = false;
     scenery.setSmog(city.smogK, !!city.weather && ['rain', 'snowstorm'].includes(city.weather.kind));
-    weather.update(city.weather?.kind, cam.target);
+    weather.update(settings.weather ? city.weather?.kind : null, cam.target);
     scenery.update(cam.target, city.hour, dt);
     world.setGround(...scenery.ground); world.update(dt);
     ambient(dt, { night: city.night, season: sid });
@@ -141,9 +155,9 @@ function start(biomeId, save) {
     world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool));
     city.update(dt);
     const sdt = city.speed ? dt * city.speed : 0;
-    cars.update(sdt, Math.min(40, Math.floor(city.pop / 10)));
+    cars.update(sdt, settings.cars ? Math.min(40, Math.floor(city.pop / 10)) : 0);
     vehicles.update(sdt);
-    pTime += sdt; people.update(sdt, Math.min(30, Math.floor(city.pop / 12)), city.hour, pTime);
+    pTime += sdt; people.update(sdt, settings.people ? Math.min(30, Math.floor(city.pop / 12)) : 0, city.hour, pTime);
     if (city.month !== lastMonth) { lastMonth = city.month; autosave(); }
     plots.update(sel.tool === 'buy' ? 'buy' : null);
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }

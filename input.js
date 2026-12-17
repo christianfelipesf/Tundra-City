@@ -168,6 +168,7 @@ export function setupInput(scene, canvas, city, cam) {
   canvas.addEventListener('pointerleave', () => { hover = null; });
   // rolagem pelas bordas (como no Cities: Skylines): encostar o mouse na borda da janela move a câmera. Tecla G liga/desliga.
   let edgeOn = localStorage.getItem('tc_edge') !== '0';
+  window.addEventListener('tc-edge', () => { edgeOn = localStorage.getItem('tc_edge') !== '0'; setEdge(0, 0); });
   const EDGE = 12, setEdge = (x, z) => cam.setEdge(x, z);
   const modalOpen = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'win', 'over'].some(id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
   window.addEventListener('pointermove', e => {
