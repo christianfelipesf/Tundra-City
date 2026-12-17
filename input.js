@@ -1,3 +1,4 @@
+import { Tr } from './i18n.js';
 import { SIZE, TOOL, CHUNK } from './config.js';
 import { sfx } from './audio.js';
 import { sel, pin, say, showInfo, showPin } from './ui.js';
@@ -179,7 +180,7 @@ export function setupInput(scene, canvas, city, cam) {
   });
   document.addEventListener('mouseleave', () => setEdge(0, 0));
   window.addEventListener('blur', () => setEdge(0, 0));
-  window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) { edgeOn = !edgeOn; localStorage.setItem('tc_edge', edgeOn ? '1' : '0'); setEdge(0, 0); say(edgeOn ? '🖱️ Rolagem pelas bordas: ligada (G desliga)' : '🖱️ Rolagem pelas bordas: desligada (G liga)', ''); } });
+  window.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) { edgeOn = !edgeOn; localStorage.setItem('tc_edge', edgeOn ? '1' : '0'); setEdge(0, 0); say(edgeOn ? Tr("🖱️ Rolagem pelas bordas: ligada (G desliga)") : Tr("🖱️ Rolagem pelas bordas: desligada (G liga)"), ''); } });
   window.addEventListener('blur', () => { rdown = null; mdown = false; down = false; last = null; if (drag) { drag = null; endPath(); } });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -188,7 +189,7 @@ export function setupInput(scene, canvas, city, cam) {
     const d = sel.tool && TOOL[sel.tool];
     if (!d || d.type !== 'buy') ghost.scaling.set(1, 1, 1);
     if (pin.tile && !sel.tool) {
-      showPin(city.describe(pin.tile[0], pin.tile[1]) || '<i>Terreno vazio</i>');
+      showPin(city.describe(pin.tile[0], pin.tile[1]) || Tr("<i>Terreno vazio</i>"));
       ghost.isVisible = true; ghost.position.set(pin.tile[0] + 0.5, 0.06, pin.tile[1] + 0.5); ghostMat.diffuseColor = new B.Color3(0.3, 0.6, 1);
     } else { showPin(null); if (!sel.tool) ghost.isVisible = false; }
     if (!hover) { if (!(pin.tile && !sel.tool)) ghost.isVisible = false; ring.isVisible = false; showInfo(null); return; }

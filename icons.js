@@ -1,4 +1,5 @@
 // Balões de pedido (emoji) que flutuam sobre os prédios com problemas.
+import { Tr } from './i18n.js';
 import { NEEDS, EXTRA_ICONS } from './config.js';
 
 const B = BABYLON;
@@ -12,7 +13,7 @@ export function createIcons(scene) {
     ctx.fillStyle = 'rgba(255,252,240,0.96)'; ctx.strokeStyle = 'rgba(60,40,20,0.85)'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(64, 58, 48, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(48, 100); ctx.lineTo(64, 124); ctx.lineTo(80, 100); ctx.closePath(); ctx.fill();
-    ctx.font = '60px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.font = Tr("60px \"Apple Color Emoji\",\"Segoe UI Emoji\",\"Noto Color Emoji\",sans-serif");
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
     ctx.fillText(emoji, 64, 62); tex.update(); tex.hasAlpha = true;
     const m = new B.StandardMaterial('icm' + key, scene);
