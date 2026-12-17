@@ -172,7 +172,7 @@ function start(biomeId, save, opts = {}) {
     if (sid !== lastSeason) { lastSeason = sid; scenery.setSeason(sid, firstFrame); world.setFrozen(sid === 'winter'); }
     firstFrame = false;
     scenery.setSmog(city.smogK, !!city.weather && ['rain', 'snowstorm'].includes(city.weather.kind));
-    weather.update(settings.weather ? city.weather?.kind : null, cam.target);
+    weather.update(settings.weather && !opts.menu ? city.weather?.kind : null, cam.target, scene.activeCamera.radius * Math.sin(scene.activeCamera.beta), scene.activeCamera.alpha);   // fundo do menu: sem chuva/neve
     scenery.update(cam.target, city.hour, dt);
     world.setGround(...scenery.ground); world.update(dt);
     ambient(dt, { night: city.night, season: sid });
