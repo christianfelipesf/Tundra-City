@@ -622,5 +622,7 @@ export default {
  "casa reclama": "home complains",
  "lago congelado": "frozen lake",
  "lixo acumulado": "garbage piled up",
- "sem policiamento": "no policing"
+ "sem policiamento": "no policing",
+ "Emissário de esgoto": "Sewage outfall",
+ "Joga o esgoto direto no mar ou num lago, sem tratar: não precisa de Prefeitura nem de energia e dá conta de 40 de água usada. Cheira mal num raio de 4 e suja a orla. Solução barata para o começo: depois troque por uma estação de tratamento.": "Dumps sewage straight into the sea or a lake, untreated: needs no City Hall and no power, and handles 40 of used water. Smells bad within a radius of 4 and fouls the shore. A cheap early solution: replace it later with a treatment plant."
 };

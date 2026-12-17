@@ -11,7 +11,7 @@ import { City } from './city.js';
 import { setupCamera } from './camera.js';
 import { setupInput } from './input.js';
 import { createOverlay } from './overlay.js';
-import { BIOMES, AREA, NCH } from './config.js';
+import { BIOMES, AREA, NCH, nightLevel } from './config.js';
 import { createPlots } from './plots.js';
 import { serialize, migrate, apply, AUTO_KEY } from './save.js';
 import { sfx, isMuted, setMuted, ambient, applyAudioSettings } from './audio.js';
@@ -155,7 +155,8 @@ function start(biomeId, save) {
     world.setGround(...scenery.ground); world.update(dt);
     ambient(dt, { night: city.night, season: sid });
     const ovl = currentOverlay();
-    world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool));
+    world.setPipesVisible(ovl === 'pipe' || ['erase', 'erase_pipe'].includes(sel.tool), ovl === 'sewer' || ['erase', 'erase_sewer'].includes(sel.tool));
+    world.setNight(nightLevel(city.hour));
     city.update(dt);
     const sdt = city.speed ? dt * city.speed : 0;
     cars.update(sdt, settings.cars ? Math.min(40, Math.floor(city.pop / 10)) : 0);

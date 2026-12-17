@@ -353,6 +353,7 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     const t = tiles[x][z]; t.pipe = on; decoratePipe(t);
     for (const [dx, dz] of DIRS) { const n = tiles[x + dx]?.[z + dz]; if (n?.pipe) decoratePipe(n); }
   };
+  const sewerRoot = new B.TransformNode('sewers', scene); sewerRoot.setEnabled(false);
   const decorateSewer = t => {   // esgoto: marrom, mais baixo que a água, no mesmo grupo dos canos
     t.qdeco.forEach(d => d.dispose()); t.qdeco.length = 0;
     if (!t.sewer) return;
@@ -360,15 +361,22 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     DIRS.forEach(([dx, dz], i) => {
       if (!tiles[t.x + dx]?.[t.z + dz]?.sewer) return;
       const h = i % 2 === 0;
-      t.qdeco.push(box(pipeRoot, '#8a5a2b', h ? 0.5 : 0.1, 0.03, h ? 0.1 : 0.5, cx + dx * 0.25, 0.03 + yb, cz + dz * 0.25, { emi: 0.4 }));
+      t.qdeco.push(box(sewerRoot, '#c27a2e', h ? 0.5 : 0.16, 0.05, h ? 0.16 : 0.5, cx + dx * 0.25, 0.06 + yb, cz + dz * 0.25, { emi: 0.75 }));
     });
-    t.qdeco.push(box(pipeRoot, '#8a5a2b', 0.14, 0.04, 0.14, cx, 0.03 + yb, cz, { emi: 0.4 }));
+    t.qdeco.push(box(sewerRoot, '#c27a2e', 0.2, 0.06, 0.2, cx, 0.06 + yb, cz, { emi: 0.75 }));
   };
   const setSewer = (x, z, on) => {
     const t = tiles[x][z]; t.sewer = on; decorateSewer(t);
     for (const [dx, dz] of DIRS) { const n = tiles[x + dx]?.[z + dz]; if (n?.sewer) decorateSewer(n); }
   };
-  const setPipesVisible = v => pipeRoot.setEnabled(v);
+  const setPipesVisible = (v, s = false) => { pipeRoot.setEnabled(!!v); sewerRoot.setEnabled(!!s); };
+  // a água rasa/gelo tem brilho próprio: sem apagar à noite eles ficam fosforescentes ao lado do mar escuro
+  const GLOW = ['shallow', 'shallow2', 'lake', 'ice'];
+  let nightK = -1;
+  const setNight = n => {
+    n = Math.round(n * 20) / 20; if (n === nightK) return; nightK = n;
+    for (const k of GLOW) { const [hex, , , , emi] = KINDS[k]; const m = mat(hex, emi); const c0 = B.Color3.FromHexString(hex); m.emissiveColor = c0.scale(emi * (1 - 0.97 * n)); m.diffuseColor = c0.scale(1 - 0.5 * n); }
+  };
 
   // aplaina um degrau do morro (o tile precisa estar vazio)
   const setHeight = (x, z, h) => {
@@ -408,5 +416,5 @@ export function createWorld(scene, biome, revealed = [biome.start]) {
     for (const f of foam) { const k = (Math.sin(tt * 1.1 + f.ph) + 1) / 2; f.m.position.x = f.x0 - 0.35 + k * 0.3; f.m.scaling.x = 0.12 + k * 0.1; }
   };
 
-  return { tiles, inB, yOf, setHeight, clearRes, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setMod, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible };
+  return { tiles, inB, yOf, setHeight, clearRes, reveal, refreshLamps, setFrozen, setGround, update, setRoad, setMod, setZone, setLot, setPole, poleNeighbors, setPipe, setSewer, setPipesVisible, setNight };
 }

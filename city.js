@@ -303,7 +303,7 @@ export class City {
   radiusOf(b) { return (this.def(b).radius || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'radius') : 1); }
   jobsOf(b) { return (this.def(b)?.jobs || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'jobs') : 1); }
   fleetOf(b) { return (this.def(b).fleet || 1) * (TIER_NAMES[b.kind] ? this.tm(b, 'fleet') : 1); }
-  smokes(b) { return !!(this.def(b)?.smog || b.kind === 'factory' || b.kind === 'dump' || b.kind === 'burner'); }
+  smokes(b) { return !this.def(b)?.sewcap && !!(this.def(b)?.smog || b.kind === 'factory' || b.kind === 'dump' || b.kind === 'burner'); }
   upkeepOf(b) { return (b.filter ? 4 : 0) + (this.def(b).upkeep || 0) * (TIER_NAMES[b.kind] ? this.tm(b, 'upkeep') : 1); }
   nameOf(b) { return TIER_NAMES[b.kind]?.[(b.level || 1) - 1] || KIND_NAME[b.kind]; }
   def(b) { return TOOLS.find(t => t.kind === b.kind); }
@@ -479,7 +479,7 @@ export class City {
     for (const b of this.buildings) {
       const d = this.def(b), at = this.attachB(b, 'sewer');
       b.sa = at;
-      if (d?.sewcap) { if (b.powered && at.length) sup[at[0]] += d.sewcap * this.tm(b, 'cap'); b.sewered = true; }
+      if (d?.sewcap) { if ((b.powered || d.noPower) && at.length) sup[at[0]] += d.sewcap * this.tm(b, 'cap'); b.sewered = true; }
       else if (this.waterOf(b) > 0 && !d?.wsupply) cons.push(b);
       else b.sewered = true;
     }
@@ -1065,7 +1065,7 @@ export class City {
       const d = this.def(b);
       const needs = layer === 'pole' ? (this.useOf(b) > 0 || d?.power) : layer === 'sewer' ? (this.waterOf(b) > 0 && !d?.wsupply || d?.sewcap) : (this.waterOf(b) > 0 || d?.wsupply);
       if (!needs) continue;
-      const ok = layer === 'pole' ? b.powered : layer === 'sewer' ? (d?.sewcap ? b.powered : b.sewered) : (d?.wsupply ? b.powered : b.watered);
+      const ok = layer === 'pole' ? b.powered : layer === 'sewer' ? (d?.sewcap ? (b.powered || d.noPower) : b.sewered) : (d?.wsupply ? b.powered : b.watered);
       out[b.x * SIZE + b.z] = ok ? 1 : 3;
     }
     return out;
@@ -1138,7 +1138,7 @@ export class City {
         if (d?.fleet) L.push(Tr`Veículos: ${this.fleetOf(b) - b.busy}/${this.fleetOf(b)} disponíveis`);
         if (this.smokes(b)) L.push(b.filter ? Tr("🌿 Filtro de chaminé instalado (−60% de poluição)") : Tr("🏭 Solta fumaça — dá para instalar 🌿 Filtro (aba Lixo)"));
         if (TIER_NAMES[b.kind]) L.push(Tr`🏗️ Porte ${b.level}/3 — evolui com a cidade (alcance ${Math.round(this.radiusOf(b))}, manutenção $${Math.round(this.upkeepOf(b))}/mês)`);
-        if (d?.sewcap) L.push(Tr`Trata ${Math.round(d.sewcap * this.tm(b, 'cap'))} de esgoto`, b.powered ? Tr("✅ Funcionando") : Tr("🔌 Sem energia"));
+        if (d?.sewcap) L.push(Tr`Trata ${Math.round(d.sewcap * this.tm(b, 'cap'))} de esgoto`, (b.powered || d.noPower) ? Tr("✅ Funcionando") : Tr("🔌 Sem energia"));
         if (b.kind === 'airport') L.push(b.working ? Tr("✈️ Funcionando: a cidade é a capital do país!") : Tr("⚠️ Precisa de energia e água para operar"));
         if (b.kind === 'dump' || b.kind === 'burner') L.push(Tr`🗑️ Armazenado: ${Math.round(b.stock)}/${d.cap}${b.full ? Tr(" (CHEIO)") : ''}`);
         if (b.kind === 'burner') L.push(b.stock > 0 ? Tr("♨️ Queimando lixo: gera energia") : Tr("⚠️ Sem lixo para queimar: não gera energia"));

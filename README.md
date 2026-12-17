@@ -140,3 +140,8 @@ Esc (ou o botão ☰ da barra) pausa o jogo e abre o menu: continuar, saves, com
 
 ## Idiomas (pt-BR, English, Español)
 O texto original do código é em português. Todo texto visível passa por `Tr('texto')` ou, com valores, por `` Tr`Faltam ${n} casas` `` (em `i18n.js`). A tradução é procurada em `lang/en.js` e `lang/es.js`, cujas chaves são o texto em português (modelos usam `{0}`, `{1}`… no lugar dos valores, e a tradução pode reordenar). Texto sem tradução aparece em português, então nada quebra. O HTML estático (`index.html`) é traduzido ao iniciar (`translateDOM`) pelo texto de cada trecho. Para um texto novo: escreva em português dentro de `Tr(...)` e acrescente a chave nos dois arquivos de `lang/`. O idioma fica em `tc_settings` (menu Esc) e também muda o formato dos números.
+
+## Esgoto simples e correções
+- 🌊 **Emissário de esgoto** (aba Água): joga o esgoto direto no mar/lago, sem Prefeitura e sem energia (40 de água usada), mas cheira mal num raio de 4. A estação de tratamento (precisa da Prefeitura) continua sendo a solução limpa.
+- A rede de esgoto agora aparece (mais grossa, laranja) quando a ferramenta ou o mapa de esgoto está ativo; os canos de água só aparecem com a água.
+- À noite, a água rasa e o gelo da beira do mar escurecem junto com o mar (antes brilhavam).
