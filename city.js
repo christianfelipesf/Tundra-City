@@ -1,4 +1,5 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
+import { Tr, LOC } from './i18n.js';
 import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, RES_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
   plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate, WEATHER, FESTS, NAMES, ROAD_WEAR } from './config.js';
@@ -108,62 +109,62 @@ export class City {
     if (!t || !d) return { ok: false, reason: '' };
     if (d.type === 'erase') { const any = d.only ? t[d.only] : (t.b || t.pole || t.pipe || t.sewer || t.zone || t.road); return { ok: !!any, silent: !any, reason: '' }; }
     const lr = this.lockReason(d);
-    if (lr) return { ok: false, reason: `🔒 ${d.name} exige: ${lr}. Construa antes.` };
-    if (d.unique && this.buildings.some(b => b.kind === d.kind)) return { ok: false, reason: `${d.name}: a cidade só pode ter uma.` };
+    if (lr) return { ok: false, reason: Tr`🔒 ${d.name} exige: ${lr}. Construa antes.` };
+    if (d.unique && this.buildings.some(b => b.kind === d.kind)) return { ok: false, reason: Tr`${d.name}: a cidade só pode ter uma.` };
     if (d.type === 'buy') {
       const ci = chunkOf(x, z), st = this.plotState(ci);
       if (st === 'own') return { ok: false, silent: true, reason: '' };
-      if (st === 'far') return { ok: false, reason: 'Só dá para comprar áreas coladas na sua região.' };
-      if (st === 'empty') return { ok: false, reason: 'Essa área é só água/pedra: não dá para construir.' };
+      if (st === 'far') return { ok: false, reason: Tr("Só dá para comprar áreas coladas na sua região.") };
+      if (st === 'empty') return { ok: false, reason: Tr("Essa área é só água/pedra: não dá para construir.") };
       const cost = this.plotCost(ci);
-      return this.money < cost ? { ok: false, reason: `Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
+      return this.money < cost ? { ok: false, reason: Tr`Falta dinheiro ($${cost}).`, cost } : { ok: true, cost };
     }
-    if (!this.own(x, z)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
-    if (t.block && !(d.type === 'road' && t.river) && !(d.type === 'line' && d.layer !== 'pole' && t.river && t.road)) return { ok: false, reason: d.type === 'road' ? 'Só dá para fazer ponte sobre o rio.' : `Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
-    if (d.minPop && this.pop < d.minPop) return { ok: false, reason: `${d.name} só pode ser construído com ${d.minPop.toLocaleString('pt-BR')} habitantes (a cidade tem ${this.pop.toLocaleString('pt-BR')}).` };
-    if (d.needsWater && !this.nearWater(x, z)) return { ok: false, reason: `${d.name} precisa ficar junto à água (mar ou lago, até 2 casas).` };
-    if (this.over) return { ok: false, reason: 'A cidade faliu.' };
+    if (!this.own(x, z)) return { ok: false, reason: Tr("Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).") };
+    if (t.block && !(d.type === 'road' && t.river) && !(d.type === 'line' && d.layer !== 'pole' && t.river && t.road)) return { ok: false, reason: d.type === 'road' ? Tr("Só dá para fazer ponte sobre o rio.") : Tr`Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
+    if (d.minPop && this.pop < d.minPop) return { ok: false, reason: Tr`${d.name} só pode ser construído com ${d.minPop.toLocaleString(LOC)} habitantes (a cidade tem ${this.pop.toLocaleString(LOC)}).` };
+    if (d.needsWater && !this.nearWater(x, z)) return { ok: false, reason: Tr`${d.name} precisa ficar junto à água (mar ou lago, até 2 casas).` };
+    if (this.over) return { ok: false, reason: Tr("A cidade faliu.") };
     const cost = this.cost(id, t);
     if (d.type === 'road') {
-      if (t.zone || t.b || t.lot) return { ok: false, reason: 'Tile ocupado. Demolir primeiro.' };
+      if (t.zone || t.b || t.lot) return { ok: false, reason: Tr("Tile ocupado. Demolir primeiro.") };
       if (tierOf(t.road) >= tierOf(d.road)) return { ok: false, silent: true, reason: '' };
     } else if (d.type === 'filter') {
-      if (!t.b || !this.smokes(t.b)) return { ok: false, reason: 'O filtro vai em usina, fábrica, lixão ou incinerador (clique no prédio).' };
+      if (!t.b || !this.smokes(t.b)) return { ok: false, reason: Tr("O filtro vai em usina, fábrica, lixão ou incinerador (clique no prédio).") };
       if (t.b.filter) return { ok: false, silent: true, reason: '' };
     } else if (d.type === 'roadmod') {
-      if (!t.road) return { ok: false, reason: `${d.name}: só dá para colocar sobre uma rua.` };
+      if (!t.road) return { ok: false, reason: Tr`${d.name}: só dá para colocar sobre uma rua.` };
       if (d.mod === 'repair') { if (!t.worn) return { ok: false, silent: true, reason: '' }; }
       else {
         if (t[d.mod]) return { ok: false, silent: true, reason: '' };
-        if (d.mod === 'rb' && DIRS.filter(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.road).length < 3) return { ok: false, reason: 'Rotatória só em cruzamento (3 ou mais ruas se encontrando).' };
-        if (d.mod === 'rb' && t.river) return { ok: false, reason: 'Não dá para fazer rotatória em ponte.' };
+        if (d.mod === 'rb' && DIRS.filter(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.road).length < 3) return { ok: false, reason: Tr("Rotatória só em cruzamento (3 ou mais ruas se encontrando).") };
+        if (d.mod === 'rb' && t.river) return { ok: false, reason: Tr("Não dá para fazer rotatória em ponte.") };
       }
     } else if (d.type === 'line') {
-      if (t.b) return { ok: false, reason: 'Há um prédio aqui. Passe a ' + (d.layer === 'pole' ? 'fiação' : d.layer === 'sewer' ? 'rede de esgoto' : 'tubulação') + ' ao lado.' };
+      if (t.b) return { ok: false, reason: Tr("Há um prédio aqui. Passe a ") + (d.layer === 'pole' ? Tr("fiação") : d.layer === 'sewer' ? Tr("rede de esgoto") : Tr("tubulação")) + Tr(" ao lado.") };
       if (t[d.layer]) return { ok: false, silent: true, reason: '' };
     } else if (d.type === 'terrain') {
       if (!t.h) return { ok: false, silent: true, reason: '' };
-      if (t.road || t.zone || t.b || t.lot || t.pole) return { ok: false, reason: 'Limpe o terreno (demolir) antes de aplainar.' };
+      if (t.road || t.zone || t.b || t.lot || t.pole) return { ok: false, reason: Tr("Limpe o terreno (demolir) antes de aplainar.") };
     } else if (d.type === 'zone') {
-      if (t.road || t.b || t.lot) return { ok: false, reason: 'Tile ocupado.' };
-      if (!this.adjRoad(x, z) && t.zone !== d.zone) return { ok: false, reason: 'Zonas precisam encostar numa estrada. Faça a rua primeiro!' };
+      if (t.road || t.b || t.lot) return { ok: false, reason: Tr("Tile ocupado.") };
+      if (!this.adjRoad(x, z) && t.zone !== d.zone) return { ok: false, reason: Tr("Zonas precisam encostar numa estrada. Faça a rua primeiro!") };
       if (t.zone === d.zone) return { ok: false, silent: true, reason: '' };
-      if (t.zone && t.b) return { ok: false, reason: 'Já tem prédio: demolir primeiro.' };
+      if (t.zone && t.b) return { ok: false, reason: Tr("Já tem prédio: demolir primeiro.") };
     } else if (d.type === 'bld') {
       const [ox, oz] = this.originOf(d, x, z), cells = this.cellsAt(d.kind, ox, oz), big = cells.length > 1;
       for (const [cx, cz] of cells) {
         const q = this.w.tiles[cx]?.[cz];
-        if (q && !d.uneven && q.h !== this.w.tiles[ox][oz].h && !q.block) return { ok: false, reason: `${d.name} precisa de terreno plano: aplaine o morro (aba Demolir → ⛏️ Aplainar).` };
-        if (!q || q.block) return { ok: false, reason: big ? `${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas: não cabe aqui (água ou fora do mapa).` : 'Terreno bloqueado.' };
-        if (!this.own(cx, cz)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
-        if (q.road || q.zone || q.b || q.lot || q.pole) return { ok: false, reason: big ? `${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas livres.` : 'Precisa de um terreno livre.' };
+        if (q && !d.uneven && q.h !== this.w.tiles[ox][oz].h && !q.block) return { ok: false, reason: Tr`${d.name} precisa de terreno plano: aplaine o morro (aba Demolir → ⛏️ Aplainar).` };
+        if (!q || q.block) return { ok: false, reason: big ? Tr`${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas: não cabe aqui (água ou fora do mapa).` : Tr("Terreno bloqueado.") };
+        if (!this.own(cx, cz)) return { ok: false, reason: Tr("Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).") };
+        if (q.road || q.zone || q.b || q.lot || q.pole) return { ok: false, reason: big ? Tr`${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas livres.` : Tr("Precisa de um terreno livre.") };
       }
-      if (d.needsRes && this.resNear(d.needsRes, cells, d.resR || 3) < 2) return { ok: false, reason: `${d.name} precisa de ${RES_NAME[d.needsRes]} por perto (2+ casas num raio de ${d.resR || 3}). Explore o mapa: ${d.needsRes === 'ore' ? 'as jazidas ficam fora da área inicial' : 'procure o recurso no terreno'}.` };
-      if (d.needsBeach && !this.nearBeach(cells)) return { ok: false, reason: `${d.name} só pode ser construído na praia.` };
-      if (d.needsHill && !cells.some(([cx, cz]) => this.w.tiles[cx][cz].h >= 2)) return { ok: false, reason: `${d.name} só pode ser construído em cima de um morro (2 degraus ou mais).` };
-      if (!d.noRoad && !cells.some(([cx, cz]) => this.adjRoad(cx, cz))) return { ok: false, reason: 'Precisa ficar ao lado de uma estrada.' };
+      if (d.needsRes && this.resNear(d.needsRes, cells, d.resR || 3) < 2) return { ok: false, reason: Tr`${d.name} precisa de ${RES_NAME[d.needsRes]} por perto (2+ casas num raio de ${d.resR || 3}). Explore o mapa: ${d.needsRes === 'ore' ? Tr("as jazidas ficam fora da área inicial") : Tr("procure o recurso no terreno")}.` };
+      if (d.needsBeach && !this.nearBeach(cells)) return { ok: false, reason: Tr`${d.name} só pode ser construído na praia.` };
+      if (d.needsHill && !cells.some(([cx, cz]) => this.w.tiles[cx][cz].h >= 2)) return { ok: false, reason: Tr`${d.name} só pode ser construído em cima de um morro (2 degraus ou mais).` };
+      if (!d.noRoad && !cells.some(([cx, cz]) => this.adjRoad(cx, cz))) return { ok: false, reason: Tr("Precisa ficar ao lado de uma estrada.") };
     }
-    if (this.money < cost) return { ok: false, reason: `Falta dinheiro ($${cost}).`, cost };
+    if (this.money < cost) return { ok: false, reason: Tr`Falta dinheiro ($${cost}).`, cost };
     return { ok: true, cost };
   }
 
@@ -172,14 +173,14 @@ export class City {
     if (!r.ok) return r;
     const d = TOOL[id], t = this.w.tiles[x][z];
     if (d.type === 'erase') return this.erase(x, z, d.only);
-    this.money -= r.cost; if (r.cost >= 1000) this.log(`Obra: ${d.name}`, -r.cost);
+    this.money -= r.cost; if (r.cost >= 1000) this.log(Tr`Obra: ${d.name}`, -r.cost);
     if (d.type === 'buy') {
       const ci = chunkOf(x, z); this.owned[ci] = 1; this.plotsVer++; this.w.reveal(Math.floor(ci / NCH), ci % NCH);
-      this.say(`🗺️ Área comprada por $${r.cost}. A cidade agora tem ${this.ownedCount()} áreas.`, 'good');
+      this.say(Tr`🗺️ Área comprada por $${r.cost}. A cidade agora tem ${this.ownedCount()} áreas.`, 'good');
       return r;
     }
-    if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log('Terraplanagem', -r.cost); }
-    else if (d.type === 'filter') { t.b.filter = true; this.computeCover(); this.say('🌿 Filtro instalado: a chaminé solta bem menos fumaça.', 'good'); }
+    if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log(Tr("Terraplanagem"), -r.cost); }
+    else if (d.type === 'filter') { t.b.filter = true; this.computeCover(); this.say(Tr("🌿 Filtro instalado: a chaminé solta bem menos fumaça."), 'good'); }
     else if (d.type === 'roadmod') { if (d.mod === 'repair') { t.age = 0; this.w.setMod(x, z, 'worn', false); } else this.w.setMod(x, z, d.mod, true); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
     else if (d.type === 'line') this.setLine(d.layer, x, z, true, d.pylon);
@@ -201,7 +202,7 @@ export class City {
     }
     if (t.b) {
       const d = TOOLS.find(q => q.kind === t.b.kind);
-      if (d) { const rf = Math.round(d.cost * 0.3); this.money += rf; if (rf >= 300) this.log(`Reembolso ao demolir: ${d.name} (30%)`, rf); }
+      if (d) { const rf = Math.round(d.cost * 0.3); this.money += rf; if (rf >= 300) this.log(Tr`Reembolso ao demolir: ${d.name} (30%)`, rf); }
       this.removeBuilding(t.b);
     } else if (t.pole) this.w.setPole(x, z, false);
     else if (t.pipe) this.w.setPipe(x, z, false);
@@ -268,34 +269,34 @@ export class City {
   // ---------- leis municipais ----------
   pol(id) { return this.policies.has(id); }
   togglePolicy(id) {
-    if (!POLICIES.some(p => p.id === id)) return { ok: false, reason: 'Lei desconhecida.' };
+    if (!POLICIES.some(p => p.id === id)) return { ok: false, reason: Tr("Lei desconhecida.") };
     if (this.policies.has(id)) { this.policies.delete(id); return { ok: true }; }
-    if (!this.buildings.some(b => b.kind === 'cityhall')) return { ok: false, reason: 'As leis exigem a Prefeitura.' };
+    if (!this.buildings.some(b => b.kind === 'cityhall')) return { ok: false, reason: Tr("As leis exigem a Prefeitura.") };
     this.policies.add(id); return { ok: true };
   }
   // ---------- eventos aleatórios ----------
   rollEvent() {
-    if (this.fx && --this.fx.months <= 0) { this.say('📆 O efeito do evento passou.', ''); this.fx = null; }
+    if (this.fx && --this.fx.months <= 0) { this.say(Tr("📆 O efeito do evento passou."), ''); this.fx = null; }
     if (this.pop < 100 || this.stepN < 240 || Math.random() > 0.2) return;
     const smog = this.buildings.filter(b => this.def(b)?.smog || b.kind === 'factory').length > 6;
     const pool = EVENTS.filter(e => (!e.minPop || this.pop >= e.minPop) && (!e.season || this.season.id === e.season) && (!e.smog || smog) && !(e.mult && this.fx));
     const tot = pool.reduce((a, e) => a + e.w, 0); if (!tot) return;
     let r = Math.random() * tot, ev = pool[0]; for (const e of pool) { r -= e.w; if (r <= 0) { ev = e; break; } }
-    if (ev.mult) { this.fx = { mult: ev.mult, months: ev.months, text: ev.text }; this.say(ev.text, ev.mult > 1 ? 'good' : 'bad'); this.log('Evento: ' + ev.id, 0); }
-    else { const v = Math.round(ev.money(this.pop)); this.money += v; this.log('Evento: ' + ev.id, v); this.say(`${ev.text} (${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('pt-BR')})`, v >= 0 ? 'good' : 'bad'); }
+    if (ev.mult) { this.fx = { mult: ev.mult, months: ev.months, text: ev.text }; this.say(ev.text, ev.mult > 1 ? 'good' : 'bad'); this.log(Tr("Evento: ") + ev.id, 0); }
+    else { const v = Math.round(ev.money(this.pop)); this.money += v; this.log(Tr("Evento: ") + ev.id, v); this.say(`${ev.text} (${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString(LOC)})`, v >= 0 ? 'good' : 'bad'); }
   }
   creditLimit() { const gov = this.buildings.find(b => b.kind === 'cityhall'); return Math.round((4000 + this.pop * 40 + (gov ? gov.level * 5000 : 0)) / 500) * 500; }
   interestRate() { return 0.01 + 0.015 * Math.min(1, this.debt / Math.max(1, this.creditLimit())); }   // juros por mês: 1% a 2,5%, sobem com o endividamento
   borrow(n) {
     const room = this.creditLimit() - this.debt;
-    if (n > room) return { ok: false, reason: room > 0 ? `O banco só libera mais $${room.toLocaleString('pt-BR')} (limite de crédito $${this.creditLimit().toLocaleString('pt-BR')}).` : 'Limite de crédito esgotado: pague parte da dívida ou cresça a cidade.' };
-    this.money += n; this.debt += n; this.log('Empréstimo do banco', n); this.say(`🏦 Empréstimo de $${n.toLocaleString('pt-BR')} liberado. Juros de ${(this.interestRate() * 100).toFixed(1)}% ao mês sobre a dívida.`, ''); sfx('coin'); return { ok: true };
+    if (n > room) return { ok: false, reason: room > 0 ? Tr`O banco só libera mais $${room.toLocaleString(LOC)} (limite de crédito $${this.creditLimit().toLocaleString(LOC)}).` : Tr("Limite de crédito esgotado: pague parte da dívida ou cresça a cidade.") };
+    this.money += n; this.debt += n; this.log(Tr("Empréstimo do banco"), n); this.say(Tr`🏦 Empréstimo de $${n.toLocaleString(LOC)} liberado. Juros de ${(this.interestRate() * 100).toFixed(1)}% ao mês sobre a dívida.`, ''); sfx('coin'); return { ok: true };
   }
   repay(n) {
     n = Math.min(n, this.debt);
-    if (n <= 0) return { ok: false, reason: 'Você não tem dívida.' };
-    if (this.money < n) return { ok: false, reason: `Falta dinheiro em caixa ($${Math.floor(this.money).toLocaleString('pt-BR')}).` };
-    this.money -= n; this.debt -= n; this.log('Pagamento de dívida', -n); this.say(`🏦 Você pagou $${n.toLocaleString('pt-BR')} da dívida.${this.debt ? '' : ' Dívida quitada! 🎉'}`, 'good'); sfx('coin'); return { ok: true };
+    if (n <= 0) return { ok: false, reason: Tr("Você não tem dívida.") };
+    if (this.money < n) return { ok: false, reason: Tr`Falta dinheiro em caixa ($${Math.floor(this.money).toLocaleString(LOC)}).` };
+    this.money -= n; this.debt -= n; this.log(Tr("Pagamento de dívida"), -n); this.say(Tr`🏦 Você pagou $${n.toLocaleString(LOC)} da dívida.${this.debt ? '' : Tr(" Dívida quitada! 🎉")}`, 'good'); sfx('coin'); return { ok: true };
   }
   tierOf() { let t = 0; TIER_POP.forEach((p, i) => { if (this.pop >= p) t = i; }); return t; }
   tm(b, key) { return TIER_MULT[key]?.[(b.level || 1) - 1] ?? 1; }
@@ -339,7 +340,7 @@ export class City {
     if (this.speed > 0) {
       this.hour = (this.hour + dt * this.speed * 24 / DAY_SECONDS) % 24;
       const n = nightLevel(this.hour) > 0.5;
-      if (n !== this.night) { this.night = n; this.refreshLights(); if (n) this.say('🌙 Anoiteceu. As luzes acendem nos prédios com energia.', ''); else this.say('🌅 Amanheceu!', ''); }
+      if (n !== this.night) { this.night = n; this.refreshLights(); if (n) this.say(Tr("🌙 Anoiteceu. As luzes acendem nos prédios com energia."), ''); else this.say(Tr("🌅 Amanheceu!"), ''); }
       this.acc += dt * this.speed;
       let guard = 0;
       while (this.acc >= STEP && guard++ < 8) { this.acc -= STEP; this.step(); }
@@ -730,7 +731,7 @@ export class City {
   ignite(b) {
     b.fire = { hp: 100, truck: false, fought: false }; sfx('fire', 2); if (this.buildings.some(s => s.kind === 'fire' && s.working)) setTimeout(() => sfx('siren', 3), 600);
     b.view.setFire(true);
-    this.say(`🔥 Incêndio em ${KIND_NAME[b.kind].toLowerCase()}! ${this.buildings.some(s => s.kind === 'fire' && s.working) ? 'Os bombeiros foram acionados.' : 'Não há bombeiros funcionando!'}`, 'bad');
+    this.say(Tr`🔥 Incêndio em ${KIND_NAME[b.kind].toLowerCase()}! ${this.buildings.some(s => s.kind === 'fire' && s.working) ? Tr("Os bombeiros foram acionados.") : Tr("Não há bombeiros funcionando!")}`, 'bad');
     this.dispatchFire(b);
   }
   dispatchFire(b) {
@@ -738,14 +739,14 @@ export class City {
     const { st, path } = r; st.busy++; b.fire.truck = true;
     this.vehicles.spawn({ kind: 'fire', path, work: 3,
       onArrive: () => { if (!b.dead && b.fire) b.fire.fought = true; },
-      onWorkDone: () => { if (!b.dead && b.fire) { b.fire = null; b.view.setFire(false); this.say('🚒 Incêndio controlado.', 'good'); } },
+      onWorkDone: () => { if (!b.dead && b.fire) { b.fire = null; b.view.setFire(false); this.say(Tr("🚒 Incêndio controlado."), 'good'); } },
       onReturn: () => { st.busy = Math.max(0, st.busy - 1); } });
   }
   burnDown(b) {
     const lost = b.pop || 0;
     this.removeBuilding(b);
     this.burned++;
-    this.say(`💥 O prédio desabou no incêndio${lost ? ` (${lost} moradores desabrigados)` : ''}. Construa bombeiros mais perto!`, 'bad');
+    this.say(Tr`💥 O prédio desabou no incêndio${lost ? Tr` (${lost} moradores desabrigados)` : ''}. Construa bombeiros mais perto!`, 'bad');
   }
 
   // ---------- crime ----------
@@ -757,8 +758,8 @@ export class City {
       if (b.crime) {
         b.crime++;
         if (b.crime === 24) {                                                   // 12 s sem polícia: prejuízo
-          if (b.kind === 'shop') { this.money -= 150; this.say('🚨 Uma loja foi assaltada: −$150.', 'bad'); }
-          else { b.pop = Math.max(0, b.pop - 2); b.happy = Math.max(0, b.happy - 10); this.say('🚨 Assalto numa residência: moradores assustados foram embora.', 'bad'); }
+          if (b.kind === 'shop') { this.money -= 150; this.say(Tr("🚨 Uma loja foi assaltada: −$150."), 'bad'); }
+          else { b.pop = Math.max(0, b.pop - 2); b.happy = Math.max(0, b.happy - 10); this.say(Tr("🚨 Assalto numa residência: moradores assustados foram embora."), 'bad'); }
         }
         if (b.crime > 90) b.crime = 0;                                          // bandidos fogem
         continue;
@@ -770,9 +771,9 @@ export class City {
         if (r) {
           r.st.busy++;
           this.vehicles.spawn({ kind: 'police', path: r.path, work: 2,
-            onWorkDone: () => { if (!b.dead && b.crime) { b.crime = 0; if (++this.crimeMsg % 3 === 1) this.say('👮 A polícia prendeu os criminosos.', 'good'); } },
+            onWorkDone: () => { if (!b.dead && b.crime) { b.crime = 0; if (++this.crimeMsg % 3 === 1) this.say(Tr("👮 A polícia prendeu os criminosos."), 'good'); } },
             onReturn: () => { r.st.busy = Math.max(0, r.st.busy - 1); } });
-        } else if (this.crimeMsg++ % 3 === 0) this.say('🚨 Assalto em andamento e não há polícia para atender!', 'bad');
+        } else if (this.crimeMsg++ % 3 === 0) this.say(Tr("🚨 Assalto em andamento e não há polícia para atender!"), 'bad');
       }
     }
   }
@@ -793,7 +794,7 @@ export class City {
       const d = this.def(f);
       f.full = f.stock >= d.cap;
       if (f.kind === 'dump') f.view.setFill(f.stock / d.cap);
-      if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say('🗑️ O aterro está cheio! Construa outro aterro ou uma usina de incineração.', 'bad');
+      if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say(Tr("🗑️ O aterro está cheio! Construa outro aterro ou uma usina de incineração."), 'bad');
       if (!f.working || f.full) continue;
       // Coleta sem rota real e sem limite de distância: basta o aterro/usina estar ligado por estrada ao prédio.
       const fc = this.roadsAround(f); if (!fc.size) continue;
@@ -927,7 +928,7 @@ export class City {
 
   // ---------- clima ----------
   rollWeather() {
-    if (this.weather && --this.weather.months <= 0) { this.say('⛅ O tempo firmou.', ''); this.weather = null; }
+    if (this.weather && --this.weather.months <= 0) { this.say(Tr("⛅ O tempo firmou."), ''); this.weather = null; }
     if (this.weather || Math.random() > 0.22) return;
     const s = this.season.id;
     const kinds = s === 'winter' ? ['snowstorm'] : s === 'summer' ? ['heat', 'drought', 'rain'] : ['rain'];
@@ -951,7 +952,7 @@ export class City {
       if (t.worn) n++;
     }
     this.worn = n;
-    if (fresh) this.say(`🚧 ${fresh} trecho${fresh > 1 ? 's' : ''} de rua ficou gasto: buracos, menos capacidade e moradores irritados. Use 🧰 Reparar rua.`, 'bad');
+    if (fresh) this.say(Tr`🚧 ${fresh} trecho${fresh > 1 ? 's' : ''} de rua ficou gasto: buracos, menos capacidade e moradores irritados. Use 🧰 Reparar rua.`, 'bad');
   }
   // ---------- moradores com pedidos nomeados ----------
   rollNamed() {
@@ -962,48 +963,48 @@ export class City {
     if (!asks.length) return;
     const h = asks[Math.floor(Math.random() * asks.length)], key = h.needs.find(k => !['noroad', 'job'].includes(k));
     this.named = { name: NAMES[Math.floor(Math.random() * NAMES.length)], key, id: h.id, until: this.stepN + MONTH_STEPS * 3, reward: 60 + Math.round(Math.min(150, this.pop / 6)) };
-    this.say(`🗣️ ${this.named.name} pede: ${NEEDS[key].icon} ${NEEDS[key].text} (recompensa $${this.named.reward}, 3 meses)`, '');
+    this.say(Tr`🗣️ ${this.named.name} pede: ${NEEDS[key].icon} ${NEEDS[key].text} (recompensa $${this.named.reward}, 3 meses)`, '');
   }
   checkNamed() {
     const n = this.named; if (!n) return;
     const h = this.buildings.find(b => b.id === n.id);
     if (!h) { this.named = null; this.namedCool = 1; return; }
     if (!h.needs.includes(n.key)) {
-      this.money += n.reward; this.log(`Agradecimento de ${n.name}`, n.reward);
-      this.say(`💐 ${n.name} agradece! Pedido atendido: +$${n.reward}.`, 'good'); this.named = null; this.namedCool = 2;
+      this.money += n.reward; this.log(Tr`Agradecimento de ${n.name}`, n.reward);
+      this.say(Tr`💐 ${n.name} agradece! Pedido atendido: +$${n.reward}.`, 'good'); this.named = null; this.namedCool = 2;
     } else if (this.stepN > n.until) {
-      this.say(`😞 ${n.name} desistiu de esperar: ${NEEDS[n.key].text}`, 'bad'); h.happy = Math.max(0, h.happy - 6); this.named = null; this.namedCool = 2;
+      this.say(Tr`😞 ${n.name} desistiu de esperar: ${NEEDS[n.key].text}`, 'bad'); h.happy = Math.max(0, h.happy - 6); this.named = null; this.namedCool = 2;
     }
   }
   endMonth() {
     this.month++;
-    const se = this.season; if (seasonOf(this.month - 1) !== se) { this.say(`${se.icon} Chegou ${se.id === 'winter' ? 'o' : 'a'} ${se.name}! ${({ spring: 'Os dias ficam amenos.', summer: 'Calor: as casas gastam mais água.', autumn: 'Esfria um pouco: o consumo de energia sobe.', winter: 'Frio: o aquecimento pesa na energia e a beira do mar congela.' })[se.id]}`, ''); sfx('season', 3); }
-    if (this.left >= 3) this.say(`👋 ${this.left} moradores se mudaram, insatisfeitos com a cidade.`, 'bad');
+    const se = this.season; if (seasonOf(this.month - 1) !== se) { this.say(Tr`${se.icon} Chegou ${se.id === 'winter' ? 'o' : 'a'} ${se.name}! ${({ spring: Tr("Os dias ficam amenos."), summer: Tr("Calor: as casas gastam mais água."), autumn: Tr("Esfria um pouco: o consumo de energia sobe."), winter: Tr("Frio: o aquecimento pesa na energia e a beira do mar congela.") })[se.id]}`, ''); sfx('season', 3); }
+    if (this.left >= 3) this.say(Tr`👋 ${this.left} moradores se mudaram, insatisfeitos com a cidade.`, 'bad');
     this.left = 0;
     if (this.pop < 30 && this.money < 100 && this.grants < 1) {     // uma única ajuda do governo
-      this.grants++; this.money += 600; this.log('Ajuda única do governo', 600);
-      this.say('🏛️ O governo enviou uma ajuda única de $600 para a cidade nova.', 'good');
+      this.grants++; this.money += 600; this.log(Tr("Ajuda única do governo"), 600);
+      this.say(Tr("🏛️ O governo enviou uma ajuda única de $600 para a cidade nova."), 'good');
     }
     this.hist.push({ m: this.month, pop: this.pop, money: Math.round(this.money), net: Math.round(this.income - this.expense) }); if (this.hist.length > 240) this.hist.shift();
     if (!this.buildings.some(b => b.kind === 'cityhall') && this.policies.size) this.policies.clear();
     this.rollEvent();
     this.rollWeather(); this.rollFest(); this.ageRoads(); this.rollNamed();
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
-    if (this.money < 0) this.say(`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
+    if (this.money < 0) this.say(Tr`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
   }
 
   voice() {
     if (this.pop < 8) return;
     // alertas de rede: nada novo nasce sem energia/água sobrando
-    if (this.powerMade && this.powerUsed >= this.powerMade) this.say(`⚡ Rede elétrica no limite (${this.powerUsed}/${this.powerMade} MW): nada novo nasce. Construa outra usina!`, 'bad');
-    else if (this.waterMade && this.waterUsed >= this.waterMade) this.say(`💧 Água no limite (${this.waterUsed}/${this.waterMade}): nada novo nasce. Construa outro poço!`, 'bad');
+    if (this.powerMade && this.powerUsed >= this.powerMade) this.say(Tr`⚡ Rede elétrica no limite (${this.powerUsed}/${this.powerMade} MW): nada novo nasce. Construa outra usina!`, 'bad');
+    else if (this.waterMade && this.waterUsed >= this.waterMade) this.say(Tr`💧 Água no limite (${this.waterUsed}/${this.waterMade}): nada novo nasce. Construa outro poço!`, 'bad');
     const n = Math.min(3, this.requests.length);
     if (n) {
       const top = this.requests[this.voiceIdx++ % n];
       const q = NEEDS[top.key].quotes, line = q[Math.floor(Math.random() * q.length)];
-      this.say(`${NEEDS[top.key].icon} “${line}” — ${top.n} ${top.n > 1 ? 'casas reclamam' : 'casa reclama'}.`, 'warn');
+      this.say(`${NEEDS[top.key].icon} “${line}” — ${top.n} ${top.n > 1 ? Tr('casas reclamam') : Tr('casa reclama')}.`, 'warn');
     } else if (this.pop >= 20 && this.stepN % 64 === 0) {
-      this.say('😊 Os moradores estão satisfeitos... por enquanto. Eles sempre querem mais!', 'good');
+      this.say(Tr("😊 Os moradores estão satisfeitos... por enquanto. Eles sempre querem mais!"), 'good');
     }
   }
 
@@ -1021,8 +1022,8 @@ export class City {
       if (!TIER_NAMES[b.kind] || b.level >= tier || b.level >= 3) continue;
       const cost = Math.round(this.def(b).cost * TIER_MULT.cost[b.level]);
       if (this.money < cost + 1500) continue;            // só moderniza se sobrar caixa
-      this.money -= cost; this.log(`Modernização: ${this.nameOf(b)}`, -cost); b.level++; this.setLevel(b, b.level);
-      this.say(`🏗️ ${KIND_NAME[b.kind]} modernizado(a): agora é ${this.nameOf(b)} (custou $${cost.toLocaleString('pt-BR')}; a manutenção sobe).`, 'good'); sfx('good', 0.5);
+      this.money -= cost; this.log(Tr`Modernização: ${this.nameOf(b)}`, -cost); b.level++; this.setLevel(b, b.level);
+      this.say(Tr`🏗️ ${KIND_NAME[b.kind]} modernizado(a): agora é ${this.nameOf(b)} (custou $${cost.toLocaleString(LOC)}; a manutenção sobe).`, 'good'); sfx('good', 0.5);
     }
   }
 
@@ -1031,13 +1032,13 @@ export class City {
     for (const q of MARCOS) {
       if (this.claimed.has(q.id) || !q.test(this)) continue;
       if (this.legacy) { this.claimed.add(q.id); continue; }   // save antigo: marcos que já valiam entram sem pagar de novo
-      this.claimed.add(q.id); this.money += q.reward; this.log(`Marco: ${q.text}`, q.reward);
-      this.say(`🏁 Marco cumprido: ${q.text}! Prêmio de $${q.reward.toLocaleString('pt-BR')}.`, 'good'); sfx('levelup', 1);
+      this.claimed.add(q.id); this.money += q.reward; this.log(Tr`Marco: ${q.text}`, q.reward);
+      this.say(Tr`🏁 Marco cumprido: ${q.text}! Prêmio de $${q.reward.toLocaleString(LOC)}.`, 'good'); sfx('levelup', 1);
     }
     this.legacy = false;
     if (!this.won && this.buildings.some(b => b.kind === 'airport' && b.working)) {
       this.won = true; sfx('levelup', 1);
-      this.say('✈️ O aeroporto está funcionando! Sua cidade virou a capital do país — você zerou o jogo! 🏆', 'good');
+      this.say(Tr("✈️ O aeroporto está funcionando! Sua cidade virou a capital do país — você zerou o jogo! 🏆"), 'good');
       const w = document.getElementById('win'); if (w) w.style.display = 'flex';
     }
   }
@@ -1075,23 +1076,23 @@ export class City {
     const L = [], ok = (v, y, n) => L.push(v ? '✅ ' + y : '❌ ' + n);
     const z = t.zone, tbl = { res: [HOUSE.use, HOUSE.water], com: [SHOP.use, SHOP.water], ind: [FACTORY.use, FACTORY.water] }[z];
     const needE = Math.round(tbl[0][1] * this.mods.power * 10) / 10, needW = tbl[1][1];
-    ok(!t.pole, 'Terreno livre', 'Há um poste neste tile e ele bloqueia a construção. Remova o poste.');
-    ok(this.adjRoad(t.x, t.z), 'Estrada ao lado', 'Sem estrada ao lado. A zona precisa encostar numa estrada.');
+    ok(!t.pole, Tr("Terreno livre"), Tr("Há um poste neste tile e ele bloqueia a construção. Remova o poste."));
+    ok(this.adjRoad(t.x, t.z), Tr("Estrada ao lado"), Tr("Sem estrada ao lado. A zona precisa encostar numa estrada."));
     const ea = this.attach(t.x, t.z, 'pole');
-    if (!ea.length) ok(false, '', 'Sem fiação: precisa de um poste colado (nos 8 tiles em volta).');
-    else if (!ea.some(k => this.prodE[k] > 0)) ok(false, '', 'A fiação daqui não está ligada a nenhuma usina. Veja onde ela se perde (botão ⚡).');
-    else if (!ea.some(k => this.remE[k] >= needE)) ok(false, '', `Rede elétrica sem sobra: precisa de ${needE} MW livres. Construa outra usina.`);
-    else ok(true, 'Energia disponível', '');
+    if (!ea.length) ok(false, '', Tr("Sem fiação: precisa de um poste colado (nos 8 tiles em volta)."));
+    else if (!ea.some(k => this.prodE[k] > 0)) ok(false, '', Tr("A fiação daqui não está ligada a nenhuma usina. Veja onde ela se perde (botão ⚡)."));
+    else if (!ea.some(k => this.remE[k] >= needE)) ok(false, '', Tr`Rede elétrica sem sobra: precisa de ${needE} MW livres. Construa outra usina.`);
+    else ok(true, Tr("Energia disponível"), '');
     const wa = this.attach(t.x, t.z, 'pipe');
-    if (!wa.length) ok(false, '', 'Sem água: precisa de um cano colado (nos 8 tiles em volta). Canos só conectam em linha reta, não na diagonal.');
-    else if (!wa.some(k => this.prodW[k] > 0)) ok(false, '', 'O cano daqui não está ligado a nenhum poço com energia. Veja onde se perde (botão 💧).');
-    else if (!wa.some(k => this.remW[k] >= needW)) ok(false, '', `Rede de água sem sobra: precisa de ${needW} de água livre. Construa outro poço.`);
-    else ok(true, 'Água disponível', '');
+    if (!wa.length) ok(false, '', Tr("Sem água: precisa de um cano colado (nos 8 tiles em volta). Canos só conectam em linha reta, não na diagonal."));
+    else if (!wa.some(k => this.prodW[k] > 0)) ok(false, '', Tr("O cano daqui não está ligado a nenhum poço com energia. Veja onde se perde (botão 💧)."));
+    else if (!wa.some(k => this.remW[k] >= needW)) ok(false, '', Tr`Rede de água sem sobra: precisa de ${needW} de água livre. Construa outro poço.`);
+    else ok(true, Tr("Água disponível"), '');
     const dem = { res: this.resDemand, com: this.comDemand, ind: this.indDemand }[z];
-    const why = { res: this.happy < 45 ? 'os moradores estão muito infelizes' : 'faltam empregos (construa lojas e fábricas)',
-      com: 'as lojas atuais já atendem os moradores (a população precisa crescer)', ind: 'já há empregos suficientes para a população' }[z];
-    ok(dem >= 0.05, 'Há demanda', `Sem demanda agora: ${why}.`);
-    if (!L.some(l => l.startsWith('❌'))) L.push('⏳ Tudo certo: deve crescer em instantes.');
+    const why = { res: this.happy < 45 ? Tr("os moradores estão muito infelizes") : Tr("faltam empregos (construa lojas e fábricas)"),
+      com: Tr("as lojas atuais já atendem os moradores (a população precisa crescer)"), ind: Tr("já há empregos suficientes para a população") }[z];
+    ok(dem >= 0.05, Tr("Há demanda"), Tr`Sem demanda agora: ${why}.`);
+    if (!L.some(l => l.startsWith('❌'))) L.push(Tr("⏳ Tudo certo: deve crescer em instantes."));
     return L;
   }
 
@@ -1102,62 +1103,62 @@ export class City {
     for (const col of this.w.tiles) for (const t of col) {
       if (t.road) roads++; if (t.zone === 'res') zr++; if (t.zone === 'com') zc++; if (t.pole) poles++; if (t.pipe) pipes++;
     }
-    if (!roads) return '1) Escolha 🟫 Estrada de terra e arraste para desenhar uma rua. Estrada é cara no começo!';
-    if (!bs.some(b => this.def(b)?.power && b.kind !== 'burner')) return '2) Construa um 🛢️ Gerador a diesel (barato), longe de onde ficarão as casas (solta fumaça). Usinas maiores exigem a Prefeitura.';
-    if (!bs.some(b => this.def(b)?.wsupply)) return '3) Construa um ⛲ Poço artesiano. A bomba precisa de energia.';
-    if (!poles) return '4) Passe 🔌 Fiação da usina até o poço e até onde ficarão as casas.';
-    if (!pipes) return '5) Passe 🚰 Canos do poço até onde ficarão as casas.';
-    if (!zr) return '6) Pinte 🏠 Zona residencial ao lado da estrada, com fiação e canos colados.';
-    if (this.pop >= 10 && this.powerMade && this.powerUsed >= this.powerMade) return `⚠️ Energia no limite (${this.powerUsed}/${this.powerMade} MW): nenhuma zona nova cresce. Construa outra usina!`;
-    if (this.pop >= 10 && this.waterMade && this.waterUsed >= this.waterMade) return `⚠️ Água no limite (${this.waterUsed}/${this.waterMade}): nenhuma zona nova cresce. Construa outro poço!`;
-    if (this.pop < 15) return 'Aguarde os primeiros moradores. Prédio sem fiação ou sem cano não funciona!';
-    if (this.pop >= 30 && !has('cityhall')) return '🏛️ Construa a Prefeitura (aba Serviços): sem ela não dá para comprar áreas, polícia, bombeiros, escola... Ela também melhora a arrecadação.';
-    if (!zc) return '7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.';
-    if (this.stepN > 200 && this.pop >= 30 && !bs.some(b => b.kind === 'dump' || b.kind === 'burner')) return '🗑️ O lixo está acumulando! Construa um 🗑️ Aterro sanitário (aba Lixo) ao lado de uma estrada.';
+    if (!roads) return Tr("1) Escolha 🟫 Estrada de terra e arraste para desenhar uma rua. Estrada é cara no começo!");
+    if (!bs.some(b => this.def(b)?.power && b.kind !== 'burner')) return Tr("2) Construa um 🛢️ Gerador a diesel (barato), longe de onde ficarão as casas (solta fumaça). Usinas maiores exigem a Prefeitura.");
+    if (!bs.some(b => this.def(b)?.wsupply)) return Tr("3) Construa um ⛲ Poço artesiano. A bomba precisa de energia.");
+    if (!poles) return Tr("4) Passe 🔌 Fiação da usina até o poço e até onde ficarão as casas.");
+    if (!pipes) return Tr("5) Passe 🚰 Canos do poço até onde ficarão as casas.");
+    if (!zr) return Tr("6) Pinte 🏠 Zona residencial ao lado da estrada, com fiação e canos colados.");
+    if (this.pop >= 10 && this.powerMade && this.powerUsed >= this.powerMade) return Tr`⚠️ Energia no limite (${this.powerUsed}/${this.powerMade} MW): nenhuma zona nova cresce. Construa outra usina!`;
+    if (this.pop >= 10 && this.waterMade && this.waterUsed >= this.waterMade) return Tr`⚠️ Água no limite (${this.waterUsed}/${this.waterMade}): nenhuma zona nova cresce. Construa outro poço!`;
+    if (this.pop < 15) return Tr("Aguarde os primeiros moradores. Prédio sem fiação ou sem cano não funciona!");
+    if (this.pop >= 30 && !has('cityhall')) return Tr("🏛️ Construa a Prefeitura (aba Serviços): sem ela não dá para comprar áreas, polícia, bombeiros, escola... Ela também melhora a arrecadação.");
+    if (!zc) return Tr("7) Pinte uma 🏪 Zona comercial: os moradores precisam de lojas e empregos.");
+    if (this.stepN > 200 && this.pop >= 30 && !bs.some(b => b.kind === 'dump' || b.kind === 'burner')) return Tr("🗑️ O lixo está acumulando! Construa um 🗑️ Aterro sanitário (aba Lixo) ao lado de uma estrada.");
     const open = marcosDone(this, 1)[0];
-    return open ? `🎯 Marco: ${open.text} (${open.prog[0]}/${open.prog[1]}) — prêmio $${open.reward.toLocaleString('pt-BR')}. Veja o painel de Marcos.` : 'Todos os marcos cumpridos! Mantenha o povo exigente feliz. 😉';
+    return open ? Tr`🎯 Marco: ${open.text} (${open.prog[0]}/${open.prog[1]}) — prêmio $${open.reward.toLocaleString(LOC)}. Veja o painel de Marcos.` : Tr("Todos os marcos cumpridos! Mantenha o povo exigente feliz. 😉");
   }
 
   describe(x, z) {
     const t = this.w.tiles[x]?.[z]; if (!t) return null;
-    const b = t.b, ps = (t.pole ? '<br>🔌 Poste' : '') + (t.pipe ? '<br>🚰 Cano' : '') + (t.sewer ? '<br>🟤 Esgoto' : '');
+    const b = t.b, ps = (t.pole ? Tr("<br>🔌 Poste") : '') + (t.pipe ? Tr("<br>🚰 Cano") : '') + (t.sewer ? Tr("<br>🟤 Esgoto") : '');
     if (b) {
-      const L = [`<b>${this.nameOf(b)}${b.level > 1 && !TIER_NAMES[b.kind] ? ' · nível ' + b.level : ''}</b>`];
-      if (b.fire) L.push('🔥 EM CHAMAS!'); if (b.crime) L.push('🚨 Assalto em andamento');
-      if (['house', 'shop', 'factory'].includes(b.kind)) L.push(`🗑️ Lixo: ${Math.round(b.trash)}`);
+      const L = [`<b>${this.nameOf(b)}${b.level > 1 && !TIER_NAMES[b.kind] ? Tr(" · nível ") + b.level : ''}</b>`];
+      if (b.fire) L.push(Tr("🔥 EM CHAMAS!")); if (b.crime) L.push(Tr("🚨 Assalto em andamento"));
+      if (['house', 'shop', 'factory'].includes(b.kind)) L.push(Tr`🗑️ Lixo: ${Math.round(b.trash)}`);
       const d = this.def(b);
       if (b.kind === 'house') {
-        L.push(`Moradores: ${b.pop}/${HOUSE.cap[b.level]}`, `Felicidade: ${Math.round(b.happy)}%`, `💲 Valor do terreno: ${Math.round(this.land[b.x * SIZE + b.z])}`);
-        if (b.needs.length) L.push(...b.needs.map(k => `${NEEDS[k].icon} ${NEEDS[k].text}`)); else L.push('✅ Sem reclamações');
+        L.push(Tr`Moradores: ${b.pop}/${HOUSE.cap[b.level]}`, Tr`Felicidade: ${Math.round(b.happy)}%`, Tr`💲 Valor do terreno: ${Math.round(this.land[b.x * SIZE + b.z])}`);
+        if (b.needs.length) L.push(...b.needs.map(k => `${NEEDS[k].icon} ${NEEDS[k].text}`)); else L.push(Tr("✅ Sem reclamações"));
       } else {
-        if (b.kind === 'shop') L.push(`Clientes: ${Math.round(b.cust * 100)}%`, `Empregos: ${SHOP.jobs[b.level]}`);
-        if (b.kind === 'factory') L.push(`Empregos: ${FACTORY.jobs[b.level]}`, '🔊 Barulho e cheiro num raio de 6');
-        if (d?.earn) L.push(b.working ? `⛏️ Produção: $${Math.round(d.earn * this.earnMod(b))}/mês` : '⚠️ Parado: falta energia/água');
-        if (d?.cost >= ASSET_MIN) L.push(`🏛️ Imposto de conservação: $${Math.round(this.assetTaxOf(d.cost)).toLocaleString('pt-BR')}/mês (cresce quanto mais cara a obra for para o tamanho da cidade)`);
-        if (d?.fleet) L.push(`Veículos: ${this.fleetOf(b) - b.busy}/${this.fleetOf(b)} disponíveis`);
-        if (this.smokes(b)) L.push(b.filter ? '🌿 Filtro de chaminé instalado (−60% de poluição)' : '🏭 Solta fumaça — dá para instalar 🌿 Filtro (aba Lixo)');
-        if (TIER_NAMES[b.kind]) L.push(`🏗️ Porte ${b.level}/3 — evolui com a cidade (alcance ${Math.round(this.radiusOf(b))}, manutenção $${Math.round(this.upkeepOf(b))}/mês)`);
-        if (d?.sewcap) L.push(`Trata ${Math.round(d.sewcap * this.tm(b, 'cap'))} de esgoto`, b.powered ? '✅ Funcionando' : '🔌 Sem energia');
-        if (b.kind === 'airport') L.push(b.working ? '✈️ Funcionando: a cidade é a capital do país!' : '⚠️ Precisa de energia e água para operar');
-        if (b.kind === 'dump' || b.kind === 'burner') L.push(`🗑️ Armazenado: ${Math.round(b.stock)}/${d.cap}${b.full ? ' (CHEIO)' : ''}`);
-        if (b.kind === 'burner') L.push(b.stock > 0 ? '♨️ Queimando lixo: gera energia' : '⚠️ Sem lixo para queimar: não gera energia');
-        if (d?.power) L.push(`Produz ${Math.round(this.plantOut(b) * 10) / 10} MW`, b.powered ? '✅ Ligada à fiação' : '🔌 Sem fiação');
-        if (d?.wsupply) L.push(`Produz ${d.wsupply} de água`, b.powered ? '✅ Bomba ligada' : '🔌 Bomba sem energia');
-        if (!d?.power && !d?.wsupply && this.useOf(b)) L.push(b.powered ? `⚡ Usa ${Math.round(this.useOf(b) * 10) / 10} MW` : '🔌 Sem energia');
-        if (this.waterOf(b) && !d?.wsupply) L.push(b.watered ? `💧 Usa ${Math.round(this.waterOf(b) * 10) / 10} de água` : '🚱 Sem água');
-        if (this.waterOf(b) && !d?.wsupply && this.pop >= 60 && !d?.sewcap) L.push(b.sewered ? '🚽 Esgoto tratado' : '🚽 Sem esgoto');
-        if (b.kind !== 'park' && !d?.noRoad && !this.adjRoadB(b)) L.push('🚧 Sem estrada');
+        if (b.kind === 'shop') L.push(Tr`Clientes: ${Math.round(b.cust * 100)}%`, Tr`Empregos: ${SHOP.jobs[b.level]}`);
+        if (b.kind === 'factory') L.push(Tr`Empregos: ${FACTORY.jobs[b.level]}`, Tr("🔊 Barulho e cheiro num raio de 6"));
+        if (d?.earn) L.push(b.working ? Tr`⛏️ Produção: $${Math.round(d.earn * this.earnMod(b))}/mês` : Tr("⚠️ Parado: falta energia/água"));
+        if (d?.cost >= ASSET_MIN) L.push(Tr`🏛️ Imposto de conservação: $${Math.round(this.assetTaxOf(d.cost)).toLocaleString(LOC)}/mês (cresce quanto mais cara a obra for para o tamanho da cidade)`);
+        if (d?.fleet) L.push(Tr`Veículos: ${this.fleetOf(b) - b.busy}/${this.fleetOf(b)} disponíveis`);
+        if (this.smokes(b)) L.push(b.filter ? Tr("🌿 Filtro de chaminé instalado (−60% de poluição)") : Tr("🏭 Solta fumaça — dá para instalar 🌿 Filtro (aba Lixo)"));
+        if (TIER_NAMES[b.kind]) L.push(Tr`🏗️ Porte ${b.level}/3 — evolui com a cidade (alcance ${Math.round(this.radiusOf(b))}, manutenção $${Math.round(this.upkeepOf(b))}/mês)`);
+        if (d?.sewcap) L.push(Tr`Trata ${Math.round(d.sewcap * this.tm(b, 'cap'))} de esgoto`, b.powered ? Tr("✅ Funcionando") : Tr("🔌 Sem energia"));
+        if (b.kind === 'airport') L.push(b.working ? Tr("✈️ Funcionando: a cidade é a capital do país!") : Tr("⚠️ Precisa de energia e água para operar"));
+        if (b.kind === 'dump' || b.kind === 'burner') L.push(Tr`🗑️ Armazenado: ${Math.round(b.stock)}/${d.cap}${b.full ? Tr(" (CHEIO)") : ''}`);
+        if (b.kind === 'burner') L.push(b.stock > 0 ? Tr("♨️ Queimando lixo: gera energia") : Tr("⚠️ Sem lixo para queimar: não gera energia"));
+        if (d?.power) L.push(Tr`Produz ${Math.round(this.plantOut(b) * 10) / 10} MW`, b.powered ? Tr("✅ Ligada à fiação") : Tr("🔌 Sem fiação"));
+        if (d?.wsupply) L.push(Tr`Produz ${d.wsupply} de água`, b.powered ? Tr("✅ Bomba ligada") : Tr("🔌 Bomba sem energia"));
+        if (!d?.power && !d?.wsupply && this.useOf(b)) L.push(b.powered ? Tr`⚡ Usa ${Math.round(this.useOf(b) * 10) / 10} MW` : Tr("🔌 Sem energia"));
+        if (this.waterOf(b) && !d?.wsupply) L.push(b.watered ? Tr`💧 Usa ${Math.round(this.waterOf(b) * 10) / 10} de água` : Tr("🚱 Sem água"));
+        if (this.waterOf(b) && !d?.wsupply && this.pop >= 60 && !d?.sewcap) L.push(b.sewered ? Tr("🚽 Esgoto tratado") : Tr("🚽 Sem esgoto"));
+        if (b.kind !== 'park' && !d?.noRoad && !this.adjRoadB(b)) L.push(Tr("🚧 Sem estrada"));
       }
       return L.join('<br>');
     }
     if (t.road) {
       const cg = this.cong[x * SIZE + z], nx = { dirt: 'asfalto', paved: 'avenida' }[t.road];
-      return `<b>${ROAD_NAME[t.road]}</b><br>🚗 Trânsito: ${Math.round(cg * 100)}% da capacidade${cg > 1 ? ' — <b style="color:#ff8a7a">congestionada!</b>' : ''}${cg > 0.8 && nx ? `<br>💡 Melhore para ${nx}.` : ''}${ps}`;
+      return Tr`<b>${ROAD_NAME[t.road]}</b><br>🚗 Trânsito: ${Math.round(cg * 100)}% da capacidade${cg > 1 ? Tr(" — <b style=\"color:#ff8a7a\">congestionada!</b>") : ''}${cg > 0.8 && nx ? Tr`<br>💡 Melhore para ${nx}.` : ''}${ps}`;
     }
-    if (t.zone) return `<b>Zona ${{ res: 'residencial', com: 'comercial', ind: 'industrial' }[t.zone]}</b><br>${this.diagnose(t).join('<br>')}${ps}`;
+    if (t.zone) return Tr`<b>Zona ${{ res: 'residencial', com: 'comercial', ind: 'industrial' }[t.zone]}</b><br>${this.diagnose(t).join('<br>')}${ps}`;
     const own = this.own(x, z), pl = !own && this.plotState(chunkOf(x, z));
-    const lot = own ? `<br>💲 Valor do terreno: ${Math.round(this.land[x * SIZE + z])}` : '';
-    if (!own) return `🔒 <b>Área à venda</b><br>${{ buy: 'Pode comprar por $' + this.plotCost(chunkOf(x, z)) + ' (aba Áreas).', far: 'Longe da sua região: compre as áreas vizinhas primeiro.', cap: 'Limite de áreas do nível atual.', empty: 'Só água/pedra.' }[pl]}`;
+    const lot = own ? Tr`<br>💲 Valor do terreno: ${Math.round(this.land[x * SIZE + z])}` : '';
+    if (!own) return Tr`🔒 <b>Área à venda</b><br>${{ buy: Tr("Pode comprar por $") + this.plotCost(chunkOf(x, z)) + Tr(" (aba Áreas)."), far: Tr("Longe da sua região: compre as áreas vizinhas primeiro."), cap: Tr("Limite de áreas do nível atual."), empty: Tr("Só água/pedra.") }[pl]}`;
     return ps ? ps.slice(4) + lot : lot.slice(4);
   }
 }

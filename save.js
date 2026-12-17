@@ -1,10 +1,11 @@
 // Salvar / carregar. O arquivo é um JSON com número de versão: ao carregar, `migrate` adapta saves antigos
 // (campos novos ganham valores padrão, coisas que não existem mais são descartadas), então atualizações do jogo
 // não quebram o progresso de ninguém.
+import { Tr } from './i18n.js';
 import { SIZE, TOOLS, BIOMES, ROAD_TIER, HOUSE, MAX_LEVEL, NCH, CHUNK, ROAD_WEAR } from './config.js';
 
 export const SAVE_VERSION = 6;
-export const AUTO_KEY = 'tundra.auto';
+export const AUTO_KEY = Tr("tundra.auto");
 const GAME = 'tundra-city';
 const num = (v, d, a = -Infinity, b = Infinity) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(b, Math.max(a, +v)) : d);
 const AUTO_KINDS = new Set(['house', 'shop', 'factory']);

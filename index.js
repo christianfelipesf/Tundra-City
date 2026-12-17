@@ -1,3 +1,4 @@
+import { Tr, LOC, LANG, translateDOM } from './i18n.js';
 import { createScenery } from './scenery.js';
 import { createWeather } from './weather.js';
 import { initShapes, setShadows } from './shapes.js';
@@ -27,18 +28,18 @@ const chosen = 'coast';
 $('#again').onclick = () => location.reload();
 const launch = (biomeId, save) => {
   started = true; $('#intro').style.display = 'none'; $('#savewrap').style.display = 'none';
-  $('#go').textContent = 'Continuar'; start(biomeId, save);
+  $('#go').textContent = Tr("Continuar"); start(biomeId, save);
 };
 $('#go').onclick = () => {
   $('#intro').style.display = 'none';
   if (!started) launch(chosen);
 };
 // ----- menu de saves -----
-const AUTO_ON = 'tundra.autosave';
+const AUTO_ON = Tr("tundra.autosave");
 const autoOn = () => localStorage.getItem(AUTO_ON) !== '0';
 let cur = null, allowSave = true;           // cur = { city, biomeId } enquanto o jogo roda
 const readAuto = () => { try { return migrate(JSON.parse(localStorage.getItem(AUTO_KEY))); } catch { return null; } };
-const fmt = d => `${BIOMES[d.biome].name} · mês ${d.month} · ${(d.claimed || []).length} marcos` + (d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString('pt-BR')}` : '');
+const fmt = d => Tr`${BIOMES[d.biome].name} · mês ${d.month} · ${(d.claimed || []).length} marcos` + (d.savedAt ? ` · ${new Date(d.savedAt).toLocaleString(LOC)}` : '');
 const saveToBrowser = () => {
   if (!cur || !allowSave || cur.city.over || !cur.city.buildings.length) return false;
   try { localStorage.setItem(AUTO_KEY, JSON.stringify(serialize(cur.city, cur.biomeId))); return true; } catch { return false; }
@@ -46,7 +47,9 @@ const saveToBrowser = () => {
 let applyCur = () => {};
 onSettings(() => applyCur());
 let prevSpeed = 0;
+translateDOM(); document.documentElement.lang = LANG;
 setupMenu({
+  onLang: () => { saveToBrowser(); if (cur && allowSave && cur.city.buildings.length) sessionStorage.setItem('tundra.load', localStorage.getItem(AUTO_KEY) || ''); location.reload(); },
   canOpen: () => !!cur && !cur.city.over,
   pause: () => { prevSpeed = cur.city.speed; document.querySelector('[data-sp="0"]')?.click(); },
   resume: () => { if (prevSpeed) document.querySelector(`[data-sp="${prevSpeed}"]`)?.click(); },
@@ -56,8 +59,8 @@ setupMenu({
 const sm = $('#savemenu');
 function refreshMenu() {
   const a = readAuto();
-  $('#sm-cur').textContent = cur ? `Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · ${cur.city.claimed.size} marcos · ${cur.city.pop} hab.` : 'Nenhum jogo em andamento.';
-  $('#sm-auto').textContent = a ? 'Save no navegador: ' + fmt(a) : 'Nenhum save no navegador.';
+  $('#sm-cur').textContent = cur ? Tr`Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · ${cur.city.claimed.size} marcos · ${cur.city.pop} hab.` : Tr("Nenhum jogo em andamento.");
+  $('#sm-auto').textContent = a ? Tr("Save no navegador: ") + fmt(a) : Tr("Nenhum save no navegador.");
   $('#sm-store').disabled = $('#sm-dl').disabled = !cur;
   $('#sm-cont').disabled = $('#sm-del').disabled = !a;
   $('#sm-autoon').checked = autoOn();
@@ -66,12 +69,12 @@ const openMenu = () => { refreshMenu(); sm.style.display = 'flex'; };
 $('#sm-close').onclick = () => { sm.style.display = 'none'; };
 $('#opensaves').onclick = openMenu; $('#save').onclick = openMenu;
 $('#sm-autoon').onchange = e => localStorage.setItem(AUTO_ON, e.target.checked ? '1' : '0');
-$('#sm-store').onclick = () => { say(saveToBrowser() ? '💾 Salvo no navegador.' : '⚠️ Ainda não há nada para salvar.', 'good'); refreshMenu(); };
+$('#sm-store').onclick = () => { say(saveToBrowser() ? Tr("💾 Salvo no navegador.") : Tr("⚠️ Ainda não há nada para salvar."), 'good'); refreshMenu(); };
 $('#sm-dl').onclick = () => {
   const blob = new Blob([JSON.stringify(serialize(cur.city, cur.biomeId), null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `tundra-city-mes${cur.city.month}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  say('💾 Arquivo baixado.', 'good');
+  a.download = Tr`tundra-city-mes${cur.city.month}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  say(Tr("💾 Arquivo baixado."), 'good');
 };
 // carregar: guarda o save e recarrega a página já com ele (vale para o save do navegador e para arquivos)
 const loadData = d => { allowSave = false; sessionStorage.setItem('tundra.load', JSON.stringify(d)); location.reload(); };
@@ -81,21 +84,21 @@ $('#file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = migrate(JSON.parse(await f.text()));
-    if (!d) throw new Error('arquivo inválido');
+    if (!d) throw new Error(Tr("arquivo inválido"));
     if (cur) loadData(d); else { sm.style.display = 'none'; launch(d.biome, d); }
-  } catch { say('⚠️ Esse arquivo não é um save válido do Tundra City.', 'bad'); }
+  } catch { say(Tr("⚠️ Esse arquivo não é um save válido do Tundra City."), 'bad'); }
   e.target.value = '';
 };
 $('#sm-del').onclick = () => {
-  if (!confirm('Apagar o save do navegador? Isso não pode ser desfeito (arquivos .json baixados não são afetados).')) return;
-  localStorage.removeItem(AUTO_KEY); refreshMenu(); say('🗑️ Save do navegador apagado.', 'good');
+  if (!confirm(Tr("Apagar o save do navegador? Isso não pode ser desfeito (arquivos .json baixados não são afetados)."))) return;
+  localStorage.removeItem(AUTO_KEY); refreshMenu(); say(Tr("🗑️ Save do navegador apagado."), 'good');
 };
 $('#sm-new').onclick = () => {
-  if (!confirm('Recomeçar do zero? O jogo atual será perdido, a menos que você tenha salvo.')) return;
+  if (!confirm(Tr("Recomeçar do zero? O jogo atual será perdido, a menos que você tenha salvo."))) return;
   allowSave = false; location.reload();     // volta à tela inicial (sem gravar por cima do save)
 };
 $('#sm-wipe').onclick = () => {
-  if (!confirm('Apagar TODOS os dados do jogo neste navegador (save e preferências) e recomeçar?')) return;
+  if (!confirm(Tr("Apagar TODOS os dados do jogo neste navegador (save e preferências) e recomeçar?"))) return;
   allowSave = false; for (const k of Object.keys(localStorage)) if (k.startsWith('tundra.')) localStorage.removeItem(k);
   sessionStorage.clear(); location.reload();
 };
