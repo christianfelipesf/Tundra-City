@@ -1,5 +1,7 @@
 # 🏜️ Tundra City
 
+https://tundra-city.vercel.app/
+
 Mini jogo de gerenciamento de cidade em 3D (Babylon.js, sem build). Mantém o visual do protótipo anterior: deserto, névoa quente, dunas, cactos e poeira ao vento.
 
 ## Rodar
