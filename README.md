@@ -191,4 +191,4 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Continuar é o primeiro botão; Novo jogo pede confirmação se já existe save.
 - A miniatura do save é desenhada na hora (canvas) a partir das ruas, zonas e prédios do próprio JSON, então o arquivo não cresce. Aparece no menu principal e no menu de saves.
 - Chuva refeita: fios finos que seguem a direção real da queda no mundo (não mais pontos esticados na vertical da tela), volume deslocado para longe da lente; o fundo do menu principal não tem chuva nem neve.
-- Fundo do menu mais fluido: sem simulação da cidade (só carros e pedestres), câmera guiada pelo relógio (sem soluços), resolução adaptativa conforme o fps e sem antialias em celular.
+- Fundo do menu mais fluido: sem simulação da cidade (só carros e pedestres), câmera guiada pelo relógio (sem soluços); começa na qualidade escolhida e só reduz a resolução (no máximo +0,5) se o fps ficar abaixo de ~22 por vários segundos; sem antialias em celular.

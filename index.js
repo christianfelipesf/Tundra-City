@@ -136,7 +136,7 @@ function start(biomeId, save, opts = {}) {
   const scene = new BABYLON.Scene(engine);
   initShapes(scene);
 
-  applyCur = () => { engine.setHardwareScalingLevel(Math.max(opts.menu ? 1.25 : 1, { high: 1, mid: 1.35, low: 1.9 }[settings.quality] || 1)); setShadows(settings.shadows); applyAudioSettings(settings); window.dispatchEvent(new Event('tc-edge')); };
+  applyCur = () => { engine.setHardwareScalingLevel({ high: 1, mid: 1.35, low: 1.9 }[settings.quality] || 1); setShadows(settings.shadows); applyAudioSettings(settings); window.dispatchEvent(new Event('tc-edge')); };
   applyCur();
   const scenery = createScenery(scene, biome);
   const weather = createWeather(scene);
@@ -193,9 +193,14 @@ function start(biomeId, save, opts = {}) {
   $('#winok').onclick = () => { $('#win').style.display = 'none'; };
   const snd = $('#snd'); const showSnd = () => { snd.textContent = isMuted() ? '🔇' : '🔊'; };
   showSnd(); snd.onclick = () => { setMuted(!isMuted()); showSnd(); sfx('click'); };
-  if (opts.menu) {       // resolução adaptativa no menu: se o aparelho não chega a ~45 fps, desenha com menos pixels até ficar fluido
-    let lvl = engine.getHardwareScalingLevel();
-    setInterval(() => { const f = engine.getFps(); if (f < 40 && lvl < 2.4) lvl += 0.25; else if (f > 56 && lvl > 1.25) lvl -= 0.25; else return; engine.setHardwareScalingLevel(lvl); }, 1500);
+  if (opts.menu) {       // resolução adaptativa só como socorro: começa na qualidade escolhida e só baixa se o fps ficar ruim por vários segundos (depois do carregamento)
+    const base = engine.getHardwareScalingLevel(); let lvl = base, bad = 0, t0 = performance.now();
+    setInterval(() => {
+      if (performance.now() - t0 < 10000) return;            // ignora a compilação inicial dos shaders
+      const f = engine.getFps();
+      if (f < 22) { if (++bad >= 3 && lvl < base + 0.5) { lvl += 0.25; engine.setHardwareScalingLevel(lvl); bad = 0; } }
+      else { bad = 0; if (f > 50 && lvl > base) { lvl = Math.max(base, lvl - 0.25); engine.setHardwareScalingLevel(lvl); } }
+    }, 1500);
   }
   engine.runRenderLoop(() => scene.render());
   window.addEventListener('resize', () => engine.resize());
