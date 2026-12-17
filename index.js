@@ -11,8 +11,9 @@ import { City } from './city.js';
 import { setupCamera } from './camera.js';
 import { setupInput } from './input.js';
 import { createOverlay } from './overlay.js';
-import { BIOMES, AREA, NCH, nightLevel } from './config.js';
+import { BIOMES, AREA, NCH, SIZE, nightLevel } from './config.js';
 import { createPlots } from './plots.js';
+import { createPollution } from './pollution.js';
 import { serialize, migrate, apply, AUTO_KEY } from './save.js';
 import { sfx, isMuted, setMuted, ambient, applyAudioSettings } from './audio.js';
 import { settings, onSettings } from './settings.js';
@@ -134,6 +135,7 @@ function start(biomeId, save) {
   let pTime = 0;
   if (save) apply(city, save);
   const plots = createPlots(scene, city);
+  const pollution = createPollution(scene, city);
   setupInput(scene, canvas, city, cam);
   initUI(city, cam);
   window.game = { city, cam, scene, world, vehicles, plots, serialize: () => serialize(city, biomeId) };
@@ -163,7 +165,7 @@ function start(biomeId, save) {
     vehicles.update(sdt);
     pTime += sdt; people.update(sdt, settings.people ? Math.min(30, Math.floor(city.pop / 12)) : 0, city.hour, pTime);
     if (city.month !== lastMonth) { lastMonth = city.month; autosave(); }
-    plots.update(sel.tool === 'buy' ? 'buy' : null); plots.spots(sel.tool);
+    plots.update(sel.tool === 'buy' ? 'buy' : null); plots.spots(sel.tool); pollution.update(dt, SIZE);
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
     if ((ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
   });

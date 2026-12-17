@@ -551,7 +551,7 @@ const BUILD = {
 };
 
 // Cria a "visão" 3D de um prédio. Retorna controle com tick/setPowered/dispose.
-export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1], y0 = 0) {
+export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1], y0 = 0, facing = -1) {
   const [fw, fd] = fp, fs = Math.min(fw, fd), cx0 = tx + fw / 2, cz0 = tz + fd / 2;
   const f = frame(kind, seed);
   const height = BUILD[kind](f, level);
@@ -559,7 +559,7 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
     box(f.node, '#d9dde3', 0.3, 0.12 * level, 0.3, 0.32, 0.03, -0.32); box(f.node, '#6fb6e0', 0.32, 0.04, 0.32, 0.32, 0.03 + 0.12 * level, -0.32, { emi: 0.3 });
     if (level > 2) { cyl(f.node, '#8a8d94', 0.03, 0.5, 0.03, -0.34, 0.03, -0.34); box(f.node, '#ff5a4a', 0.06, 0.05, 0.06, -0.34, 0.53, -0.34, { emi: 0.9 }); }
   }
-  const rot = (kind === 'house' || kind === 'shop') ? Math.floor(f.r() * 4) : 0;
+  const rot = facing >= 0 ? facing : (kind === 'house' || kind === 'shop') ? Math.floor(f.r() * 4) : 0;
   const inner = f.node;
   const node = new B.TransformNode('b' + kind);
   inner.parent = node; inner.rotation.y = rot * Math.PI / 2;
