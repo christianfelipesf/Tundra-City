@@ -255,7 +255,7 @@ export const NEEDS = {
   sewer:  { icon: '🚽', pen: 16, from: 60, text: Tr("sem rede de esgoto"), quotes: [Tr("Esgoto a céu aberto na rua! Queremos rede de esgoto e tratamento."), Tr("O cheiro de esgoto é insuportável. Cadê a rede?")] },
   smog:   { icon: '😷', pen: 24, from: 0, text: Tr("fumaça e cheiro"), quotes: [Tr("Essa fumaça e esse cheiro estão nos matando! Afastem a indústria, a usina e o lixão."), Tr("Não aguentamos mais o ar poluído!")] },
   noise:  { icon: '🔊', pen: 18, from: 0, text: Tr("barulho da indústria"), quotes: [Tr("Esse barulho de fábrica não deixa ninguém dormir!"), Tr("Quem foi o gênio que pôs uma fábrica do lado das casas?")] },
-  trash:  { icon: '🗑️', pen: 18, from: 30, text: Tr('lixo acumulado'), quotes: [Tr("O lixo está se acumulando na porta! Cadê o caminhão?"), Tr("Cheiro de lixo por toda parte! Precisamos de coleta!")] },
+  trash:  { icon: '🗑️', pen: 18, from: 8, text: Tr('lixo acumulado'), quotes: [Tr("O lixo está se acumulando na porta! Cadê o caminhão?"), Tr("Cheiro de lixo por toda parte! Precisamos de coleta!")] },
   fire:   { icon: '🚒', pen: 12, from: 100, text: Tr("sem bombeiros por perto"), quotes: [Tr("Se pegar fogo aqui, quem vai apagar? Queremos bombeiros!"), Tr("Precisamos de um quartel de bombeiros!")] },
   police: { icon: '👮', pen: 14, from: 150, text: Tr('sem policiamento'), quotes: [Tr("Está perigoso! Queremos uma delegacia."), Tr("Roubaram minha loja... cadê a polícia?")] },
   traffic:{ icon: '🚦', pen: 14, from: 120, text: Tr("trânsito congestionado"), quotes: [Tr("Essa rua está parada! Precisamos de uma via maior."), Tr("Trânsito o dia inteiro! Alarguem a rua.")] },

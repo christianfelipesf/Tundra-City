@@ -658,5 +658,18 @@ export default {
  "📜 Leis": "📜 Leyes",
  "Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)": "Abrir la gestión de la ciudad (dinero, impuesto, banco, leyes, metas)",
  "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Impuesto al {0}%: subirlo 1 o 2 puntos (💰 Gestión de la ciudad) aumenta los ingresos. No pases de ~14% o la gente se enfada.",
- "Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.": "Tubería completa: coloca a la vez el tubo de agua (azul) y el de alcantarillado (marrón). Un edificio recibe agua y vierte sus aguas residuales si hay un tubo pegado a él."
+ "Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.": "Tubería completa: coloca a la vez el tubo de agua (azul) y el de alcantarillado (marrón). Un edificio recibe agua y vierte sus aguas residuales si hay un tubo pegado a él.",
+ "manutenção dos prédios": "mantenimiento de edificios",
+ "ruas": "calles",
+ "fiação e canos": "cableado y tuberías",
+ "administração (cresce com a população)": "administración (crece con la población)",
+ "leis": "leyes",
+ "juros da dívida": "intereses de la deuda",
+ "Maior gasto: {0} (${1}/mês).": "Mayor gasto: {0} (${1}/mes).",
+ "📉 A cidade gasta mais do que ganha: -${0}/mês. {1} Veja 💰 Gestão da cidade.": "📉 La ciudad gasta más de lo que gana: -${0}/mes. {1} Mira 💰 Gestión de la ciudad.",
+ "🗑️ Aterro quase lotado (85%)! Esvazie com 🚛 (aba Lixo) ou construa outro agora.": "🗑️ ¡Vertedero casi lleno (85%)! Vacíalo con 🚛 (pestaña Basura) o construye otro ya.",
+ "🗑️ O aterro já está 60% cheio. Planeje esvaziar (🚛) ou construir outro.": "🗑️ El vertedero ya está al 60%. Planea vaciarlo (🚛) o construir otro.",
+ "🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar.": "🗑️ ¡La basura se acumula y la ciudad no tiene vertedero! Construye un 🗑️ Vertedero (pestaña Basura) antes de que las casas se quejen.",
+ "🗑️ Aterro {0}% cheio: esvazie com 🚛 ou construa outro antes que lote.": "🗑️ Vertedero al {0}%: vacíalo con 🚛 o construye otro antes de que se llene.",
+ "📉 Você perde ${0}/mês (ganha ${1}, gasta ${2}).": "📉 Pierdes ${0}/mes (ganas ${1}, gastas ${2})."
 };

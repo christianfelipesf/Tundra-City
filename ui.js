@@ -193,8 +193,8 @@ export function updateUI(city) {
   setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name + (city.fest ? ' · ' + city.fest.icon + ' ' + city.fest.name : '') + (city.weather ? ' · ' + WEATHER[city.weather.kind].icon + ' ' + WEATHER[city.weather.kind].name : ''); if (city.weather && !city.fest) setText($('#season'), city.season.icon + WEATHER[city.weather.kind].icon); if (city.fest) setText($('#season'), city.season.icon + city.fest.icon); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
   const tp = $('#tips'), red = city.money < 0, list = city.tipList || [];
-  tp.className = 'panel' + (red ? ' alert' : '');
-  setHTML($('#tiplist'), list.slice(0, 3).map(t => `<div>${t}</div>`).join('') + (red ? `<div><u style="cursor:pointer" id="moretips">${Tr("Ver todas as dicas e finanças")}</u></div>` : ''));
+  tp.className = 'panel' + (red ? ' alert' : city.tipUrgent ? ' warn' : '');
+  setHTML($('#tiplist'), list.slice(0, red ? 4 : 3).map(t => `<div>${t}</div>`).join('') + (red ? `<div><u style="cursor:pointer" id="moretips">${Tr("Ver todas as dicas e finanças")}</u></div>` : ''));
   setHTML($('#mtiplist'), (list.length ? list.slice(0, red ? 7 : 4) : [Tr("Tudo tranquilo por enquanto. 👍")]).map(t => `<div>${t}</div>`).join(''));
   $('#moneychip').classList.toggle('neg', red);
   setText($('#cm-money'), $('#money').textContent); setText($('#cm-net'), $('#net').textContent);

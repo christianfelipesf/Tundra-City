@@ -658,5 +658,18 @@ export default {
  "📜 Leis": "📜 Laws",
  "Abrir a gestão da cidade (dinheiro, imposto, banco, leis, metas)": "Open city management (money, tax, bank, laws, goals)",
  "🏛️ Imposto em {0}%: subir 1 ou 2 pontos (💰 Gestão da cidade) aumenta a receita. Não passe de ~14%, senão o povo fica infeliz.": "🏛️ Tax at {0}%: raising it 1 or 2 points (💰 City management) boosts revenue. Don't go past ~14% or people get unhappy.",
- "Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.": "Full plumbing: lays the water pipe (blue) and the sewer pipe (brown) at the same time. A building gets water and dumps its sewage if a pipe touches it."
+ "Encanamento completo: assenta ao mesmo tempo o cano de água (azul) e o de esgoto (marrom). Um prédio recebe água e despeja o esgoto se houver cano colado nele.": "Full plumbing: lays the water pipe (blue) and the sewer pipe (brown) at the same time. A building gets water and dumps its sewage if a pipe touches it.",
+ "manutenção dos prédios": "building upkeep",
+ "ruas": "roads",
+ "fiação e canos": "wiring and pipes",
+ "administração (cresce com a população)": "administration (grows with population)",
+ "leis": "laws",
+ "juros da dívida": "debt interest",
+ "Maior gasto: {0} (${1}/mês).": "Biggest expense: {0} (${1}/month).",
+ "📉 A cidade gasta mais do que ganha: -${0}/mês. {1} Veja 💰 Gestão da cidade.": "📉 The city spends more than it earns: -${0}/month. {1} See 💰 City management.",
+ "🗑️ Aterro quase lotado (85%)! Esvazie com 🚛 (aba Lixo) ou construa outro agora.": "🗑️ Landfill almost packed (85%)! Empty it with 🚛 (Trash tab) or build another now.",
+ "🗑️ O aterro já está 60% cheio. Planeje esvaziar (🚛) ou construir outro.": "🗑️ The landfill is already 60% full. Plan to empty it (🚛) or build another.",
+ "🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar.": "🗑️ Garbage is piling up and the city has no landfill! Build a 🗑️ Landfill (Trash tab) before houses start complaining.",
+ "🗑️ Aterro {0}% cheio: esvazie com 🚛 ou construa outro antes que lote.": "🗑️ Landfill {0}% full: empty it with 🚛 or build another before it fills up.",
+ "📉 Você perde ${0}/mês (ganha ${1}, gasta ${2}).": "📉 You lose ${0}/month (earn ${1}, spend ${2})."
 };
