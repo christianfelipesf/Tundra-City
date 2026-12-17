@@ -14,7 +14,9 @@ import { createOverlay } from './overlay.js';
 import { BIOMES, AREA, NCH, SIZE, nightLevel } from './config.js';
 import { createPlots } from './plots.js';
 import { createPollution } from './pollution.js';
-import { serialize, migrate, apply, AUTO_KEY } from './save.js';
+import { serialize, migrate, apply, drawMini, AUTO_KEY } from './save.js';
+import { createShowcase } from './showcase.js';
+import { VERSION, VERSION_DATE, DEV_URL } from './config.js';
 import { sfx, isMuted, setMuted, ambient, applyAudioSettings } from './audio.js';
 import { settings, onSettings } from './settings.js';
 import { setupMenu } from './menu.js';
@@ -27,14 +29,8 @@ const chosen = 'coast';
 
 // ----- tela inicial: só existe o cenário costeiro (os outros estão arquivados em archive/) -----
 $('#again').onclick = () => location.reload();
-const launch = (biomeId, save) => {
-  started = true; $('#intro').style.display = 'none'; $('#savewrap').style.display = 'none';
-  $('#go').textContent = Tr("Continuar"); start(biomeId, save);
-};
-$('#go').onclick = () => {
-  $('#intro').style.display = 'none';
-  if (!started) launch(chosen);
-};
+let menuMode = false;                       // true enquanto o menu principal (cidade de demonstração) está aberto
+const launch = (biomeId, save) => { started = true; start(biomeId, save); };
 // ----- menu de saves -----
 const AUTO_ON = Tr("tundra.autosave");
 const autoOn = () => localStorage.getItem(AUTO_ON) !== '0';
@@ -51,24 +47,33 @@ let prevSpeed = 0;
 translateDOM(); document.documentElement.lang = LANG;
 setupMenu({
   onLang: () => { saveToBrowser(); if (cur && allowSave && cur.city.buildings.length) sessionStorage.setItem('tundra.load', localStorage.getItem(AUTO_KEY) || ''); location.reload(); },
-  canOpen: () => !!cur && !cur.city.over,
-  pause: () => { prevSpeed = cur.city.speed; document.querySelector('[data-sp="0"]')?.click(); },
-  resume: () => { if (prevSpeed) document.querySelector(`[data-sp="${prevSpeed}"]`)?.click(); },
+  canOpen: () => menuMode || (!!cur && !cur.city.over),
+  isMain: () => menuMode,
+  pause: () => { if (!cur) return; prevSpeed = cur.city.speed; document.querySelector('[data-sp="0"]')?.click(); },
+  resume: () => { if (cur && prevSpeed) document.querySelector(`[data-sp="${prevSpeed}"]`)?.click(); },
   openSaves: () => $('#save').click(),
   openHelp: () => $('#help').click(),
 });
 const sm = $('#savemenu');
+// cartão com miniatura (desenhada na hora, não vai no JSON) + texto
+function previewCard(el, d, text) {
+  el.innerHTML = '';
+  if (d) { const cv = document.createElement('canvas'); cv.width = 96; cv.height = 72; drawMini(cv, d); el.className = 'sm-info sm-prev'; el.appendChild(cv); }
+  else el.className = 'sm-info';
+  const sp = document.createElement('span'); sp.textContent = text; el.appendChild(sp);
+}
 function refreshMenu() {
   const a = readAuto();
-  $('#sm-cur').textContent = cur ? Tr`Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · ${cur.city.claimed.size} marcos · ${cur.city.pop} hab.` : Tr("Nenhum jogo em andamento.");
-  $('#sm-auto').textContent = a ? Tr("Save no navegador: ") + fmt(a) : Tr("Nenhum save no navegador.");
+  $('#sm-cur').style.display = menuMode ? 'none' : '';
+  previewCard($('#sm-cur'), cur ? serialize(cur.city, cur.biomeId) : null, cur ? Tr`Jogo atual: ${BIOMES[cur.biomeId].name} · mês ${cur.city.month} · ${cur.city.claimed.size} marcos · ${cur.city.pop} hab.` : Tr("Nenhum jogo em andamento."));
+  previewCard($('#sm-auto'), a, a ? Tr("Save no navegador: ") + fmt(a) : Tr("Nenhum save no navegador."));
   $('#sm-store').disabled = $('#sm-dl').disabled = !cur;
   $('#sm-cont').disabled = $('#sm-del').disabled = !a;
   $('#sm-autoon').checked = autoOn();
 }
 const openMenu = () => { refreshMenu(); sm.style.display = 'flex'; };
 $('#sm-close').onclick = () => { sm.style.display = 'none'; };
-$('#opensaves').onclick = openMenu; $('#save').onclick = openMenu;
+$('#save').onclick = openMenu;
 $('#sm-autoon').onchange = e => localStorage.setItem(AUTO_ON, e.target.checked ? '1' : '0');
 $('#sm-store').onclick = () => { say(saveToBrowser() ? Tr("💾 Salvo no navegador.") : Tr("⚠️ Ainda não há nada para salvar."), 'good'); refreshMenu(); };
 $('#sm-dl').onclick = () => {
@@ -79,14 +84,14 @@ $('#sm-dl').onclick = () => {
 };
 // carregar: guarda o save e recarrega a página já com ele (vale para o save do navegador e para arquivos)
 const loadData = d => { allowSave = false; sessionStorage.setItem('tundra.load', JSON.stringify(d)); location.reload(); };
-$('#sm-cont').onclick = () => { const a = readAuto(); if (!a) return; if (cur) loadData(a); else { sm.style.display = 'none'; launch(a.biome, a); } };
+$('#sm-cont').onclick = () => { const a = readAuto(); if (a) loadData(a); };
 $('#sm-file').onclick = () => $('#file').click();
 $('#file').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = migrate(JSON.parse(await f.text()));
     if (!d) throw new Error(Tr("arquivo inválido"));
-    if (cur) loadData(d); else { sm.style.display = 'none'; launch(d.biome, d); }
+    loadData(d);
   } catch { say(Tr("⚠️ Esse arquivo não é um save válido do Tundra City."), 'bad'); }
   e.target.value = '';
 };
@@ -94,9 +99,10 @@ $('#sm-del').onclick = () => {
   if (!confirm(Tr("Apagar o save do navegador? Isso não pode ser desfeito (arquivos .json baixados não são afetados)."))) return;
   localStorage.removeItem(AUTO_KEY); refreshMenu(); say(Tr("🗑️ Save do navegador apagado."), 'good');
 };
+const startNew = () => { allowSave = false; sessionStorage.setItem('tundra.new', '1'); location.reload(); };     // recarrega já num jogo novo (sem gravar por cima do save)
 $('#sm-new').onclick = () => {
   if (!confirm(Tr("Recomeçar do zero? O jogo atual será perdido, a menos que você tenha salvo."))) return;
-  allowSave = false; location.reload();     // volta à tela inicial (sem gravar por cima do save)
+  startNew();
 };
 $('#sm-wipe').onclick = () => {
   if (!confirm(Tr("Apagar TODOS os dados do jogo neste navegador (save e preferências) e recomeçar?"))) return;
@@ -104,16 +110,26 @@ $('#sm-wipe').onclick = () => {
   sessionStorage.clear(); location.reload();
 };
 window.addEventListener('beforeunload', () => { if (autoOn()) saveToBrowser(); });
+// ----- menu principal -----
 const autoInfo = readAuto();
-if (autoInfo) {
-  $('#savewrap').style.display = 'block';
-  $('#continfo').textContent = fmt(autoInfo);
-  $('#cont').onclick = () => launch(autoInfo.biome, autoInfo);
-}
+$('#mm-ver').textContent = `Tundra City ${VERSION} · ${VERSION_DATE}`; $('#mm-dev').href = DEV_URL; $('#mm-dev').textContent = DEV_URL.replace('https://', '');
+if (autoInfo) { drawMini($('#mm-mini'), autoInfo); $('#mm-continfo').textContent = Tr`Mês ${autoInfo.month} · ${(autoInfo.claimed || []).length} marcos`; $('#mm-cont').onclick = () => loadData(autoInfo); }
+else $('#mm-cont').style.display = 'none';
+$('#mm-new').onclick = () => { if (autoInfo && !confirm(Tr("Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar."))) return; startNew(); };
+$('#mm-load').onclick = openMenu;
+$('#mm-set').onclick = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+$('#mm-how').onclick = () => { $('#howto').style.display = 'flex'; };
+$('#howto-close').onclick = () => { $('#howto').style.display = 'none'; };
 const pending = sessionStorage.getItem('tundra.load');
 if (pending) { sessionStorage.removeItem('tundra.load'); try { const d = migrate(JSON.parse(pending)); if (d) setTimeout(() => launch(d.biome, d), 0); } catch (e) { console.warn('save inválido', e); } }
+else if (sessionStorage.getItem('tundra.new')) { sessionStorage.removeItem('tundra.new'); setTimeout(() => launch(chosen), 0); }
+else {
+  menuMode = true; allowSave = false; document.body.classList.add('menumode'); $('#mainmenu').style.display = 'block';
+  window.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }, true);   // no menu principal as teclas do jogo ficam mudas
+  fetch('demo.json').then(r => r.json()).then(migrate).catch(() => null).then(demo => { started = true; start(chosen, demo, { menu: true }); });
+}
 
-function start(biomeId, save) {
+function start(biomeId, save, opts = {}) {
   const biome = BIOMES[biomeId];
   const engine = new BABYLON.Engine(canvas, true);
   const scene = new BABYLON.Scene(engine);
@@ -130,6 +146,7 @@ function start(biomeId, save) {
   const icons = createIcons(scene);
   const vehicles = createVehicles(world);
   const city = new City(world, icons, say, vehicles, biomeId);
+  if (opts.menu) city.setIcon = () => {};      // fundo do menu: sem balões de aviso
   const cars = createCars(world);
   const people = createPeople(world);
   let pTime = 0;
@@ -139,7 +156,9 @@ function start(biomeId, save) {
   setupInput(scene, canvas, city, cam);
   initUI(city, cam);
   window.game = { city, cam, scene, world, vehicles, plots, serialize: () => serialize(city, biomeId) };
-  cur = { city, biomeId };
+  if (!opts.menu) cur = { city, biomeId };
+  const show = opts.menu ? createShowcase(cam, city) : null;
+  if (opts.menu) { city.speed = 1; city.money = 5e6; city.hour = 14; }
   let lastMonth = city.month, lastSeason = '', firstFrame = true;
   const autosave = () => { if (autoOn()) saveToBrowser(); };
 
@@ -148,6 +167,7 @@ function start(biomeId, save) {
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     cam.update(dt);
+    if (show) show.update(dt);
     const sid = city.season.id;
     if (sid !== lastSeason) { lastSeason = sid; scenery.setSeason(sid, firstFrame); world.setFrozen(sid === 'winter'); }
     firstFrame = false;

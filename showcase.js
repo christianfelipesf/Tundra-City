@@ -1,0 +1,34 @@
+// Fundo animado do menu principal: a câmera passeia devagar pela cidade de demonstração, em vários cortes.
+const rnd = (a, b) => a + Math.random() * (b - a);
+const HOURS = [9, 11.5, 14, 16.5, 18.5, 21];
+
+export function createShowcase(cam, city) {
+  const fade = document.getElementById('cutfade');
+  const LEN = 9;
+  const cen = (() => { const bs = city.buildings; if (!bs.length) return [28, 50]; return [bs.reduce((a, b) => a + b.x, 0) / bs.length, bs.reduce((a, b) => a + b.z, 0) / bs.length]; })();                               // segundos por plano
+  let t = LEN, cut = null, lastKind = '', phase = 'run', timer = 0;
+  const pick = () => {
+    const bs = city.buildings.filter(b => b.kind !== lastKind);
+    const b = bs.length ? bs[Math.floor(Math.random() * bs.length)] : null;
+    if (b) { lastKind = b.kind; return { x: b.x + 0.5, z: b.z + 0.5 }; }
+    return { x: 28, z: 50 };
+  };
+  const newCut = () => {
+    const p = pick(), wide = Math.random() < 0.3;
+    cut = { x: p.x, z: p.z, yaw: Math.atan2(p.z - cen[1], p.x - cen[0]) + rnd(-0.8, 0.8),   // câmera por fora, olhando para dentro da cidade
+       pitch: wide ? rnd(0.55, 0.75) : rnd(0.42, 0.7), dist: wide ? rnd(19, 25) : rnd(11, 19),
+      vx: rnd(-0.5, 0.5), vz: rnd(-0.5, 0.5), dyaw: (Math.random() < 0.5 ? -1 : 1) * rnd(0.03, 0.08), ddist: rnd(-0.5, 0.35) };
+    city.hour = HOURS[Math.floor(Math.random() * HOURS.length)];
+  };
+  return {
+    update(dt) {
+      t += dt;
+      if (phase === 'run' && t >= LEN - 0.5) { phase = 'out'; fade.style.opacity = 1; timer = 0.55; }
+      else if (phase === 'out') { timer -= dt; if (timer <= 0) { newCut(); t = 0; phase = 'in'; fade.style.opacity = 0; timer = 0.5; } }
+      else if (phase === 'in') { timer -= dt; if (timer <= 0) phase = 'run'; }
+      if (!cut) { newCut(); t = 0; phase = 'run'; fade.style.opacity = 0; }
+      cut.x += cut.vx * dt; cut.z += cut.vz * dt; cut.yaw += cut.dyaw * dt; cut.dist = Math.max(9, cut.dist + cut.ddist * dt);
+      cam.setView({ x: cut.x, z: cut.z, yaw: cut.yaw, pitch: cut.pitch, dist: cut.dist });
+    },
+  };
+}

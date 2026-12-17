@@ -41,11 +41,11 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 .toast{background:#1d1812cc;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:4px 10px;font-size:12.5px;animation:in .25s;max-width:100%;opacity:.92;transition:opacity .6s}.toast.fade{opacity:0}
 .toast.bad{border-left-color:#ff6a55}.toast.good{border-left-color:#6ccf7a}.toast.warn{border-left-color:#ffc14d}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
-#intro{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
-#intro .box{max-width:480px;max-height:92vh;display:flex;flex-direction:column;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.45;font-size:13px}
-#intro .ibody{overflow:auto;min-height:0;flex:1}#intro .lead{margin:0 0 6px}#intro .steps{margin:6px 0;padding-left:20px}#intro details{margin-top:6px;opacity:.9}#intro summary{cursor:pointer;color:var(--acc)}#intro .more{font-size:12px;margin-top:4px}#intro .ibtns{text-align:center;padding-top:8px}
-#intro h1{margin:0 0 6px;color:var(--acc)}#intro kbd{background:#0006;border:1px solid #fff3;border-radius:4px;padding:0 5px}
-#intro button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
+#howto{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:31}
+#howto .box{max-width:480px;max-height:92vh;display:flex;flex-direction:column;background:#241d15;border:1px solid var(--acc);border-radius:14px;padding:18px 22px;line-height:1.45;font-size:13px}
+#howto .ibody{overflow:auto;min-height:0;flex:1}#howto .lead{margin:0 0 6px}#howto .steps{margin:6px 0;padding-left:20px}#howto details{margin-top:6px;opacity:.9}#howto summary{cursor:pointer;color:var(--acc)}#howto .more{font-size:12px;margin-top:4px}#howto .ibtns{text-align:center;padding-top:8px}
+#howto h1{margin:0 0 6px;color:var(--acc)}#howto kbd{background:#0006;border:1px solid #fff3;border-radius:4px;padding:0 5px}
+#howto button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}
 .bio{background:#33291d;border:2px solid #ffffff22;border-radius:10px;padding:8px 6px;text-align:center;cursor:pointer;font-size:12px;line-height:1.25}
 .bio b{display:block;font-size:14px;margin:2px 0}.bio .ic{font-size:28px}.bio.on{border-color:var(--acc);background:#4d3a1f}
@@ -64,6 +64,18 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
 #ctx .ch{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:6px}#ctx .ch span{font-size:24px}#ctx .cr{display:flex;align-items:center;gap:7px;padding:1px 0}#ctx .cr>span{width:20px;text-align:center}#ctx .cr.bad{color:#f0a190}#ctx .cr.good{color:#9be28f}#ctx .bar2{flex:1;height:8px;background:#4a4036;border-radius:4px;overflow:hidden}#ctx .bar2 i{display:block;height:100%}#ctx .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}#ctx .chip2{background:#5a2a22;border-radius:12px;padding:2px 8px;font-size:12px}
 #ctx .cinfo{font-size:12px;opacity:.85;margin-top:4px}
 #mtiplist div{font-size:13px;line-height:1.4;margin:3px 0}
+#mainmenu{display:none;position:fixed;inset:0;z-index:9;background:linear-gradient(90deg,#000d 0,#000a 30%,#0000 66%)}
+.mm-left{position:absolute;left:5vw;top:50%;transform:translateY(-50%);width:min(340px,90vw);display:flex;flex-direction:column;gap:9px}
+.mm-logo{margin-bottom:10px}.mm-logo span{font-size:38px}.mm-logo h1{margin:0;font-size:42px;color:var(--acc);letter-spacing:.02em;text-shadow:0 2px 12px #000}.mm-logo p{margin:2px 0 0;opacity:.85;font-size:14px;text-shadow:0 1px 6px #000}
+.mm-btn,.mm-big{font:inherit;font-size:18px;text-align:left;padding:11px 18px;border-radius:10px;border:1px solid #ffffff30;background:#241d15e6;color:var(--txt);cursor:pointer;transition:transform .12s,background .12s}
+.mm-btn:hover,.mm-big:hover{background:#3b3226;transform:translateX(5px)}
+.mm-big{display:flex;align-items:center;gap:12px;background:#b9812b;border-color:#f5b85c}.mm-big:hover{background:#d09a3e}.mm-big b{font-size:19px;display:block}.mm-big small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.mm-big canvas{width:96px;height:72px;border-radius:6px;border:1px solid #0008;image-rendering:pixelated;flex:none}
+.mm-foot{position:absolute;left:5vw;right:5vw;bottom:14px;display:flex;justify-content:space-between;font-size:12px;opacity:.75}.mm-foot a{color:var(--acc)}
+#cutfade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s;z-index:8}
+body.menumode #top,body.menumode #left,body.menumode #side,body.menumode #dock,body.menumode #fab,body.menumode #toasts,body.menumode #ctx,body.menumode #tip{display:none!important}
+.sm-prev{display:flex;gap:10px;align-items:center;margin:6px 0}.sm-prev canvas{width:96px;height:72px;border-radius:6px;border:1px solid #0008;flex:none;image-rendering:pixelated}
+@media (max-width:760px){.mm-left{left:50%;transform:translate(-50%,-50%)}#mainmenu{background:#000a}}
 #win{display:none;position:fixed;inset:0;background:#000a;z-index:20;align-items:center;justify-content:center}#win .box{max-width:440px;background:#1f2a1a;border:1px solid #f2c14e;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}#win h1{margin:0 0 8px;color:#f2c14e}#win button{margin-top:12px;font-size:16px;padding:8px 22px;background:#b9812b}
 #over .box{max-width:420px;background:#2a1a17;border:1px solid #ff6a55;border-radius:14px;padding:22px 26px;text-align:center;line-height:1.5}
 #over h1{margin:0 0 8px;color:#ff8a7a}#over button{margin-top:10px;font-size:16px;padding:8px 22px;background:#b9812b}
@@ -98,8 +110,8 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   .tool{flex:0 0 auto;width:68px;height:62px}.tool .k{display:none}
   #toasts{bottom:calc(148px + var(--sa));width:94vw}.toast{font-size:12px;padding:4px 9px}
   #pick{grid-template-columns:repeat(2,1fr)}
-  #intro .box{padding:14px;font-size:12.5px;margin:6px;max-height:94vh}
-  #intro button{padding:12px 24px}
+  #howto .box{padding:14px;font-size:12.5px;margin:6px;max-height:94vh}
+  #howto button{padding:12px 24px}
   .kbd-only{display:none}
 }
 @media(max-height:480px) and (pointer:coarse){
@@ -183,11 +195,22 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
   <div class="sm-grp"><h4>Resetar</h4><button id="sm-new">🔄 Novo jogo (recomeçar)</button><button id="sm-del" class="danger">🗑️ Apagar save do navegador</button><button id="sm-wipe" class="danger">⚠️ Apagar tudo e recomeçar</button></div>
   <center><button id="sm-close" style="background:#b9812b;margin-top:8px">Fechar</button></center></div></div>
 <div id="dock"><div id="items" class="panel"></div><div id="tabs" class="panel"></div></div>
-<div id="intro"><div class="box">
-  <h1>🏙️ Tundra City</h1>
+<div id="mainmenu">
+  <div class="mm-left">
+    <div class="mm-logo"><span>🏙️</span><h1>Tundra City</h1><p>Construa, equilibre as contas e sobreviva ao inverno.</p></div>
+    <button id="mm-cont" class="mm-big"><canvas id="mm-mini" width="96" height="72"></canvas><span><b>▶ Continuar</b><small id="mm-continfo"></small></span></button>
+    <button id="mm-new" class="mm-btn">🆕 Novo jogo</button>
+    <button id="mm-load" class="mm-btn">📂 Carregar jogo</button>
+    <button id="mm-set" class="mm-btn">⚙️ Configurações</button>
+    <button id="mm-how" class="mm-btn">❓ Como jogar</button>
+  </div>
+  <div class="mm-foot"><span id="mm-ver"></span><a id="mm-dev" target="_blank" rel="noopener noreferrer"></a></div>
+</div>
+<div id="cutfade"></div>
+<div id="howto"><div class="box">
+  <h1>❓ Como jogar</h1>
   <div class="ibody">
     <p class="lead">Construa uma cidade costeira do zero: ruas, energia ⚡, água 💧, zonas e serviços. Os moradores são exigentes e o dinheiro é curto. <b>Objetivo final: ✈️ o aeroporto.</b></p>
-    <div id="savewrap" style="display:none;margin:6px 0"><button id="cont" style="margin:0 8px 0 0;font-size:14px">▶ Continuar jogo salvo</button><small id="continfo" style="opacity:.8"></small></div>
     <ol class="steps">
       <li>Faça uma <b>estrada de terra</b> (arraste: ela dobra sozinha).</li>
       <li>Ponha um <b>gerador a diesel</b> ⚡ e um <b>poço</b> ⛲ longe das casas.</li>
@@ -206,7 +229,7 @@ h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;c
       </div>
     </details>
   </div>
-  <div class="ibtns"><button id="go">Começar</button> <button id="opensaves" style="background:#3b3226">💾 Saves</button></div>
+  <div class="ibtns"><button id="howto-close">Fechar</button></div>
 </div></div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>window.BABYLON||document.write('<script src="https://cdn.jsdelivr.net/npm/babylonjs/babylon.js"><\/script>')</script>

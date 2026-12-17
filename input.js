@@ -171,10 +171,10 @@ export function setupInput(scene, canvas, city, cam) {
   let edgeOn = localStorage.getItem('tc_edge') !== '0';
   window.addEventListener('tc-edge', () => { edgeOn = localStorage.getItem('tc_edge') !== '0'; setEdge(0, 0); });
   const EDGE = 12, setEdge = (x, z) => cam.setEdge(x, z);
-  const modalOpen = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'cmenu', 'win', 'over'].some(id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
+  const modalOpen = () => ['howto', 'bank', 'laws', 'stats', 'savemenu', 'cmenu', 'win', 'over'].some(id => { const el = document.getElementById(id); return el && getComputedStyle(el).display !== 'none'; });
   window.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    if (!edgeOn || rdown || mdown || modalOpen()) return setEdge(0, 0);
+    if (!edgeOn || rdown || mdown || modalOpen() || document.body.classList.contains('menumode')) return setEdge(0, 0);
     const W = innerWidth, H = innerHeight;
     setEdge(e.clientX <= EDGE ? -1 : e.clientX >= W - EDGE ? 1 : 0, e.clientY <= EDGE ? 1 : e.clientY >= H - EDGE ? -1 : 0);
   });

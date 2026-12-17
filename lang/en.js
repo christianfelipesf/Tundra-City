@@ -724,5 +724,13 @@ export default {
  "Não precisa de energia": "Needs no power",
  "{0} moradores": "{0} residents",
  "Terreno: {0}": "Land: {0}",
- "clique para ver detalhes": "click for details"
+ "clique para ver detalhes": "click for details",
+ "Construa, equilibre as contas e sobreviva ao inverno.": "Build, balance the books and survive the winter.",
+ "▶ Continuar": "▶ Continue",
+ "🆕 Novo jogo": "🆕 New game",
+ "📂 Carregar jogo": "📂 Load game",
+ "⚙️ Configurações": "⚙️ Settings",
+ "❓ Como jogar": "❓ How to play",
+ "Mês {0} · {1} marcos": "Month {0} · {1} milestones",
+ "Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar.": "Start a new game? The browser save will be replaced when the new game saves."
 };

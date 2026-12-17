@@ -185,3 +185,8 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 ### Dicas de obra e menu do prédio
 - Passar o mouse numa obra da paleta mostra uma janelinha com custo, produção, empregos, alcance, consumo, poluição e manutenção.
 - Passar o mouse num prédio mostra só o nome; os detalhes ficam no menu que abre ao clicar (casa: moradores, barra de felicidade, terreno e pedidos em etiquetas).
+
+### Menu principal
+- Ao abrir o jogo aparece um menu de verdade sobre uma cidade de demonstração (`demo.json`) com a câmera passeando em vários cortes (hora do dia e ângulo mudam a cada corte): ▶ Continuar (com miniatura e dados do save), 🆕 Novo jogo, 📂 Carregar jogo, ⚙️ Configurações e ❓ Como jogar.
+- Continuar é o primeiro botão; Novo jogo pede confirmação se já existe save.
+- A miniatura do save é desenhada na hora (canvas) a partir das ruas, zonas e prédios do próprio JSON, então o arquivo não cresce. Aparece no menu principal e no menu de saves.

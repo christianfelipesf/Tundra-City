@@ -181,8 +181,8 @@ export function initUI(city, cam) {
   $('#tglleft').onclick = () => document.body.classList.toggle('left');
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#ctx')) hideCtx(); }, true);
   $('#pinx').onclick = () => { pin.tile = null; };
-  $('#help').onclick = () => { $('#intro').style.display = 'flex'; };
-  $('#go').onclick = () => { $('#intro').style.display = 'none'; };
+  $('#help').onclick = () => { $('#howto').style.display = 'flex'; };
+  $('#howto-close').onclick = () => { $('#howto').style.display = 'none'; };
 
   window.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
@@ -194,7 +194,7 @@ export function initUI(city, cam) {
     else if (k === 'g') $('#ovp').click();
     else if (k === 'h') $('#ovw').click();
     else if (k === 't') $('#ovt').click();
-    else if (k === 'escape') { hideCtx(); pin.tile = null; sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#intro').style.display = 'none'; }
+    else if (k === 'escape') { hideCtx(); pin.tile = null; sel.tool = null; document.querySelectorAll('.tool').forEach(b => b.classList.remove('on')); $('#howto').style.display = 'none'; }
     else if (k === ' ') { e.preventDefault(); const sp = city.speed ? 0 : 1; document.querySelector(`[data-sp="${sp}"]`).click(); }
   });
 }

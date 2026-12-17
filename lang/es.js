@@ -724,5 +724,13 @@ export default {
  "Não precisa de energia": "No necesita energía",
  "{0} moradores": "{0} residentes",
  "Terreno: {0}": "Terreno: {0}",
- "clique para ver detalhes": "haz clic para ver detalles"
+ "clique para ver detalhes": "haz clic para ver detalles",
+ "Construa, equilibre as contas e sobreviva ao inverno.": "Construye, equilibra las cuentas y sobrevive al invierno.",
+ "▶ Continuar": "▶ Continuar",
+ "🆕 Novo jogo": "🆕 Nuevo juego",
+ "📂 Carregar jogo": "📂 Cargar partida",
+ "⚙️ Configurações": "⚙️ Ajustes",
+ "❓ Como jogar": "❓ Cómo jugar",
+ "Mês {0} · {1} marcos": "Mes {0} · {1} hitos",
+ "Começar um jogo novo? O save do navegador será substituído quando o novo jogo salvar.": "¿Empezar una partida nueva? El guardado del navegador se reemplazará cuando la nueva partida guarde."
 };
