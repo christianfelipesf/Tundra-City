@@ -162,3 +162,8 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 
 ### Encanamento único
 - 🚰 **Encanamento** assenta água e esgoto de uma vez ($45); a ferramenta separada de esgoto saiu da paleta. Remover encanamento tira os dois. Ao usar a ferramenta (ou o mapa 💧) as duas redes aparecem, com a linha azul por cima da marrom.
+
+### Avisos antecipados
+- Painel 💡 Dicas fica amarelo (urgente) ou vermelho (caixa negativo) e mostra o motivo: quanto a cidade perde por mês e o maior gasto.
+- Lixo: aviso quando há lixo acumulando e nenhum aterro, e quando o aterro chega a 60% e 85%. Moradores passam a reclamar de lixo bem mais cedo (a partir de 8 habitantes).
+- Todo mês com saldo negativo aparece um aviso explicando o porquê.

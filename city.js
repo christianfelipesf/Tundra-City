@@ -34,7 +34,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.tipUrgent = false; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.pollu = new Float32Array(SIZE * SIZE); this.pollList = []; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -421,7 +421,7 @@ export class City {
     this.computePower();
     this.computeWater();
     this.computeSewage();
-    if (this.stepN % 20 === 0) this.tipList = this.buildTips();
+    if (this.stepN % 6 === 0) this.tipList = this.buildTips();
     this.stepPollution();
     this.computeCover();
     if (this.stepN % 2 === 0) this.computeTraffic();
@@ -853,6 +853,9 @@ export class City {
       if (f.kind !== 'dump' && f.kind !== 'burner') continue;
       const d = this.def(f);
       f.full = f.stock >= d.cap;
+      if (f.kind === 'dump') { const fl = f.stock / d.cap, lv = fl >= 0.85 ? 2 : fl >= 0.6 ? 1 : 0;
+        if (lv > (f.warnLv || 0)) this.say(lv === 2 ? Tr("🗑️ Aterro quase lotado (85%)! Esvazie com 🚛 (aba Lixo) ou construa outro agora.") : Tr("🗑️ O aterro já está 60% cheio. Planeje esvaziar (🚛) ou construir outro."), lv === 2 ? 'bad' : 'warn');
+        f.warnLv = lv; }
       if (f.kind === 'dump') f.view.setFill(f.stock / d.cap);
       if (f.full && f.kind === 'dump' && this.stepN % 60 === 0) this.say(Tr("🗑️ O aterro está cheio! Esvazie-o com 🚛 (aba Lixo) ou construa outro aterro / uma usina de incineração."), 'bad');
       if (!f.working || f.full) continue;
@@ -1049,7 +1052,7 @@ export class City {
     if (!this.buildings.some(b => b.kind === 'cityhall') && this.policies.size) this.policies.clear();
     this.rollEvent();
     if (this.pollList.length >= 8 && this.month % 3 === 0) this.say(Tr("🐟 A água da costa está poluída pelo esgoto sem tratamento: some a pesca, caem o turismo e a captação de água. Troque o emissário por uma estação de tratamento!"), 'bad');
-    this.rollWeather(); this.rollFest(); this.ageRoads(); this.rollNamed();
+    this.moneyAlert(); this.rollWeather(); this.rollFest(); this.ageRoads(); this.rollNamed();
     if (this.money <= BANKRUPT) { this.over = true; this.speed = 0; return; }
     if (this.money < 0) this.say(Tr`📉 Cidade no vermelho! Se chegar a −$${-BANKRUPT} ela quebra. Reduza gastos ou aumente os impostos.`, 'bad');
   }
@@ -1162,6 +1165,14 @@ export class City {
   buildTips() {
     const f = this.fin || {}, net = this.income - this.expense, red = this.money < 0, tips = [];
     const add = (text, prio) => tips.push({ text, prio });
+    let urgent = false;
+    const dumps = this.buildings.filter(b => b.kind === 'dump'), plants = this.buildings.filter(b => b.kind === 'burner');
+    const dirty = this.buildings.filter(b => b.kind === 'house' && b.trash > 6).length;
+    if (!dumps.length && !plants.length && this.pop >= 8 && dirty) { add(Tr("🗑️ O lixo já está acumulando e a cidade não tem aterro! Construa um 🗑️ Aterro sanitário (aba Lixo) antes que as casas comecem a reclamar."), -2); urgent = true; }
+    const fillMax = dumps.reduce((m, b) => Math.max(m, b.stock / (this.def(b).cap || 1)), 0);
+    if (fillMax >= 0.6 && fillMax < 1) { add(Tr`🗑️ Aterro ${Math.round(fillMax * 100)}% cheio: esvazie com 🚛 ou construa outro antes que lote.`, -1); urgent = true; }
+    if (this.income - this.expense < -1 && this.pop >= 5) { const te = this.topExpense(); add(Tr`📉 Você perde $${Math.round(this.expense - this.income)}/mês (ganha $${Math.round(this.income)}, gasta $${Math.round(this.expense)}).` + (te ? ' ' + Tr`Maior gasto: ${te.name} ($${te.v}/mês).` : ''), -1); urgent = true; }
+    this.tipUrgent = urgent;
     const dump = this.buildings.find(b => b.kind === 'dump' && b.full);
     if (dump) add(Tr("🗑️ Aterro cheio: use 🚛 Esvaziar aterro (aba Lixo). Custa bem menos que um novo."), 0);
     if (red || net < 0) {
@@ -1181,6 +1192,17 @@ export class City {
       if (this.stepN > 300 && this.pop >= 60 && !this.buildings.some(b => b.kind === 'cityhall')) add(Tr("🏛️ Construa a Prefeitura para liberar obras maiores e melhorar a arrecadação."), 5);
     }
     return tips.sort((a, b) => a.prio - b.prio).map(t => t.text);
+  }
+  // por que o caixa está caindo: maior categoria de gasto
+  topExpense() {
+    const f = this.fin || {}, L = { bld: Tr("manutenção dos prédios"), roads: Tr("ruas"), lines: Tr("fiação e canos"), admin: Tr("administração (cresce com a população)"), laws: Tr("leis"), interest: Tr("juros da dívida") };
+    let k = null, v = 0; for (const key in L) if ((f[key] || 0) > v) { k = key; v = f[key]; }
+    return k ? { name: L[k], v: Math.round(v) } : null;
+  }
+  moneyAlert() {
+    if (this.pop < 5) return;
+    const net = this.income - this.expense;
+    if (net < -1) { const te = this.topExpense(); this.say(Tr`📉 A cidade gasta mais do que ganha: -$${Math.round(-net)}/mês. ${te ? Tr`Maior gasto: ${te.name} ($${te.v}/mês).` : ''} Veja 💰 Gestão da cidade.`, 'bad'); }
   }
   hint() {
     const bs = this.buildings, has = k => bs.some(b => b.kind === k);
