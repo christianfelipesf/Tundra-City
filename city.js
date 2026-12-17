@@ -16,6 +16,7 @@ const OFF_POLE = [];
 for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) OFF_POLE.push([dx, dz]);
 const KIND_OF = { res: 'house', com: 'shop', ind: 'factory' };
 const tierOf = r => ROAD_TIER[r] || 0;
+const CORE_NEEDS = new Set(['noroad', 'power', 'water', 'sewer', 'smog', 'noise', 'trash']);
 const chunkOf = (x, z) => Math.floor(x / CHUNK) * NCH + Math.floor(z / CHUNK);
 
 export class City {
@@ -34,7 +35,7 @@ export class City {
     this.powerMade = 0; this.powerUsed = 0; this.waterMade = 0; this.waterUsed = 0;
     this.resDemand = 1; this.comDemand = 0; this.indDemand = 0;
     this.income = 0; this.expense = 0; this.requests = []; this.jobShort = false;
-    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.tipUrgent = false; this.tipShort = []; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
+    this.policies = new Set(); this.fx = null; this.fest = null; this.tipList = []; this.tipUrgent = false; this.pendMood = []; this.tipShort = []; this.weather = null; this.smogK = 0; this.named = null; this.namedCool = 0; this.worn = 0; this.hist = []; this.left = 0; this.claimed = new Set(); this.won = false; this.debt = 0; this.ledger = []; this.rank = rankOf(0); this.lastGrant = -99;
     this.owned = new Uint8Array(NCH * NCH); this.owned[this.biome.start[0] * NCH + this.biome.start[1]] = 1;
     this.plotsVer = 0; this.cnt = {}; this.pollu = new Float32Array(SIZE * SIZE); this.pollList = []; this.traf = new Float32Array(SIZE * SIZE); this.cong = new Float32Array(SIZE * SIZE);
     this.land = new Float32Array(SIZE * SIZE);
@@ -240,8 +241,23 @@ export class City {
     else {
       const [ox, oz] = this.originOf(d, x, z);
       this.addBuilding(d.kind, ox, oz, 1, true);
+      this.moodFor(d, ox, oz);
     }
+    if (d.type === 'road' && ['paved', 'avenue'].includes(d.road)) { const n = this.mood(x, z, 3, 'joy'); if (n) this.say(Tr`🛣️ Rua melhor: ${n} imóveis ao redor valorizaram.`, 'good'); }
     return r;
+  }
+
+  // reação da vizinhança a uma obra nova: valorização ou poluição
+  moodFor(d, ox, oz) { this.pendMood.push({ d, ox, oz, at: this.stepN + 3 }); }   // espera a obra ligar (rede/cobertura) antes de mostrar as carinhas
+  runMood({ d, ox, oz }) {
+    this.computeCover(); this.computeLand();
+    if (d.radius && ['park', 'clinic', 'school', 'police', 'fire', 'radio', 'stadium'].includes(d.kind)) {
+      const n = this.mood(ox, oz, this.radiusOf({ kind: d.kind, level: 1 }) || d.radius, 'joy', this.cover[d.kind === 'stadium' ? 'stadium' : d.kind]);
+      if (n) this.say(Tr`😊 ${d.name}: ${n} imóveis ao redor ficaram mais felizes e o terreno valorizou.`, 'good');
+    } else if ((d.smog || 0) >= 2 && !d.filter) {
+      const n = this.mood(ox, oz, Math.max(4, d.smog + 2), 'sad', this.cover.smog);
+      if (n) this.say(Tr`🤢 ${d.name}: ${n} imóveis ao redor sofrem com a poluição e o terreno desvaloriza.`, 'warn');
+    }
   }
 
   // Remove uma "camada" por clique: prédio → poste → cano → zona → estrada
@@ -422,6 +438,8 @@ export class City {
     this.computeWater();
     this.computeSewage();
     if (this.stepN % 6 === 0) this.tipList = this.buildTips();
+    if (this.stepN % 2 === 0) this.expireMoods();
+    if (this.pendMood.length) { const due = this.pendMood.filter(m => this.stepN >= m.at); if (due.length) { this.pendMood = this.pendMood.filter(m => this.stepN < m.at); due.forEach(m => this.runMood(m)); } }
     this.stepPollution();
     this.computeCover();
     if (this.stepN % 2 === 0) this.computeTraffic();
@@ -631,7 +649,21 @@ export class City {
     }
   }
 
-  setIcon(b, key) { this.icons.set(b, b.fire ? 'fire_now' : b.crime ? 'crime' : key); }
+  setIcon(b, key) { b.iconBase = key; this.icons.set(b, b.fire ? 'fire_now' : b.crime ? 'crime' : (b.mood && this.stepN < b.mood.until) ? b.mood.key : key); }
+  // carinhas sobre as casas/lojas ao redor de uma obra: 😊 valorização (parque, serviço, rua boa) ou 🤢 poluição; somem após ~6 s
+  mood(cx, cz, r, key, covered) {
+    let n = 0;
+    for (const b of this.buildings) {
+      if (b.kind !== 'house' && b.kind !== 'shop') continue;
+      if ((b.x - cx) ** 2 + (b.z - cz) ** 2 > r * r) continue;
+      if (covered && !covered[b.x * SIZE + b.z]) continue;
+      b.mood = { key, until: this.stepN + 12 }; this.setIcon(b, b.iconBase ?? null); n++;
+    }
+    return n;
+  }
+  expireMoods() {
+    for (const b of this.buildings) if (b.mood && this.stepN >= b.mood.until) { b.mood = null; this.setIcon(b, b.iconBase ?? null); }
+  }
 
   evalHouses() {
     const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4 + (this.weather ? WEATHER[this.weather.kind].happy || 0 : 0) + (this.policies.has('industry') ? 2 : 0);
@@ -663,7 +695,7 @@ export class City {
       b.needs = n;
       let adjB = 0, adjZ = 0, adjW = 0; for (const [rx, rz] of this.ringOf(b)) { const q = this.w.tiles[rx]?.[rz]; if (q?.road) { if (q.bike) adjB = 1; if (q.zebra) adjZ = 1; if (q.worn) adjW = 1; } }
       let h = base - taxPen + adjB * 2 + adjZ * 2 - adjW * 4 + (paved ? 3 : -4) + (c.park[i] ? 5 : 0) + (c.radio[i] ? 3 : 0) + (c.stadium[i] ? 5 : 0) - (b.trash > 35 ? 8 : 0) - (b.fire ? 25 : 0) - (cg > 1 ? 4 : 0);
-      for (const k of n) h -= NEEDS[k].pen;
+      for (const k of n) h -= NEEDS[k].pen * (CORE_NEEDS.has(k) ? 1 : clamp(0.4 + (pop - NEEDS[k].from) / 60, 0.4, 1));
       b.happy += (clamp(h, 0, 100) - b.happy) * 0.3;
       this.setIcon(b, n[0] || null);
       b.view.setHaze(!!c.smog[i]);

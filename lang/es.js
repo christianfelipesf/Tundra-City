@@ -700,5 +700,9 @@ export default {
  "⚠️ Apagar a Prefeitura? Clique de novo": "⚠️ ¿Borrar el Ayuntamiento? Haz clic otra vez",
  "Confirmar demolição?": "¿Confirmar demolición?",
  "Estatísticas": "Estadísticas",
- "Leis": "Leyes"
+ "Leis": "Leyes",
+ "🏛️ Gestão (banco, estatísticas, leis)": "🏛️ Gestión (banco, estadísticas, leyes)",
+ "🛣️ Rua melhor: {0} imóveis ao redor valorizaram.": "🛣️ Mejor calle: {0} propiedades cercanas se revalorizaron.",
+ "😊 {0}: {1} imóveis ao redor ficaram mais felizes e o terreno valorizou.": "😊 {0}: {1} propiedades cercanas están más felices y el terreno se revalorizó.",
+ "🤢 {0}: {1} imóveis ao redor sofrem com a poluição e o terreno desvaloriza.": "🤢 {0}: {1} propiedades cercanas sufren la contaminación y el terreno se desvaloriza."
 };

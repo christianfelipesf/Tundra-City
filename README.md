@@ -175,3 +175,8 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Clique (ou botão direito) num prédio abre um menu sobre ele com as informações e ações; **a Prefeitura** mostra o nível (1–3), o crédito, e botões 🏦 Empréstimos, 📊 Estatísticas, 📜 Leis e 💰 Gestão. O aterro tem 🚛 Esvaziar. Demolir pede confirmação, então o botão direito não apaga mais prédios sem querer.
 - Botões 🏦 📊 📜 🏛️ ficaram visíveis na barra do topo.
 - 💡 Dicas ficou em formato de ícone + frase curta; o texto completo está em 💰 Gestão da cidade.
+
+### Valorização visível e pedidos mais cedo
+- Ao construir parque, serviços (clínica, escola, polícia, bombeiros, rádio, estádio) ou melhorar uma rua (asfalto/avenida), as casas e lojas ao redor mostram 😊 por alguns segundos e o terreno valoriza; obras poluentes mostram 🤢 nos imóveis atingidos.
+- Os moradores pedem parque, comércio, asfalto, bombeiros etc. bem mais cedo (a partir de 15–70 habitantes); o peso do pedido cresce aos poucos para não derrubar a cidade de repente.
+- O menu da Prefeitura tem um botão único 🏛️ Gestão (banco, estatísticas, leis).

@@ -256,19 +256,19 @@ export const NEEDS = {
   smog:   { icon: '😷', pen: 24, from: 0, text: Tr("fumaça e cheiro"), quotes: [Tr("Essa fumaça e esse cheiro estão nos matando! Afastem a indústria, a usina e o lixão."), Tr("Não aguentamos mais o ar poluído!")] },
   noise:  { icon: '🔊', pen: 18, from: 0, text: Tr("barulho da indústria"), quotes: [Tr("Esse barulho de fábrica não deixa ninguém dormir!"), Tr("Quem foi o gênio que pôs uma fábrica do lado das casas?")] },
   trash:  { icon: '🗑️', pen: 18, from: 8, text: Tr('lixo acumulado'), quotes: [Tr("O lixo está se acumulando na porta! Cadê o caminhão?"), Tr("Cheiro de lixo por toda parte! Precisamos de coleta!")] },
-  fire:   { icon: '🚒', pen: 12, from: 100, text: Tr("sem bombeiros por perto"), quotes: [Tr("Se pegar fogo aqui, quem vai apagar? Queremos bombeiros!"), Tr("Precisamos de um quartel de bombeiros!")] },
-  police: { icon: '👮', pen: 14, from: 150, text: Tr('sem policiamento'), quotes: [Tr("Está perigoso! Queremos uma delegacia."), Tr("Roubaram minha loja... cadê a polícia?")] },
-  traffic:{ icon: '🚦', pen: 14, from: 120, text: Tr("trânsito congestionado"), quotes: [Tr("Essa rua está parada! Precisamos de uma via maior."), Tr("Trânsito o dia inteiro! Alarguem a rua.")] },
+  fire:   { icon: '🚒', pen: 12, from: 45, text: Tr("sem bombeiros por perto"), quotes: [Tr("Se pegar fogo aqui, quem vai apagar? Queremos bombeiros!"), Tr("Precisamos de um quartel de bombeiros!")] },
+  police: { icon: '👮', pen: 14, from: 70, text: Tr('sem policiamento'), quotes: [Tr("Está perigoso! Queremos uma delegacia."), Tr("Roubaram minha loja... cadê a polícia?")] },
+  traffic:{ icon: '🚦', pen: 14, from: 70, text: Tr("trânsito congestionado"), quotes: [Tr("Essa rua está parada! Precisamos de uma via maior."), Tr("Trânsito o dia inteiro! Alarguem a rua.")] },
   job:    { icon: '💼', pen: 16, from: 30, text: 'desempregados', quotes: [Tr("Não tem emprego pra ninguém! Construam comércio ou indústria."), Tr("Estamos desempregados!")] },
-  shop:   { icon: '🏪', pen: 14, from: 25, text: Tr("sem comércio por perto"), quotes: [Tr("Queremos um comércio perto de casa!"), Tr("Onde faço compras? Zona comercial já!")] },
-  park:   { icon: '🌳', pen: 16, from: 60, text: Tr("sem parque por perto"), quotes: [Tr("Queremos um parque para as crianças!"), Tr("Cadê o parque? Precisamos de área verde!")] },
-  paved:  { icon: '🛣️', pen: 14, from: 100, text: Tr("rua de terra"), quotes: [Tr("Essa poeira é um horror, asfaltem a rua!"), Tr("Rua de terra é coisa de vilarejo. Queremos asfalto!")] },
-  clinic: { icon: '🏥', pen: 12, from: 200, text: Tr("sem clínica por perto"), quotes: [Tr("Precisamos de uma clínica!"), Tr("Ninguém atende a gente aqui, queremos um hospital!")] },
-  school: { icon: '🎓', pen: 12, from: 300, text: Tr("sem escola por perto"), quotes: [Tr("Nossos filhos precisam de uma escola!")] },
-  radio:  { icon: '📻', pen: 8, from: 350, text: Tr("sem rádio na região"), quotes: [Tr("Aqui não pega nem rádio! Queremos uma estação!"), Tr("Que tédio... falta uma estação de rádio pra animar a cidade.")] },
+  shop:   { icon: '🏪', pen: 14, from: 15, text: Tr("sem comércio por perto"), quotes: [Tr("Queremos um comércio perto de casa!"), Tr("Onde faço compras? Zona comercial já!")] },
+  park:   { icon: '🌳', pen: 16, from: 20, text: Tr("sem parque por perto"), quotes: [Tr("Queremos um parque para as crianças!"), Tr("Cadê o parque? Precisamos de área verde!")] },
+  paved:  { icon: '🛣️', pen: 14, from: 30, text: Tr("rua de terra"), quotes: [Tr("Essa poeira é um horror, asfaltem a rua!"), Tr("Rua de terra é coisa de vilarejo. Queremos asfalto!")] },
+  clinic: { icon: '🏥', pen: 12, from: 110, text: Tr("sem clínica por perto"), quotes: [Tr("Precisamos de uma clínica!"), Tr("Ninguém atende a gente aqui, queremos um hospital!")] },
+  school: { icon: '🎓', pen: 12, from: 160, text: Tr("sem escola por perto"), quotes: [Tr("Nossos filhos precisam de uma escola!")] },
+  radio:  { icon: '📻', pen: 8, from: 200, text: Tr("sem rádio na região"), quotes: [Tr("Aqui não pega nem rádio! Queremos uma estação!"), Tr("Que tédio... falta uma estação de rádio pra animar a cidade.")] },
 };
 export const NEED_ORDER = ['noroad', 'power', 'water', 'sewer', 'smog', 'noise', 'trash', 'traffic', 'fire', 'police', 'park', 'shop', 'job', 'paved', 'clinic', 'school', 'radio'];
-export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵' };
+export const EXTRA_ICONS = { cust: '🛒', fire_now: '🔥', crime: '🚨', full: '🈵', joy: '😊', sad: '🤢' };
 
 
 // ---------- Serviços que evoluem com a cidade ----------
