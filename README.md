@@ -180,3 +180,4 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - Ao construir parque, serviços (clínica, escola, polícia, bombeiros, rádio, estádio) ou melhorar uma rua (asfalto/avenida), as casas e lojas ao redor mostram 😊 por alguns segundos e o terreno valoriza; obras poluentes mostram 🤢 nos imóveis atingidos.
 - Os moradores pedem parque, comércio, asfalto, bombeiros etc. bem mais cedo (a partir de 15–70 habitantes); o peso do pedido cresce aos poucos para não derrubar a cidade de repente.
 - O menu da Prefeitura tem um botão único 🏛️ Gestão (banco, estatísticas, leis).
+- Na barra do topo, os botões 🏦 📊 📜 🏛️ viraram um só: **🏛️ Gestão** (o 💰 do caixa abre o mesmo menu).
