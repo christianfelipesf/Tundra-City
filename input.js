@@ -194,7 +194,7 @@ export function setupInput(scene, canvas, city, cam) {
     } else { showPin(null); if (!sel.tool) ghost.isVisible = false; }
     if (!hover) { if (!(pin.tile && !sel.tool)) ghost.isVisible = false; ring.isVisible = false; showInfo(null); return; }
     const [x, z] = hover;
-    showInfo(city.describe(x, z));
+    { const hb = city.w.tiles[x]?.[z]?.b; showInfo(hb ? `<b>${city.nameOf(hb)}</b><br><small style="opacity:.7">${Tr("clique para ver detalhes")}</small>` : city.describe(x, z)); }
     if (!d) { ring.isVisible = false; return; }
     const r = city.canPlace(sel.tool, x, z), big = d.type === 'buy';
     ghost.isVisible = true; ghost.scaling.set(big ? CHUNK : 1, 1, big ? CHUNK : 1);
