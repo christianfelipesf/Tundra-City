@@ -145,3 +145,5 @@ O texto original do código é em português. Todo texto visível passa por `Tr(
 - 🌊 **Emissário de esgoto** (aba Água): joga o esgoto direto no mar/lago, sem Prefeitura e sem energia (40 de água usada), mas cheira mal num raio de 4. A estação de tratamento (precisa da Prefeitura) continua sendo a solução limpa.
 - A rede de esgoto agora aparece (mais grossa, laranja) quando a ferramenta ou o mapa de esgoto está ativo; os canos de água só aparecem com a água.
 - À noite, a água rasa e o gelo da beira do mar escurecem junto com o mar (antes brilhavam).
+- O **Emissário** só pode ser colocado em **terra encostada na água**; com a ferramenta escolhida, os pontos válidos aparecem em verde (vale também para obras que dependem do terreno: serraria, pedreira, mina, porto, quiosque, mirante, hidrelétrica…).
+- 🧰 **Reparar rua**: um clique numa rua gasta conserta todas as ruas gastas ligadas a ela (o custo mostrado é o total).

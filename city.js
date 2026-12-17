@@ -50,7 +50,7 @@ export class City {
     }
     if (d.type === 'filter') return t?.b ? Math.max(150, Math.round((this.def(t.b)?.cost || 800) * 0.15)) : d.cost;
     if (d.type === 'roadmod') {
-      if (d.mod === 'repair') return t?.road ? Math.round(TOOL[t.road].cost * 0.25 * this.mods.road * (t.river ? 2 : 1)) : d.cost;
+      if (d.mod === 'repair') return t?.road ? this.wornCluster(t.x, t.z).reduce((s, q) => s + Math.round(TOOL[q.road].cost * 0.25 * this.mods.road * (q.river ? 2 : 1)), 0) : d.cost;
       return d.cost;
     }
     if (d.type === 'buy') return this.plotCost(t ? chunkOf(t.x, t.z) : 0);
@@ -86,6 +86,17 @@ export class City {
     }
     return miss.length ? miss.join(' + ') : null;
   }
+  // ruas gastas ligadas entre si (a partir de um tile): o reparo conserta todas de uma vez
+  wornCluster(x, z) {
+    const T = this.w.tiles, start = T[x]?.[z]; if (!start?.road || !start.worn) return [];
+    const seen = new Set([x * SIZE + z]), out = [], q = [start];
+    for (let i = 0; i < q.length; i++) {
+      const t = q[i]; out.push(t);
+      for (const [dx, dz] of DIRS) { const n = T[t.x + dx]?.[t.z + dz], k = (t.x + dx) * SIZE + t.z + dz; if (n?.road && n.worn && !seen.has(k)) { seen.add(k); q.push(n); } }
+    }
+    return out;
+  }
+  nearShore(x, z) { return [...DIRS, [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.block === 'water'); }
   nearWater(x, z) { for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (this.w.tiles[x + dx]?.[z + dz]?.block === 'water') return true; return false; }
   adjTier(x, z) { let m = 0; for (const [dx, dz] of DIRS) m = Math.max(m, tierOf(this.w.tiles[x + dx]?.[z + dz]?.road)); return m; }
   adjRoad(x, z) { return DIRS.some(([dx, dz]) => this.w.tiles[x + dx]?.[z + dz]?.road); }
@@ -122,6 +133,7 @@ export class City {
     if (!this.own(x, z)) return { ok: false, reason: Tr("Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).") };
     if (t.block && !(d.type === 'road' && t.river) && !(d.type === 'line' && d.layer !== 'pole' && t.river && t.road)) return { ok: false, reason: d.type === 'road' ? Tr("Só dá para fazer ponte sobre o rio.") : Tr`Terreno bloqueado (${BLOCK_NAME[t.block]}).` };
     if (d.minPop && this.pop < d.minPop) return { ok: false, reason: Tr`${d.name} só pode ser construído com ${d.minPop.toLocaleString(LOC)} habitantes (a cidade tem ${this.pop.toLocaleString(LOC)}).` };
+    if (d.needsShore && !this.nearShore(x, z)) return { ok: false, reason: Tr`${d.name} precisa ficar colado na água: na beirada do mar, de um lago ou do rio (na terra, encostado na água).` };
     if (d.needsWater && !this.nearWater(x, z)) return { ok: false, reason: Tr`${d.name} precisa ficar junto à água (mar ou lago, até 2 casas).` };
     if (this.over) return { ok: false, reason: Tr("A cidade faliu.") };
     const cost = this.cost(id, t);
@@ -181,7 +193,7 @@ export class City {
     }
     if (d.type === 'terrain') { this.w.setHeight(x, z, this.w.tiles[x][z].h - 1); if (r.cost >= 400) this.log(Tr("Terraplanagem"), -r.cost); }
     else if (d.type === 'filter') { t.b.filter = true; this.computeCover(); this.say(Tr("🌿 Filtro instalado: a chaminé solta bem menos fumaça."), 'good'); }
-    else if (d.type === 'roadmod') { if (d.mod === 'repair') { t.age = 0; this.w.setMod(x, z, 'worn', false); } else this.w.setMod(x, z, d.mod, true); }
+    else if (d.type === 'roadmod') { if (d.mod === 'repair') { const n = this.wornCluster(x, z); for (const q of n) { q.age = 0; this.w.setMod(q.x, q.z, 'worn', false); } if (n.length > 1) this.say(Tr`🧰 ${n.length} trechos de rua consertados de uma vez.`, 'good'); } else this.w.setMod(x, z, d.mod, true); }
     else if (d.type === 'road') this.w.setRoad(x, z, d.road);
     else if (d.type === 'line') this.setLine(d.layer, x, z, true, d.pylon);
     else if (d.type === 'zone') this.w.setZone(x, z, d.zone);
