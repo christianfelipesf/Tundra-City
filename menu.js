@@ -3,15 +3,15 @@ import { settings, setSetting } from './settings.js';
 import { VERSION, VERSION_DATE, DEV_URL } from './config.js';
 
 const T = {
-  pt: { title: 'Jogo pausado', resume: '▶ Continuar', saves: '💾 Saves', help: '❓ Como jogar', gfx: 'Gráficos', quality: 'Qualidade', hi: 'Alta', mid: 'Média', low: 'Baixa (celular fraco)',
+  pt: { title: 'Jogo pausado', cfg: 'Configurações', resume: '▶ Continuar', saves: '💾 Saves', help: '❓ Como jogar', gfx: 'Gráficos', quality: 'Qualidade', hi: 'Alta', mid: 'Média', low: 'Baixa (celular fraco)',
     shadows: 'Sombras dos prédios', people: 'Pedestres', cars: 'Carros', weather: 'Chuva e neve', edge: 'Rolar a tela pelas bordas (PC)', snd: 'Som', vol: 'Volume', amb: 'Som ambiente (mar, pássaros)', sfx: 'Efeitos sonoros',
     toasts: 'Avisos na tela', tAll: 'Todos', tImp: 'Só importantes', tOff: 'Nenhum',
     lang: 'Idioma', langNote: 'Ao trocar de idioma o jogo é salvo e a página recarrega.', about: 'Sobre', ver: 'Versão', dev: 'Desenvolvedor', site: 'Abrir site do desenvolvedor', hint: 'Esc fecha o menu · o jogo fica pausado enquanto ele está aberto' },
-  en: { title: 'Game paused', resume: '▶ Resume', saves: '💾 Saves', help: '❓ How to play', gfx: 'Graphics', quality: 'Quality', hi: 'High', mid: 'Medium', low: 'Low (weak phones)',
+  en: { title: 'Game paused', cfg: 'Settings', resume: '▶ Resume', saves: '💾 Saves', help: '❓ How to play', gfx: 'Graphics', quality: 'Quality', hi: 'High', mid: 'Medium', low: 'Low (weak phones)',
     shadows: 'Building shadows', people: 'Pedestrians', cars: 'Cars', weather: 'Rain and snow', edge: 'Edge scrolling (desktop)', snd: 'Sound', vol: 'Volume', amb: 'Ambient sound (sea, birds)', sfx: 'Sound effects',
     toasts: 'On-screen alerts', tAll: 'All', tImp: 'Important only', tOff: 'None',
     lang: 'Language', langNote: 'Changing the language saves the game and reloads the page.', about: 'About', ver: 'Version', dev: 'Developer', site: 'Open developer website', hint: 'Esc closes the menu · the game stays paused while it is open' },
-  es: { title: 'Juego en pausa', resume: '▶ Continuar', saves: '💾 Guardados', help: '❓ Cómo jugar', gfx: 'Gráficos', quality: 'Calidad', hi: 'Alta', mid: 'Media', low: 'Baja (móvil lento)',
+  es: { title: 'Juego en pausa', cfg: 'Ajustes', resume: '▶ Continuar', saves: '💾 Guardados', help: '❓ Cómo jugar', gfx: 'Gráficos', quality: 'Calidad', hi: 'Alta', mid: 'Media', low: 'Baja (móvil lento)',
     shadows: 'Sombras de edificios', people: 'Peatones', cars: 'Coches', weather: 'Lluvia y nieve', edge: 'Desplazar por los bordes (PC)', snd: 'Sonido', vol: 'Volumen', amb: 'Sonido ambiente (mar, pájaros)', sfx: 'Efectos de sonido',
     toasts: 'Avisos en pantalla', tAll: 'Todos', tImp: 'Solo importantes', tOff: 'Ninguno',
     lang: 'Idioma', langNote: 'Al cambiar de idioma la partida se guarda y la página se recarga.', about: 'Acerca de', ver: 'Versión', dev: 'Desarrollador', site: 'Abrir sitio del desarrollador', hint: 'Esc cierra el menú · el juego queda en pausa mientras está abierto' },
@@ -24,7 +24,7 @@ const CSS = `#pausemenu{display:none;position:fixed;inset:0;background:#000b;z-i
 #pausemenu select,#pausemenu input[type=range]{font:inherit;background:#3b3226;color:inherit;border:1px solid #ffffff2a;border-radius:6px;padding:3px}
 #pausemenu small{opacity:.7;display:block;margin-top:4px}#pausemenu a{color:var(--acc)}#pausemenu .big{font-size:16px;padding:7px 16px;background:#b9812b}`;
 
-export function setupMenu({ pause, resume, openSaves, openHelp, canOpen, onLang = () => location.reload() }) {
+export function setupMenu({ pause, resume, openSaves, openHelp, canOpen, isMain = () => false, onLang = () => location.reload() }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = document.createElement('div'); el.id = 'pausemenu'; document.body.appendChild(el);
   let open = false;
@@ -32,8 +32,9 @@ export function setupMenu({ pause, resume, openSaves, openHelp, canOpen, onLang 
   const chk = (k, label) => `<label class="row"><span>${label}</span><input type="checkbox" data-k="${k}" ${settings[k] ? 'checked' : ''}></label>`;
   const render = () => {
     const t = L(); settings.edge = localStorage.getItem('tc_edge') !== '0';
-    el.innerHTML = `<div class="box"><h1>⏸ ${t.title}</h1>
-      <div class="btns"><button class="big" data-a="resume">${t.resume}</button><button data-a="saves">${t.saves}</button><button data-a="help">${t.help}</button></div>
+    const main = isMain();
+    el.innerHTML = `<div class="box"><h1>${main ? '⚙️ ' + t.cfg : '⏸ ' + t.title}</h1>
+      <div class="btns"><button class="big" data-a="resume">${main ? '✔ OK' : t.resume}</button>${main ? '' : `<button data-a="saves">${t.saves}</button><button data-a="help">${t.help}</button>`}</div>
       <h3>${t.gfx}</h3>
       <div class="row"><span>${t.quality}</span><select data-k="quality"><option value="high">${t.hi}</option><option value="mid">${t.mid}</option><option value="low">${t.low}</option></select></div>
       ${chk('shadows', t.shadows)}${chk('people', t.people)}${chk('cars', t.cars)}${chk('weather', t.weather)}${chk('edge', t.edge)}
@@ -62,7 +63,7 @@ export function setupMenu({ pause, resume, openSaves, openHelp, canOpen, onLang 
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
     setSetting(k, v); if (k === 'lang') onLang();
   });
-  const anyModal = () => ['intro', 'bank', 'laws', 'stats', 'savemenu', 'cmenu'].find(id => { const m = document.getElementById(id); return m && getComputedStyle(m).display !== 'none'; });
+  const anyModal = () => ['howto', 'bank', 'laws', 'stats', 'savemenu', 'cmenu'].find(id => { const m = document.getElementById(id); return m && getComputedStyle(m).display !== 'none'; });
   window.addEventListener('keydown', e => {   // captura: roda antes do Esc que limpa a ferramenta
     if (e.key !== 'Escape') return;
     if (open) return hide();

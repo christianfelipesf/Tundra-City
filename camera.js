@@ -20,6 +20,7 @@ export function setupCamera(scene, canvas, center = [SIZE / 2, SIZE / 2]) {
     target: cam.target,
     rotate(a) { t.yaw += a; },
     setEdge(x, z) { edge.x = x; edge.z = z; },   // rolagem pelas bordas da tela (mouse)
+    setView(v) { for (const [k, key] of [['x', 'tx'], ['z', 'tz'], ['yaw', 'yaw'], ['pitch', 'pitch'], ['dist', 'dist']]) if (v[k] != null) { t[key] = s[key] = v[k]; } },   // corte seco (sem suavizar)
     focus(x, z) { t.tx = s.tx = x; t.tz = s.tz = z; },
     tilt(a) { t.pitch = clamp(t.pitch + a, 0.35, 1.3); },
     zoom(f) { t.dist = clamp(t.dist * f, 9, 170); },

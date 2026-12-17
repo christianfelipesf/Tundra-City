@@ -88,3 +88,24 @@ export function apply(city, d) {
   for (let i = 0; i < d.owned.length; i++) if (d.owned[i]) city.w.reveal(Math.floor(i / NCH), i % NCH);
   city.plotsVer++;
 }
+
+// Miniatura da cidade desenhada na hora a partir dos dados do save (nada de imagem dentro do JSON).
+const FP = Object.fromEntries(TOOLS.filter(t => t.type === 'bld').map(t => [t.kind, t.fp ? t.fp[0] : 1]));
+const BCOL = { house: '#e8704a', shop: '#4aa3e8', factory: '#9a9a9a', park: '#3fae4f', cityhall: '#ffffff', dump: '#8a6a40', burner: '#8a6a40',
+  diesel: '#f5d142', coal: '#f5d142', wind: '#f5d142', solar: '#f5d142', gas: '#f5d142', hydro: '#f5d142', nuclear: '#f5d142',
+  well: '#42d4e8', intake: '#42d4e8', tower: '#42d4e8', desal: '#42d4e8', stp: '#a0723c', outfall: '#a0723c' };
+export function drawMini(cv, d) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.fillStyle = '#26331f'; g.fillRect(0, 0, W, H);
+  if (!d) return;
+  const pts = [...d.roads.map(r => [r[0], r[1]]), ...d.zones.map(z => [z[0], z[1]]), ...d.buildings.filter(Boolean).map(b => [b.x, b.z])];
+  if (!pts.length) return;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  x0 -= 2; z0 -= 2; x1 += 3; z1 += 3;
+  const sc = Math.max(1, Math.min(8, Math.floor(Math.min(W / (x1 - x0), H / (z1 - z0))))), ox = Math.floor((W - (x1 - x0) * sc) / 2), oz = Math.floor((H - (z1 - z0) * sc) / 2);
+  const rect = (x, z, w, col) => { g.fillStyle = col; g.fillRect(ox + (x - x0) * sc, oz + (z - z0) * sc, w * sc, w * sc); };
+  for (const [x, z, k] of d.zones) rect(x, z, 1, k === 'res' ? '#4f7a3a' : k === 'com' ? '#3a6a8c' : '#7a6440');
+  for (const [x, z, k] of d.roads) rect(x, z, 1, k === 'avenue' ? '#ffd966' : k === 'paved' ? '#d4d4d4' : '#a98760');
+  for (const b of d.buildings) if (b) rect(b.x, b.z, FP[b.k] || 1, BCOL[b.k] || '#d8b4ff');
+}
