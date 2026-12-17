@@ -16,6 +16,7 @@ const OFF_POLE = [];
 for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (dx || dz) OFF_POLE.push([dx, dz]);
 const KIND_OF = { res: 'house', com: 'shop', ind: 'factory' };
 const tierOf = r => ROAD_TIER[r] || 0;
+const OPT_NEEDS = ['fire', 'police', 'park', 'shop', 'paved', 'traffic', 'clinic', 'school', 'radio'], WISH_COOL = 90;   // 90 passos ≈ 3 meses de descanso
 const CORE_NEEDS = new Set(['noroad', 'power', 'water', 'sewer', 'smog', 'noise', 'trash']);
 const chunkOf = (x, z) => Math.floor(x / CHUNK) * NCH + Math.floor(z / CHUNK);
 
@@ -23,7 +24,7 @@ export class City {
   constructor(world, icons, say, vehicles, biomeId = 'coast') {
     this.w = world; this.icons = icons; this.say = say; this.vehicles = vehicles;
     this.biome = BIOMES[biomeId]; this.mods = this.biome.mods; this.over = false; this.grants = 0; this.burned = 0;
-    this.money = START_MONEY; this.month = 1; this.stepN = 0; this.acc = 0; this.time = 0;
+    this.money = START_MONEY; this.month = 1; this.stepN = 0; this.acc = 0; this.wish = null; this.wishCool = 0; this.time = 0;
     this.hour = 9; this.night = false;
     this.speed = 1; this.tax = 9;
     this.buildings = []; this.nextId = 1;
@@ -666,9 +667,28 @@ export class City {
     for (const b of this.buildings) if (b.mood && this.stepN >= b.mood.until) { b.mood = null; this.setIcon(b, b.iconBase ?? null); }
   }
 
+  lacks(b, i, road, paved, cg) {
+    const c = this.cover;
+    return { fire: !c.fire[i], police: !c.police[i], park: !c.park[i], shop: !c.shop[i], paved: !!road && !paved, traffic: cg > 1, clinic: !c.clinic[i], school: !c.school[i], radio: !c.radio[i] };
+  }
   evalHouses() {
     const pop = this.pop, base = 84 - Math.min(28, pop / 45), taxPen = (this.tax - 9) * 1.4 + (this.weather ? WEATHER[this.weather.kind].happy || 0 : 0) + (this.policies.has('industry') ? 2 : 0);
     let left = 0;
+    // desejo da cidade: um serviço de cada vez; depois de atendido, os moradores descansam alguns meses
+    {
+      const cnt = {}; for (const k of OPT_NEEDS) cnt[k] = 0;
+      const tol = Math.floor(this.buildings.filter(b => b.kind === 'house' && b.pop > 0).length * 0.15);   // 85% atendidos já conta como resolvido
+      for (const b of this.buildings) if (b.kind === 'house' && b.pop > 0) { const i = b.x * SIZE + b.z, rd = this.adjRoadB(b), lk = this.lacks(b, i, rd, this.adjPavedB(b), this.congNear(b.x, b.z)); for (const k of OPT_NEEDS) if (lk[k]) cnt[k]++; }
+      if (this.wish && (cnt[this.wish] <= tol || NEEDS[this.wish].from > pop)) {
+        if (cnt[this.wish] <= tol && NEEDS[this.wish].from <= pop) { this.say(Tr`😊 Os moradores aprovaram: ${NEEDS[this.wish].icon} ${NEEDS[this.wish].text} resolvido. Por um tempo estão contentes!`, 'good'); this.wishCool = WISH_COOL; }
+        this.wish = null;
+      }
+      if (!this.wish) {
+        if (this.wishCool > 0) this.wishCool--;
+        else { this.wish = NEED_ORDER.find(k => OPT_NEEDS.includes(k) && NEEDS[k].from <= pop && cnt[k] > tol) || null; }
+      }
+    }
+    const wish = this.wish;
     for (const b of this.buildings) {
       if (b.kind !== 'house') continue;
       const i = b.x * SIZE + b.z, c = this.cover, n = [], want = k => NEEDS[k].from <= pop;
@@ -680,18 +700,18 @@ export class City {
       if (c.smog[i]) n.push('smog');
       if (c.noise[i]) n.push('noise');
       if (want('trash') && b.trash > 14) n.push('trash');
-      if (want('fire') && !c.fire[i]) n.push('fire');
-      if (want('police') && !c.police[i]) n.push('police');
-      if (want('park') && !c.park[i]) n.push('park');
-      if (want('shop') && !c.shop[i]) n.push('shop');
+      // pedidos opcionais: cada morador tem personalidade (contente / segue o desejo da cidade / tem um desejo só seu)
+      const paved = this.adjPavedB(b), cg = this.congNear(b.x, b.z);
+      const lk = this.lacks(b, i, road, paved, cg);
+      const hs = ((b.x * 73856093) ^ (b.z * 19349663)) >>> 0, r1 = (hs % 1000) / 1000, r2 = ((hs >>> 10) % 1000) / 1000;
       if (want('job') && this.jobShort) n.push('job');
-      const paved = this.adjPavedB(b);
-      if (want('paved') && !paved && road) n.push('paved');
-      const cg = this.congNear(b.x, b.z);
-      if (want('traffic') && cg > 1) n.push('traffic');
-      if (want('clinic') && !c.clinic[i]) n.push('clinic');
-      if (want('school') && !c.school[i]) n.push('school');
-      if (want('radio') && !c.radio[i]) n.push('radio');
+      if (r1 >= 0.15) {   // 15% não pedem nada além do básico
+        if (wish && lk[wish]) n.push(wish);
+        if (r1 >= 0.7) {   // 30% têm também um desejo próprio
+          const pool = OPT_NEEDS.filter(k => want(k) && lk[k] && k !== wish);
+          if (pool.length) n.push(pool[Math.floor(r2 * pool.length)]);
+        }
+      }
       n.sort((a, z) => NEED_ORDER.indexOf(a) - NEED_ORDER.indexOf(z));
       b.needs = n;
       let adjB = 0, adjZ = 0, adjW = 0; for (const [rx, rz] of this.ringOf(b)) { const q = this.w.tiles[rx]?.[rz]; if (q?.road) { if (q.bike) adjB = 1; if (q.zebra) adjZ = 1; if (q.worn) adjW = 1; } }
