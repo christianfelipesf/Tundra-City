@@ -700,5 +700,9 @@ export default {
  "⚠️ Apagar a Prefeitura? Clique de novo": "⚠️ Delete the City Hall? Click again",
  "Confirmar demolição?": "Confirm demolition?",
  "Estatísticas": "Statistics",
- "Leis": "Laws"
+ "Leis": "Laws",
+ "🏛️ Gestão (banco, estatísticas, leis)": "🏛️ Management (bank, statistics, laws)",
+ "🛣️ Rua melhor: {0} imóveis ao redor valorizaram.": "🛣️ Better road: {0} nearby properties gained value.",
+ "😊 {0}: {1} imóveis ao redor ficaram mais felizes e o terreno valorizou.": "😊 {0}: {1} nearby properties are happier and land value rose.",
+ "🤢 {0}: {1} imóveis ao redor sofrem com a poluição e o terreno desvaloriza.": "🤢 {0}: {1} nearby properties suffer from pollution and land value drops."
 };

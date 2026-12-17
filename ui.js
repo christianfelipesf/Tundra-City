@@ -170,7 +170,7 @@ export function showCtx(px, py, x, z) {
   const btn = (id, label) => `<button data-c="${id}">${label}</button>`;
   const acts = [];
   if (b.kind === 'cityhall') {
-    acts.push(btn('bank', Tr("🏦 Empréstimos")), btn('stats', Tr("📊 Estatísticas")), btn('laws', Tr("📜 Leis")), btn('mgmt', Tr("💰 Gestão")));
+    acts.push(btn('mgmt', Tr("🏛️ Gestão (banco, estatísticas, leis)")));
   }
   if (b.kind === 'dump') acts.push(btn('empty', Tr`🚛 Esvaziar ($${Math.round(b.stock * 0.06)})`));
   acts.push(`<button data-c="del" class="danger">${Tr("🧨 Demolir")}</button>`);
