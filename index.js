@@ -163,7 +163,7 @@ function start(biomeId, save) {
     vehicles.update(sdt);
     pTime += sdt; people.update(sdt, settings.people ? Math.min(30, Math.floor(city.pop / 12)) : 0, city.hour, pTime);
     if (city.month !== lastMonth) { lastMonth = city.month; autosave(); }
-    plots.update(sel.tool === 'buy' ? 'buy' : null);
+    plots.update(sel.tool === 'buy' ? 'buy' : null); plots.spots(sel.tool);
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }
     if ((ov += dt) > 0.25) { ov = 0; overlay.update(city, ovl); }
   });
