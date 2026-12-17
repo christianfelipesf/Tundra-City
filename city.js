@@ -1,5 +1,5 @@
 // Simulação da cidade: redes de energia e água, necessidades dos moradores, crescimento, economia e relógio.
-import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
+import { SIZE, STEP, MONTH_STEPS, START_MONEY, DIRS, TOOLS, TOOL, HOUSE, SHOP, FACTORY, NEEDS, NEED_ORDER, KIND_NAME, BLOCK_NAME, RES_NAME, BIOMES, POLICIES, EVENTS, seasonOf, SEASON_MODS, TIER_POP, TIER_MULT, TIER_NAMES,
   INCOME_PER_PERSON, BANKRUPT, roadMult, DAY_SECONDS, nightLevel, ROAD_TIER, ROAD_NAME, ROAD_CAP, CHUNK, NCH, 
   plotPrice, MAX_LEVEL, incomeMult, ADMIN_PER_PERSON, ASSET_MIN, assetTaxRate } from './config.js';
 import { sfx } from './audio.js';
@@ -137,11 +137,14 @@ export class City {
       const [ox, oz] = this.originOf(d, x, z), cells = this.cellsAt(d.kind, ox, oz), big = cells.length > 1;
       for (const [cx, cz] of cells) {
         const q = this.w.tiles[cx]?.[cz];
-        if (q && q.h !== this.w.tiles[ox][oz].h && !q.block) return { ok: false, reason: `${d.name} precisa de terreno plano: aplaine o morro (aba Demolir → ⛏️ Aplainar).` };
+        if (q && !d.uneven && q.h !== this.w.tiles[ox][oz].h && !q.block) return { ok: false, reason: `${d.name} precisa de terreno plano: aplaine o morro (aba Demolir → ⛏️ Aplainar).` };
         if (!q || q.block) return { ok: false, reason: big ? `${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas: não cabe aqui (água ou fora do mapa).` : 'Terreno bloqueado.' };
         if (!this.own(cx, cz)) return { ok: false, reason: 'Essa área ainda não é sua. Use 🗺️ Comprar área (aba Áreas).' };
         if (q.road || q.zone || q.b || q.lot || q.pole) return { ok: false, reason: big ? `${d.name} ocupa ${d.fp[0]}×${d.fp[1]} casas livres.` : 'Precisa de um terreno livre.' };
       }
+      if (d.needsRes && this.resNear(d.needsRes, cells, d.resR || 3) < 2) return { ok: false, reason: `${d.name} precisa de ${RES_NAME[d.needsRes]} por perto (2+ casas num raio de ${d.resR || 3}). Explore o mapa: ${d.needsRes === 'ore' ? 'as jazidas ficam fora da área inicial' : 'procure o recurso no terreno'}.` };
+      if (d.needsBeach && !this.nearBeach(cells)) return { ok: false, reason: `${d.name} só pode ser construído na praia.` };
+      if (d.needsHill && !cells.some(([cx, cz]) => this.w.tiles[cx][cz].h >= 2)) return { ok: false, reason: `${d.name} só pode ser construído em cima de um morro (2 degraus ou mais).` };
       if (!d.noRoad && !cells.some(([cx, cz]) => this.adjRoad(cx, cz))) return { ok: false, reason: 'Precisa ficar ao lado de uma estrada.' };
     }
     if (this.money < cost) return { ok: false, reason: `Falta dinheiro ($${cost}).`, cost };
@@ -204,7 +207,7 @@ export class City {
     b.view = createView(kind, level, seed, x, z, animate, b.fp, this.w.yOf(x, z));
     b.view.setLights(false);
     if (kind === 'dump') b.view.setFill(0);
-    for (const [cx, cz] of b.cells) { T[cx][cz].b = b; if (!auto) this.w.setLot(cx, cz, kind === 'park' ? 'grass' : 'lot'); }
+    for (const [cx, cz] of b.cells) { this.w.clearRes(T[cx][cz]); T[cx][cz].b = b; if (!auto) this.w.setLot(cx, cz, kind === 'park' ? 'grass' : 'lot'); }
     this.buildings.push(b);
     return b;
   }
@@ -225,6 +228,25 @@ export class City {
   log(text, amount) { this.ledger.unshift({ month: this.month, text, amount: Math.round(amount) }); if (this.ledger.length > 12) this.ledger.pop(); }
 
   // ---------- banco: empréstimos ----------
+  // recursos naturais por perto (quantos tiles do tipo há num raio em volta das casas do prédio)
+  resNear(kind, cells, r) {
+    const seen = new Set(); let n = 0;
+    for (const [cx, cz] of cells) for (let x = cx - r; x <= cx + r; x++) for (let z = cz - r; z <= cz + r; z++) {
+      const k = x * SIZE + z; if (seen.has(k)) continue; seen.add(k);
+      if (this.w.tiles[x]?.[z]?.res === kind) n++;
+    }
+    return n;
+  }
+  nearBeach(cells) { return cells.some(([cx, cz]) => [[0, 0], ...DIRS].some(([dx, dz]) => this.w.tiles[cx + dx]?.[cz + dz]?.beach)); }
+  // fator de produção (estação, água por perto)
+  earnMod(b) {
+    const d = this.def(b), s = this.season.id; let m = 1;
+    if (d.farm && this.nearWater(b.x, b.z)) m *= 1.4;
+    if (b.kind === 'fishport' && s === 'winter') m *= 0.5;
+    if (b.kind === 'farm') m *= { summer: 1.2, winter: 0.6 }[s] || 1;
+    if (b.kind === 'kiosk') m *= { summer: 1.6, winter: 0.4 }[s] || 1;
+    return m;
+  }
   // ---------- leis municipais ----------
   pol(id) { return this.policies.has(id); }
   togglePolicy(id) {
@@ -467,7 +489,8 @@ export class City {
       if (b.kind === 'dump') { stamp(this.cover.smog, b.x, b.z, 5); continue; }
       if (b.kind === 'burner') { stamp(this.cover.smog, b.x, b.z, 4); continue; }
       if (b.kind === 'factory') { stamp(this.cover.noise, b.x, b.z, 6); stamp(this.cover.smog, b.x, b.z, 5); continue; }
-      if (this.cover[b.kind] && b.working) stamp(this.cover[b.kind], b.x, b.z, this.radiusOf(b));
+      const ck = dd?.cov || b.kind;
+      if (this.cover[ck] && b.working) stamp(this.cover[ck], b.x, b.z, this.radiusOf(b));
     }
   }
 
@@ -850,13 +873,13 @@ export class City {
   }
 
   computeFinance() {
-    let inc = 0, exp = 0, bld = 0, assets = 0, roads = 0, lines = 0;
+    let inc = 0, exp = 0, bld = 0, assets = 0, roads = 0, lines = 0, ern = 0, farms = 0;
     const k = this.tax / 9;
     for (const b of this.buildings) {
       if (b.kind === 'house') inc += b.pop * INCOME_PER_PERSON * k * clamp(b.happy / 70, 0.3, 1.1);
       else if (b.kind === 'shop') { if (b.working) inc += SHOP.income[b.level] * k * b.cust * (this.policies.has('tourism') ? 1.15 : 1); }
       else if (b.kind === 'factory') { if (b.working) inc += FACTORY.income[b.level] * k * (this.policies.has('industry') ? 1.3 : 1); }
-      else { const up = this.upkeepOf(b) * this.mods.upkeep; exp += up; bld += up; const cst = this.def(b).cost; if (cst >= ASSET_MIN) { const at = cst * assetTaxRate(cst, this.pop); exp += at; assets += at; } if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
+      else { const dd0 = this.def(b); if (b.working && dd0?.earn) ern += dd0.earn * this.earnMod(b); if (b.working && dd0?.farm) farms++; const up = this.upkeepOf(b) * this.mods.upkeep; exp += up; bld += up; const cst = this.def(b).cost; if (cst >= ASSET_MIN) { const at = cst * assetTaxRate(cst, this.pop); exp += at; assets += at; } if (b.working && b.kind === 'stadium') inc += Math.min(this.pop, 40000) * 0.35 / Math.max(0.01, incomeMult(this.pop)); else if (b.working && b.kind === 'airport') inc += (3000 + Math.min(this.pop, 80000) * 0.5) / Math.max(0.01, incomeMult(this.pop)); }
     }
     for (const col of this.w.tiles) for (const t of col) {
       if (t.road) { const v = TOOL[t.road].upkeep * this.mods.upkeep * (t.river ? 3 : 1); exp += v; roads += v; }
@@ -867,8 +890,9 @@ export class City {
     const gov = this.buildings.find(b => b.kind === 'cityhall' && b.working);
     const interest = this.debt * this.interestRate(); exp += interest;
     let laws = 0; for (const p of POLICIES) if (this.policies.has(p.id)) laws += p.cost(this.pop);
-    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1) * (this.fx ? this.fx.mult : 1); this.expense = exp + this.pop * ADMIN_PER_PERSON + laws;
-    this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin: this.pop * ADMIN_PER_PERSON, laws };
+    const admin = this.pop * ADMIN_PER_PERSON * (1 - Math.min(0.12, 0.03 * farms));      // fazendas barateiam o mercado local
+    this.income = inc * incomeMult(this.pop) * (gov ? 1 + 0.07 * gov.level : 1) * (this.fx ? this.fx.mult : 1) + ern; this.expense = exp + admin + laws;
+    this.fin = { inc: this.income, interest, roads, lines, bld, assets, admin, laws, ern };
   }
 
   endMonth() {
@@ -1027,6 +1051,7 @@ export class City {
       } else {
         if (b.kind === 'shop') L.push(`Clientes: ${Math.round(b.cust * 100)}%`, `Empregos: ${SHOP.jobs[b.level]}`);
         if (b.kind === 'factory') L.push(`Empregos: ${FACTORY.jobs[b.level]}`, '🔊 Barulho e cheiro num raio de 6');
+        if (d?.earn) L.push(b.working ? `⛏️ Produção: $${Math.round(d.earn * this.earnMod(b))}/mês` : '⚠️ Parado: falta energia/água');
         if (d?.cost >= ASSET_MIN) L.push(`🏛️ Imposto de conservação: $${Math.round(this.assetTaxOf(d.cost)).toLocaleString('pt-BR')}/mês (cresce quanto mais cara a obra for para o tamanho da cidade)`);
         if (d?.fleet) L.push(`Veículos: ${this.fleetOf(b) - b.busy}/${this.fleetOf(b)} disponíveis`);
         if (TIER_NAMES[b.kind]) L.push(`🏗️ Porte ${b.level}/3 — evolui com a cidade (alcance ${Math.round(this.radiusOf(b))}, manutenção $${Math.round(this.upkeepOf(b))}/mês)`);

@@ -112,3 +112,8 @@ Exemplo: no começo (população 0) a eólica custa ~$116/mês entre manutençã
 - Tela inicial resumida; o mouse não "gruda" mais na câmera quando o botão é solto fora da janela.
 - **Rolagem pelas bordas** (PC): encostar o mouse na borda da janela move a câmera, como no Cities: Skylines. A tecla G liga/desliga.
 - **Splash**: logo da produtora (img/splash.webp) em fade por ~2,3 s ao abrir a página.
+
+## Recursos do mapa e obras pequenas
+- **Recursos naturais**: florestas 🌲, rochas nas encostas dos morros, jazidas de minério 💎 (só fora da área inicial — razão para comprar a 2ª área) e cardumes no mar.
+- **Aba ⛏️ Recursos**: serraria (floresta), pedreira (rochas), mina (jazida), porto pesqueiro (cardumes; pesca cai pela metade no inverno), fazenda e estufa (rendem +40% perto de água e barateiam até 12% do custo de serviços por habitante). Rendem dinheiro por mês e dão empregos.
+- **Obras pequenas** (aba Serviços): praça, feira livre (atende como comércio), quiosque de praia (só na praia; rende mais no verão) e mirante (só em morro de 2+ degraus).
