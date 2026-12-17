@@ -1,4 +1,5 @@
 import { Tr, LOC } from './i18n.js';
+import { settings } from './settings.js';
 import { TOOLS, TOOL, CATS, NEEDS, ASSET_MIN, POLICIES, WEATHER } from './config.js';
 import { MARCOS, marcosDone } from './progress.js';
 
@@ -27,11 +28,14 @@ import { sfx } from './audio.js';
 export function say(msg, kind = '') {
   const box = $('#toasts');
   if ([...box.children].some(c => c.textContent === msg)) return;
+  if (kind === 'good') sfx('good', 0.4); else if (kind === 'bad') sfx('bad', 0.4);
+  const mode = settings.toasts;   // 'all' | 'important' | 'off'
+  if (mode === 'off' || (mode === 'important' && kind !== 'bad' && kind !== 'warn')) return;
   const d = document.createElement('div'); d.className = Tr("toast ") + kind; d.textContent = msg;
   box.appendChild(d);
-  if (kind === 'good') sfx('good', 0.4); else if (kind === 'bad') sfx('bad', 0.4);
-  while (box.children.length > 4) box.firstChild.remove();
-  setTimeout(() => d.remove(), 7000);
+  while (box.children.length > 2) box.firstChild.remove();
+  const life = kind === 'bad' ? 6000 : 4000;
+  setTimeout(() => d.classList.add('fade'), life - 600); setTimeout(() => d.remove(), life);
 }
 
 export function setTool(id) {
@@ -184,6 +188,9 @@ export function updateUI(city) {
   setText($('#clock'), city.clock()); setText($('#sky'), city.night ? '🌙' : '☀️');
   setText($('#month'), city.month); setText($('#season'), city.season.icon); $('#season').title = city.season.name + (city.fest ? ' · ' + city.fest.icon + ' ' + city.fest.name : '') + (city.weather ? ' · ' + WEATHER[city.weather.kind].icon + ' ' + WEATHER[city.weather.kind].name : ''); if (city.weather && !city.fest) setText($('#season'), city.season.icon + WEATHER[city.weather.kind].icon); if (city.fest) setText($('#season'), city.season.icon + city.fest.icon); setText($('#tax'), city.tax + '%');
   setText($('#hint'), city.hint());
+  const tp = $('#tips'), red = city.money < 0, list = city.tipList || [];
+  tp.className = 'panel' + (red ? ' alert' : list.length ? ' on' : '');
+  setHTML($('#tiplist'), (red ? list.slice(0, 5) : list.slice(0, 2)).map(t => `<div>${t}</div>`).join(''));
   const hp = city.happy, tr = city.trend();
   setText($('#satface'), hp > 80 ? '😄' : hp > 65 ? '🙂' : hp > 50 ? '😐' : hp > 35 ? '😠' : '😡');
   setText($('#satpct'), Math.round(hp) + '%');
