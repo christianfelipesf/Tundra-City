@@ -4,6 +4,7 @@ import { initShapes } from './shapes.js';
 import { createWorld } from './world.js';
 import { createIcons } from './icons.js';
 import { createCars } from './cars.js';
+import { createPeople } from './people.js';
 import { createVehicles } from './vehicles.js';
 import { City } from './city.js';
 import { setupCamera } from './camera.js';
@@ -112,6 +113,8 @@ function start(biomeId, save) {
   const vehicles = createVehicles(world);
   const city = new City(world, icons, say, vehicles, biomeId);
   const cars = createCars(world);
+  const people = createPeople(world);
+  let pTime = 0;
   if (save) apply(city, save);
   const plots = createPlots(scene, city);
   setupInput(scene, canvas, city, cam);
@@ -140,6 +143,7 @@ function start(biomeId, save) {
     const sdt = city.speed ? dt * city.speed : 0;
     cars.update(sdt, Math.min(40, Math.floor(city.pop / 10)));
     vehicles.update(sdt);
+    pTime += sdt; people.update(sdt, Math.min(30, Math.floor(city.pop / 12)), city.hour, pTime);
     if (city.month !== lastMonth) { lastMonth = city.month; autosave(); }
     plots.update(sel.tool === 'buy' ? 'buy' : null);
     if ((ui += dt) > 0.1) { ui = 0; updateUI(city); }

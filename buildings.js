@@ -1,5 +1,5 @@
 // Modelos 3D dos prédios, montados com instâncias de caixas/cilindros.
-import { box, cyl, cone, pyr, sph, rng, pick, softTexture } from './shapes.js';
+import { box, cyl, cone, pyr, sph, rng, pick, softTexture, blob } from './shapes.js';
 
 const B = BABYLON;
 const WALLS = ['#ecdcb8', '#dbbd8e', '#e8cca4', '#d0a97c', '#f0e6cc'];
@@ -556,7 +556,8 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
   const node = new B.TransformNode('b' + kind);
   inner.parent = node; inner.rotation.y = rot * Math.PI / 2;
   node.position.set(cx0, y0, cz0); node.scaling.set(fw, fs, fd);
-  let age = animate ? 0 : 1, lights;
+  let age = animate ? 0 : 1, lights, haze = null;
+  if (height >= 0.2) blob(node, '#000000', 0.34, 1.15 + height * 0.25, 1.0 + height * 0.15, 0.12 + height * 0.2, 0.012, -0.08 - height * 0.12);   // sombra suave, para o lado oposto ao sol
   if (animate) node.scaling.y = 0.01 * fs;
   const smokes = f.smokes.map(sp => {
     const ps = new B.ParticleSystem('smoke', 50, node.getScene());
@@ -604,6 +605,8 @@ export function createView(kind, level, seed, tx, tz, animate = true, fp = [1, 1
       if (on) { if (!flame) makeFire(); flame.start(); fumes.start(); }
       else if (flame) { flame.stop(); fumes.stop(); }
     },
+    // bruma de poluição sobre o telhado (a fumaça aparece nos prédios, não só no céu)
+    setHaze(on) { if (on && !haze) haze = blob(node, '#7a6a55', 0.5, 1.9, 1.9, 0, height * 0.95, 0); if (haze) haze.setEnabled(!!on); },
     setFill(k) { if (f.fill) f.fill.scaling.set(1, 0.35 + 0.9 * Math.min(1, k), 1); },
     dispose() { smokes.forEach(p => p.dispose()); flame?.dispose(); fumes?.dispose(); node.dispose(); },
   };

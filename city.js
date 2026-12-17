@@ -606,6 +606,7 @@ export class City {
       for (const k of n) h -= NEEDS[k].pen;
       b.happy += (clamp(h, 0, 100) - b.happy) * 0.3;
       this.setIcon(b, n[0] || null);
+      b.view.setHaze(!!c.smog[i]);
 
       const cap = HOUSE.cap[b.level];
       if (b.pop > cap) b.pop = cap;
